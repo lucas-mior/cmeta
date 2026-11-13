@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Arithmetic wrapping and precedence alignment in simple assignments."""
+"""Arithmetic wrapping and precedence alignment in assignments."""
 
 from pathlib import Path
 import re
@@ -52,6 +52,66 @@ double w = 2.0*a_long_variable
 """
         self.check(source, [(4, 4, "FMT-ARITH-ALIGN"),
                             (6, 16, "FMT-ARITH-ALIGN")])
+
+    def test_indexed_compound_assignment_user_example(self):
+        source = """void f(void) {
+        y[path->output] += direct
+            *(cy_tf_runtime_input(sys, path, t, u, p)
+              - sys->sigv.U0[path->input]);
+        y[path->output] += direct
+                           *(cy_tf_runtime_input(sys, path, t, u, p)
+                             - sys->sigv.U0[path->input]);
+}
+"""
+        self.check(source, [(3, 13, "FMT-ARITH-ALIGN")])
+
+    def test_compound_assignments_follow_precedence_alignment(self):
+        source = """void f(void) {
+    result += long_operand
+       + offset;
+    result -= first_term
+              *second_term;
+    result *= first_term
+              / second_term;
+    result /= first_term
+       % second_term;
+    result %= first_term
+              + second_term;
+    result += first_term +
+              second_term;
+    result += first_term
+              + second_term;
+}
+"""
+        self.check(source, [(3, 8, "FMT-ARITH-ALIGN"),
+                            (9, 8, "FMT-ARITH-ALIGN"),
+                            (12, 26, "FMT-ARITH-WRAP")])
+
+    def test_indexed_and_member_left_hand_sides(self):
+        source = """void f(void) {
+    values[index] = first
+           + second;
+    object->member += first
+                      + second;
+    (*pointer) -= first
+                  - second;
+    values[index] *= first
+                     * second;
+}
+"""
+        self.check(source, [(3, 12, "FMT-ARITH-ALIGN")])
+
+    def test_nested_compound_assignment_is_excluded(self):
+        source = """void f(void) {
+    call(result += first
+        + second);
+    if ((result += first
+           + second) > 0) {
+        return;
+    }
+}
+"""
+        self.check(source, [])
 
     def test_two_alignment_errors_and_correct_precedence(self):
         prefix = "    double x = first_value*cols"
@@ -121,7 +181,7 @@ double w = 2.0*a_long_variable
 """
         self.check(source, [])
 
-    def test_non_simple_assignments_are_excluded(self):
+    def test_nested_assignments_and_other_ambiguous_syntax_are_excluded(self):
         source = """void f(void) {
     double x = condition ? a +
                            b : c;
@@ -133,8 +193,6 @@ double w = 2.0*a_long_variable
               b) > 0) {
         return;
     }
-    x += a +
-         b;
     x = array[a +
               b];
 }

@@ -231,7 +231,9 @@ As a last resource, sometimes it might be useful to create auxiliar variables.
 ```
 
 ## Arithmetic line wrapping and alignment
-For simple assignments to arithmetic expressions, break before binary
+For standalone assignments to arithmetic expressions, including compound
+assignments (`+=`, `-=`, `*=`, `/=`, `%=` and other assignment operators) and
+assignments to indexed or member expressions, break before binary
 arithmetic operators (`+`, `-`, `*`, `/`, `%`) when a line break is needed.
 Align a wrapped operator with the beginning of its left-hand precedence
 subexpression. Higher-precedence operations can therefore be indented further
@@ -256,9 +258,26 @@ double x = 2.0*a_long_variable
              / SQUARE(variable);
 ```
 
-The arithmetic-assignment check does not inspect arithmetic inside function
-calls or array subscripts. Parenthesized arithmetic subexpressions follow
-their own precedence alignment.
+For compound assignments, align continuation operators against the first
+right-hand operand, not the left-hand target:
+
+```c
+// bad: * is not aligned with direct
+        y[path->output] += direct
+            *(cy_tf_runtime_input(sys, path, t, u, p)
+              - sys->sigv.U0[path->input]);
+
+// good: * aligns with direct; - aligns within the parentheses
+        y[path->output] += direct
+                           *(cy_tf_runtime_input(sys, path, t, u, p)
+                             - sys->sigv.U0[path->input]);
+```
+
+The `FMT-ARITH-ALIGN` rule checks wrapped arithmetic operators, and
+`FMT-ARITH-WRAP` reports breaks immediately after these operators. These rules
+do not inspect arithmetic inside function calls or array subscripts.
+Parenthesized arithmetic subexpressions follow their own precedence
+alignment. Ambiguous or unsupported expressions are skipped.
 
 ## Rules for reducing long lines.
 When it happens that a line of code has more than 80 chars, the rules are:

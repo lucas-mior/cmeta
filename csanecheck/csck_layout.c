@@ -1366,7 +1366,7 @@ csane_layout_array_wrap_check(CsaneFile *file, CsaneTokenView *view,
     return;
 }
 
-/* Arithmetic operators in simple assignment RHS expressions are checked
+/* Arithmetic operators in assignment RHS expressions are checked
  * against the first token of their precedence group. Calls and subscripts
  * are opaque operands; arithmetic in their arguments belongs to other rules.
  * A bounded expression parse avoids diagnosing ambiguous C syntax. */
@@ -1654,8 +1654,7 @@ csane_layout_check(CsaneFile *file) {
             int32 first;
             int32 semicolon;
 
-            if (!csane_layout_code(file, _i37_equal)
-                || !csane_layout_is(tokens, _i37_equal, SL("="))) {
+            if (kind != CSANE_LAYOUT_ASSIGN) {
                 goto _i37_done;
             }
             if (file->layout_statement_index != NULL
@@ -1687,9 +1686,10 @@ csane_layout_check(CsaneFile *file) {
             }
             before = csane_tokens_previous(&view, _i37_equal);
             if (before < view.range.first
-                || tokens->tokens[before].kind != TOKEN_IDENT
+                || !csane_layout_operand_end(&tokens->tokens[before])
                 || csane_tokens_top_level(&view, view.range.first - 1,
-                                          SL("=")) != _i37_equal) {
+                                          outer_op->text, outer_op->len)
+                       != _i37_equal) {
                 goto _i37_done;
             }
             first = csane_tokens_next(&view, _i37_equal);
@@ -1698,8 +1698,8 @@ csane_layout_check(CsaneFile *file) {
                 || !csane_layout_is(tokens, semicolon, SL(";"))) {
                 goto _i37_done;
             }
-            /* Comma-separated declarations and compound/conditional expressions
-             * are intentionally excluded from this first, narrow rule. */
+            /* Comma-separated declarations and conditional expressions are
+             * excluded until their arithmetic boundaries can be parsed. */
             parser.view = view;
             parser.current = first;
             parser.end = semicolon;
