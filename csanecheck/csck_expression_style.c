@@ -329,8 +329,8 @@ csane_style_one(CsaneFile *file, CsaneTokenView *view,
     }
     if (TOKEN_IS(token, "STREQUAL") && (count == 3 || count == 4)) {
         for (int32 i = 0; i < count; i += 1) {
-            int32 strlen_name =
-                csane_style_strequal_strlen32(file, view, args[i]);
+            int32 strlen_name = csane_style_strequal_strlen32(file, view,
+                                                              args[i]);
             if (strlen_name >= 0) {
                 csane_rule_issue(file, tokens->tokens[strlen_name].offset,
                                  SL("STYLE-STRLEN32-REDUNDANT"),

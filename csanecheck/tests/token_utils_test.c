@@ -173,8 +173,8 @@ test_significant_index_modes(void) {
     };
 
     for (int32 mode = 0; mode < LENGTH(flags); mode += 1) {
-        Tokenization tokens =
-            tokenize_with_flags(source, strlen32(source), flags[mode]);
+        Tokenization tokens = tokenize_with_flags(source, strlen32(source),
+                                                  flags[mode]);
         test_significant_index(&tokens);
         if (flags[mode] & TOKENIZE_PREPROCESSOR_LINES) {
             CHECK(ARRAY_LEN(tokens.tokens) == 1);
@@ -208,9 +208,9 @@ test_significant_navigation(void) {
 
     for (int32 mode = 0; mode < LENGTH(flags); mode += 1) {
         for (int32 sample = 0; sample < LENGTH(sources); sample += 1) {
-            Tokenization tokens =
-                tokenize_copy(sources[sample]->data, sources[sample]->len,
-                              flags[mode]);
+            Tokenization tokens = tokenize_copy(sources[sample]->data,
+                                                sources[sample]->len,
+                                                flags[mode]);
             int32 end = ARRAY_LEN(tokens.tokens);
             CsaneTokenView full = csane_tokens_full(&tokens);
 
@@ -239,11 +239,11 @@ test_significant_navigation(void) {
                           == test_range_last_reference(&tokens, range));
                     for (int32 cursor = first - 2; cursor <= last + 2;
                          cursor += 1) {
-                        int32 next =
-                            test_range_next_reference(&tokens, range, cursor);
-                        int32 previous =
-                            test_range_previous_reference(&tokens, range,
-                                                          cursor);
+                        int32 next = test_range_next_reference(&tokens, range,
+                                                               cursor);
+                        int32 previous = test_range_previous_reference(&tokens,
+                                                                       range,
+                                                                       cursor);
                         CHECK(token_range_next_significant(&tokens, range,
                                                            cursor) == next);
                         CHECK(token_range_previous_significant(&tokens, range,
@@ -479,8 +479,8 @@ test_empty_malformed_arguments(void) {
 
 static void
 test_unwrap(void) {
-    Tokenization tokens =
-        tokenize_copy(SL("  ((( value )))  "), TOKENIZE_DEFAULT);
+    Tokenization tokens = tokenize_copy(SL("  ((( value )))  "),
+                                        TOKENIZE_DEFAULT);
     CsaneTokenView view = csane_tokens_full(&tokens);
     TokenRange range = csane_tokens_unwrap(&view, view.range);
     CHECK(test_range_text(&tokens, range, SL("value")));
@@ -564,9 +564,9 @@ test_single_pass_scans(void) {
         SFLIT("left = right, [bad)"),
     };
     for (int32 i = 0; i < LENGTH(malformed); i += 1) {
-        Tokenization bad =
-            tokenize_copy(malformed[i]->data, malformed[i]->len,
-                          TOKENIZE_DEFAULT);
+        Tokenization bad = tokenize_copy(malformed[i]->data,
+                                         malformed[i]->len,
+                                         TOKENIZE_DEFAULT);
         CsaneTokenView invalid = csane_tokens_full(&bad);
         TokenRange output[3];
         CHECK(!csane_tokens_balanced(&invalid));
@@ -576,8 +576,8 @@ test_single_pass_scans(void) {
         free_tokenization(&bad);
     }
 
-    Tokenization empty =
-        tokenize_copy(SL(" /* only trivia */ "), TOKENIZE_DEFAULT);
+    Tokenization empty = tokenize_copy(SL(" /* only trivia */ "),
+                                       TOKENIZE_DEFAULT);
     CsaneTokenView blank = csane_tokens_full(&empty);
     CHECK(csane_tokens_split(&blank, SL(","), NULL, 0) == 0);
     CHECK(csane_tokens_top_level(&blank, -1, SL(",")) == blank.range.end);
@@ -625,8 +625,8 @@ test_single_pass_path(void) {
 
 static void
 test_bounded_expected_strings(void) {
-    Tokenization tokens =
-        tokenize_copy(SL("alpha beta alpha"), TOKENIZE_DEFAULT);
+    Tokenization tokens = tokenize_copy(SL("alpha beta alpha"),
+                                        TOKENIZE_DEFAULT);
     CsaneTokenView view = csane_tokens_full(&tokens);
     char expected[] = {'a', 'l', 'p', 'h', 'a', 'X',};
     CHECK(test_find_token(&tokens, expected, 5, 0) == 0);
@@ -847,9 +847,9 @@ test_delimiter_index_modes(void) {
 
     for (int32 mode = 0; mode < LENGTH(flags); mode += 1) {
         for (int32 sample = 0; sample < LENGTH(sources); sample += 1) {
-            Tokenization tokens =
-                tokenize_copy(sources[sample]->data, sources[sample]->len,
-                              flags[mode]);
+            Tokenization tokens = tokenize_copy(sources[sample]->data,
+                                                sources[sample]->len,
+                                                flags[mode]);
             test_delimiter_index(&tokens);
             free_tokenization(&tokens);
             CHECK(tokens.matching_delimiter == NULL);
@@ -922,9 +922,9 @@ test_delimiter_match_ranges(void) {
 
     for (int32 mode = 0; mode < LENGTH(flags); mode += 1) {
         for (int32 sample = 0; sample < LENGTH(sources); sample += 1) {
-            Tokenization tokens =
-                tokenize_copy(sources[sample]->data, sources[sample]->len,
-                              flags[mode]);
+            Tokenization tokens = tokenize_copy(sources[sample]->data,
+                                                sources[sample]->len,
+                                                flags[mode]);
             int32 count = ARRAY_LEN(tokens.tokens);
 
             test_delimiter_index(&tokens);
@@ -945,8 +945,8 @@ test_delimiter_match_ranges(void) {
 /* Indexed lookup, clipped ranges, and unavailable/unpaired index fallback. */
 static void
 test_delimiter_match_index_fallback(void) {
-    Tokenization tokens =
-        tokenize_copy(SL("before (a[b]{c}) after"), TOKENIZE_DEFAULT);
+    Tokenization tokens = tokenize_copy(SL("before (a[b]{c}) after"),
+                                        TOKENIZE_DEFAULT);
     TokenRange all = {0, ARRAY_LEN(tokens.tokens)};
     int32 open = test_find_token(&tokens, SL("("), 0);
     int32 close = test_find_token(&tokens, SL(")"), 0);
@@ -1124,8 +1124,8 @@ test_delimiter_match_filtered_path(void) {
 /* A one-part token path must behave exactly like its clipped physical range. */
 static void
 test_delimiter_match_single_path_part(void) {
-    Tokenization tokens =
-        tokenize_copy(SL("x(a[b]+{c})y(d)"), TOKENIZE_DEFAULT);
+    Tokenization tokens = tokenize_copy(SL("x(a[b]+{c})y(d)"),
+                                        TOKENIZE_DEFAULT);
     int32 count = ARRAY_LEN(tokens.tokens);
     int32 open = test_find_token(&tokens, SL("("), 0);
     int32 close = test_find_token(&tokens, SL(")"), 0);
@@ -1179,9 +1179,9 @@ test_delimiter_match_path_masks(void) {
     };
 
     for (int32 sample = 0; sample < LENGTH(sources); sample += 1) {
-        Tokenization tokens =
-            tokenize_copy(sources[sample]->data, sources[sample]->len,
-                          TOKENIZE_DEFAULT);
+        Tokenization tokens = tokenize_copy(sources[sample]->data,
+                                            sources[sample]->len,
+                                            TOKENIZE_DEFAULT);
         int32 count = ARRAY_LEN(tokens.tokens);
         CHECK(count <= 6);
         for (int32 mask = 0; mask < (1 << count); mask += 1) {

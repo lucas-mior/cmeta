@@ -20,6 +20,8 @@ typedef struct CsaneWrapSpan {
     bool fits;
     bool wrapped;
     int32 call_name;
+    int32 assign_op;
+    bool trailing_comment;
     TokenRange first_arg;
 } CsaneWrapSpan;
 
@@ -874,6 +876,8 @@ csane_wrap_local_assignment_span(CsaneFile *file, TokenRange range,
     }
     span->start = start;
     span->end = end;
+    span->assign_op = op;
+    span->trailing_comment = trailing_comment;
     span->indent = offset - start;
     span->start_line = csane_wrap_location(tokens, first).line;
     span->end_line = csane_wrap_location(tokens, last).line;
@@ -893,6 +897,108 @@ csane_wrap_local_assignment_span(CsaneFile *file, TokenRange range,
                                     || width <= file->column_limit);
     }
     return true;
+}
+
+/* A direct call can start on the assignment line when its arguments can
+ * be distributed across no more than the existing number of physical lines.
+ * Only comma-separated top-level arguments are movable. Requiring each
+ * argument to fit independently avoids guessing about nested expression wraps.
+ */
+static bool
+csane_wrap_assignment_call_lines(CsaneFile *file, CsaneWrapSpan *span) {
+    Tokenization *tokens = file->tokens;
+    CsaneTokenView view = csane_tokens_full(tokens);
+    TokenRange *args = NULL;
+    int32 op = span->assign_op;
+    int32 name;
+    int32 open;
+    int32 close;
+    int32 semi;
+    int32 count;
+    int32 arg_column;
+    int32 lines = 0;
+    int32 original_lines = span->end_line - span->start_line + 1;
+    bool fits = false;
+
+    if (!span->wrapped || span->fits || span->trailing_comment
+        || original_lines < 2
+        || file->column_limit <= 0
+        || !csane_wrap_token_is(&tokens->tokens[op], SL("="))) {
+        return false;
+    }
+    name = csane_tokens_next(&view, op);
+    if (name >= ARRAY_LEN(tokens->tokens)
+        || tokens->tokens[name].kind != TOKEN_IDENT
+        || csane_wrap_location(tokens, name).line
+           != csane_wrap_location(tokens, op).line + 1) {
+        return false;
+    }
+    open = csane_tokens_next(&view, name);
+    if (open >= ARRAY_LEN(tokens->tokens)
+        || !csane_wrap_token_is(&tokens->tokens[open], SL("("))) {
+        return false;
+    }
+    close = csane_tokens_match(&view, open);
+    if (close < 0 || close >= ARRAY_LEN(tokens->tokens)) {
+        return false;
+    }
+    semi = csane_tokens_next(&view, close);
+    if (semi >= ARRAY_LEN(tokens->tokens)
+        || !csane_wrap_token_is(&tokens->tokens[semi], SL(";"))
+        || tokens->tokens[semi].offset + tokens->tokens[semi].len
+           != span->end
+        || csane_wrap_location(tokens, semi).line
+           != csane_wrap_location(tokens, close).line) {
+        return false;
+    }
+    if (!csane_wrap_safe(file, op, semi, false)) {
+        return false;
+    }
+    ARRAY_INIT_COUNT(args, close - open);
+    count = csane_tokens_arguments(&view, open, args, ARRAY_LEN(args));
+    if (count < original_lines) {
+        goto cleanup;
+    }
+    arg_column = csane_wrap_flat_length(tokens->text, span->start,
+                                        tokens->tokens[open].offset
+                                            + tokens->tokens[open].len,
+                                        file->column_limit);
+    if (arg_column < 0 || arg_column >= file->column_limit) {
+        goto cleanup;
+    }
+    for (int32 first = 0; first < count;) {
+        int32 last_that_fits = -1;
+
+        for (int32 last = first; last < count; last += 1) {
+            int32 start = tokens->tokens[args[first].first].offset;
+            int32 end_token = args[last].end - 1;
+            int32 end = tokens->tokens[end_token].offset
+                        + tokens->tokens[end_token].len;
+            int32 width = csane_wrap_flat_length(tokens->text, start, end,
+                                                 file->column_limit);
+            int32 suffix = last == count - 1 ? 2 : 1;
+
+            if (width < 0 || arg_column + width + suffix
+                             > file->column_limit) {
+                break;
+            }
+            last_that_fits = last;
+        }
+        if (last_that_fits < first) {
+            goto cleanup;
+        }
+        first = last_that_fits + 1;
+        lines += 1;
+        if (lines > original_lines) {
+            goto cleanup;
+        }
+    }
+    /* A line can always be split at an additional argument boundary;
+     * thus a shorter greedy layout can retain exactly original_lines. */
+    fits = lines <= original_lines;
+cleanup:
+    ARRAY_FREE(args);
+    return fits;
 }
 
 /* Existing source-preserving statement and top-level scanners supply the
@@ -977,8 +1083,8 @@ csane_wrap_check(CsaneFile *file) {
                 && in_file->preprocessor->token_roles[op] != C_PP_TOKEN_CODE) {
                 continue;
             }
-            start =
-                csane_wrap_line_start(tokens->text, tokens->tokens[op].offset);
+            start = csane_wrap_line_start(tokens->text,
+                                          tokens->tokens[op].offset);
             first = op;
             while (first > 0 && tokens->tokens[first - 1].offset >= start) {
                 first -= 1;
@@ -1036,6 +1142,12 @@ csane_wrap_check(CsaneFile *file) {
                                      SL("FMT-ASSIGN-WRAP"),
                                      "assignment fits on one line "
                                      "but is split after its operator");
+                }
+                if (csane_wrap_assignment_call_lines(file, &in_items[i])) {
+                    csane_rule_issue(file, in_items[i].start,
+                                     SL("FMT-ASSIGN-CALL-WRAP"),
+                                     "start call on assignment line and "
+                                     "wrap its arguments without adding lines");
                 }
             }
         } while (false);

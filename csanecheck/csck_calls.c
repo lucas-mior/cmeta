@@ -814,8 +814,8 @@ csane_calls_token_check(CsaneFile *file) {
                             if (csane_call_equal_tokens(file, argument,
                                                         condition)) {
                                 same = true;
-                                before_condition =
-                                    csane_tokens_previous(&local, open);
+                                before_condition = csane_tokens_previous(&local,
+                                                                         open);
                             }
                         }
                     }
@@ -830,8 +830,8 @@ csane_calls_token_check(CsaneFile *file) {
                                 break;
                             }
                             left = csane_tokens_previous(&local, left);
-                            before_condition =
-                                csane_tokens_previous(&local, right);
+                            before_condition = csane_tokens_previous(&local,
+                                                                     right);
                             right = before_condition;
                         }
                         same = left < argument.first;

@@ -158,9 +158,9 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
             group.last_branch = -1;
             group.endif_directive = -1;
             ARRAY_PUSH(analysis->groups, group);
-            current_branch =
-                preproc_analysis_append_branch(analysis, current_group,
-                                               directive_index);
+            current_branch = preproc_analysis_append_branch(analysis,
+                                                            current_group,
+                                                            directive_index);
         } else if ((directive.kind == C_PREPROCESSOR_DIRECTIVE_ELIF)
                    || (directive.kind == C_PREPROCESSOR_DIRECTIVE_ELSE)
                    || (directive.kind == C_PREPROCESSOR_DIRECTIVE_ENDIF)) {

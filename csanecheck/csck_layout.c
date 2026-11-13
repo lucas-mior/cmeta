@@ -1492,8 +1492,8 @@ csane_layout_arith_expression(CsaneArithParser *parser, int32 precedence,
             Tokenization *tokens = in_parser->view.tokens;
             int32 previous = csane_tokens_previous(&in_parser->view, index);
             SourceLocation op = tokenization_token_location(tokens, index);
-            SourceLocation start =
-                tokenization_token_location(tokens, in_anchor);
+            SourceLocation start = tokenization_token_location(tokens,
+                                                               in_anchor);
             SourceLocation operand = tokenization_token_location(tokens, right);
 
             if (op.line < operand.line) {
@@ -2092,9 +2092,9 @@ csane_layout_check(CsaneFile *file) {
 
                             if (csane_tokens_subview(&members, &view,
                                                      content)) {
-                                int32 comma =
-                                    csane_tokens_top_level(&members, in_open,
-                                                           SL(","));
+                                int32 comma = csane_tokens_top_level(&members,
+                                                                     in_open,
+                                                                     SL(","));
                                 if (comma >= 0
                                     && (comma == close
                                         || csane_tokens_next(&members, comma)

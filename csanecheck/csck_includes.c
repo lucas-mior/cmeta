@@ -93,8 +93,8 @@ csane_include_graph_scan(CsaneIncludeGraph *graph, int32 index) {
         if (directive->kind != C_PREPROCESSOR_DIRECTIVE_INCLUDE) {
             continue;
         }
-        token_index =
-            tokenization_next_significant(&tokens, directive->keyword_token);
+        token_index = tokenization_next_significant(&tokens,
+                                                    directive->keyword_token);
         if (token_index < 0 || token_index >= directive->tokens.end) {
             graph->nodes[index].uncertain = true;
             continue;

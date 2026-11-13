@@ -378,9 +378,9 @@ csane_string_literals_check(CsaneFile *file) {
         }
         if (columns <= file->column_limit) {
             bool has_macro = false;
-            int32 format_columns =
-                csane_string_format_columns(file, &view, i, prefix,
-                                            &has_macro);
+            int32 format_columns = csane_string_format_columns(file, &view, i,
+                                                               prefix,
+                                                               &has_macro);
 
             if (!has_macro || format_columns <= file->column_limit) {
                 csane_rule_issue(file, first->offset,

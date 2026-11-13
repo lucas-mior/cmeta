@@ -761,9 +761,9 @@ csane_rules_incomplete(CsaneFile *file, bool report, bool report_unresolved,
         char *status;
         bool excluded;
         CsaneRule *rule = &csane_rules[i];
-        CsaneRuleCounts counts =
-            csane_coverage_rule(file, rule->target, rule->id,
-                                rule->id_len, report_unresolved);
+        CsaneRuleCounts counts = csane_coverage_rule(file, rule->target,
+                                                     rule->id, rule->id_len,
+                                                     report_unresolved);
         bool in_result_excluded;
         do {
             int32 len = file->path_len;

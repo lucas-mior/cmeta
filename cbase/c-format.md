@@ -137,6 +137,25 @@ Important: only try 2 if 1 does not work, only try 3 if 2 and 1 do not work,
 only try 4 if 1, 2, and 3 do not work, and so on. Remember to do a final pass,
 do the alignment, as explained in 2.
 
+When a direct function call is assigned, prefer breaking between arguments
+instead of directly after `=` whenever the call can be reformatted within the
+**same number of physical lines** and the configured column limit. For example:
+
+```c
+// bad (two lines)
+int32 name_len =
+    SNPRINTF(data->names[slot], "tf_y%d_u%d_b%d", j, i, k);
+
+// good (two lines)
+int32 name_len = SNPRINTF(data->names[slot],
+                          "tf_y%d_u%d_b%d", j, i, k);
+```
+
+`FMT-ASSIGN-CALL-WRAP` checks this for direct calls on the right-hand side
+of `=` in declarations and standalone assignments, including calls originally
+spread across three or more lines. It does not move comments, preprocessor
+branches, or split nested expressions to force a fit.
+
 ### Keep the first `SIZEOF` operand on the opening line
 
 Never break immediately after `SIZEOF(`, even if a comment separates the
