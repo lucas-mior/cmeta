@@ -15,8 +15,8 @@ cbase/c-format.md or cbase/c-guidelines.md, if not already there.
    namespaces" deep. Only apply for lower case functions, not other kinds of
    identifiers like variables and macros. Example:
    ```c
-   // bad (7 underscores, 8 names)
-   static void system_subsystem_variable_name_long_long_much_more(void);
+   // bad (8 underscores, 9 names)
+   static void system_subsystem_variable_name_long_long_much_more_yet(void);
    ```
 
 2. Add a check prohibiting accessing members 6 levels deep or more (be it
