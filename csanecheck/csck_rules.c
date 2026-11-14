@@ -379,6 +379,42 @@ csane_rule_preprocessor(CsaneFile *file) {
             }
         }
     }
+    /* Compare physical line-splice columns within each #define. The first
+     * backslash establishes the column; other directives are unrelated.
+     */
+    for (int32 i = 0; i < ARRAY_LEN(pp->directives); i += 1) {
+        CPreprocessorDirective *directive = &pp->directives[i];
+        int32 column = -1;
+
+        if (directive->kind != C_PREPROCESSOR_DIRECTIVE_DEFINE) {
+            continue;
+        }
+        for (int32 start = directive->source.start;
+             start < directive->source.end;) {
+            int32 end = start;
+            int32 backslash;
+
+            while (end < directive->source.end && text[end] != '\n') {
+                end += 1;
+            }
+            backslash = end - 1;
+            if (backslash >= start && text[backslash] == '\r') {
+                backslash -= 1;
+            }
+            if (backslash >= start && text[backslash] == '\\') {
+                int32 current = backslash - start;
+                if (column < 0) {
+                    column = current;
+                } else if (current != column) {
+                    csane_rule_issue(file, backslash,
+                                     SL("FMT-MACRO-BACKSLASH-ALIGN"),
+                                     "align macro continuation backslashes "
+                                     "in the same column");
+                }
+            }
+            start = end + (end < directive->source.end);
+        }
+    }
     return;
 }
 

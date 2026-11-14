@@ -669,6 +669,7 @@ static StrFlex *csane_known_rules[] = {
     SFLIT("PP-DEFINED"),
     SFLIT("PP-COMPILER-MACRO"),
     SFLIT("PP-SIZEOF"),
+    SFLIT("FMT-MACRO-BACKSLASH-ALIGN"),
     SFLIT("SRC-TABS"),
     SFLIT("SRC-TRAILING"),
     SFLIT("SRC-EXCESS-NEWLINES"),
