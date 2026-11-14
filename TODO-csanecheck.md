@@ -12,14 +12,11 @@ cbase/c-format.md or cbase/c-guidelines.md, if not already there.
    ```
 
 2. Add a check prohibiting accessing members 6 levels deep or more (be it
-   pointers (`->`) or direct members (`.`) . Use aliases.
+   pointers (`->`) or direct members (`.`). Change the structs layouts or use
+   aliases.
    ```c
    // bad 
    int32 x = top_level->med_level.low.lower->value.x;
-
-   // good 
-   MyStruct *s = top_level->med_level.low;
-   int32 x = s->lower->value.x;
    ```
 
 3. Add a check prohibiting combining members depth + namespaces depth of final
