@@ -11,7 +11,7 @@ cbase/c-format.md or cbase/c-guidelines.md, if not already there.
    int32 system_subsystem_variable_name_long_long;
    ```
 
-1. Add a check prohibiting function names that are more than 9 "underscore
+2. Add a check prohibiting function names that are more than 9 "underscore
    namespaces" deep. Only apply for lower case functions, not other kinds of
    identifiers like variables and macros. Example:
    ```c
@@ -19,7 +19,7 @@ cbase/c-format.md or cbase/c-guidelines.md, if not already there.
    static void system_subsystem_variable_name_long_long_much_more_yet(void);
    ```
 
-2. Add a check prohibiting accessing members 6 levels deep or more (be it
+3. Add a check prohibiting accessing members 6 levels deep or more (be it
    pointers (`->`) or direct members (`.`). Change the structs layouts or use
    aliases. Example:
    ```c
@@ -27,7 +27,7 @@ cbase/c-format.md or cbase/c-guidelines.md, if not already there.
    int32 x = top_level->med_level.low.lower->value.x;
    ```
 
-3. Add a check prohibiting combining members depth + namespaces depth of final
+4. Add a check prohibiting combining members depth + namespaces depth of final
    identifier to be 7 or more. Change the variable name. If necessary, change
    the structs layouts and/or use aliases as well. Example:
    ```c
