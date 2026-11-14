@@ -52,6 +52,59 @@ csane_bounds_call(CsaneFile *file, TokenRange range,
  * Comments are trivia, and a macro continuation is permitted before the one
  * required physical newline. Other intervening code breaks adjacency. */
 
+static bool
+csane_bounds_index_expression(CsaneFile *file, TokenRange range) {
+    CsaneTokenView view;
+    int32 i;
+
+    range = csane_bounds_unwrap(file, range);
+    i = token_range_first_significant(file->tokens, range);
+    if (i >= range.end || file->tokens->tokens[i].kind != TOKEN_IDENT) {
+        return false;
+    }
+    i = tokenization_next_significant(file->tokens, i);
+    view = csane_tokens_full(file->tokens);
+    while (i < range.end) {
+        int32 close;
+        int32 first;
+        Token *index;
+
+        if (csane_bounds_token(file, i, SL("."))
+            || csane_bounds_token(file, i, SL("->"))) {
+            i = tokenization_next_significant(file->tokens, i);
+            if (i >= range.end
+                || file->tokens->tokens[i].kind != TOKEN_IDENT) {
+                return false;
+            }
+            i = tokenization_next_significant(file->tokens, i);
+            continue;
+        }
+        if (!csane_bounds_token(file, i, SL("["))) {
+            return false;
+        }
+        close = csane_tokens_match(&view, i);
+        if (close < 0 || close >= range.end) {
+            return false;
+        }
+        first = tokenization_next_significant(file->tokens, i);
+        if (first >= close
+            || tokenization_next_significant(file->tokens, first) != close) {
+            return false;
+        }
+        index = &file->tokens->tokens[first];
+        if (index->kind != TOKEN_IDENT && index->kind != TOKEN_LITERAL) {
+            return false;
+        }
+        if (index->kind == TOKEN_LITERAL
+            && (index->len == 0 || index->text[0] < '0'
+                || index->text[0] > '9')) {
+            return false;
+        }
+        i = tokenization_next_significant(file->tokens, close);
+    }
+    return true;
+}
+
 void
 csane_bounds_check(CsaneFile *file) {
     if (file->is_ryu || file->regions == NULL) {
@@ -116,76 +169,7 @@ csane_bounds_check(CsaneFile *file) {
                 _i2_predicate = !_i3_result;
             }
             if (!_i2_predicate) {
-                bool _i2_result;
-                do {
-                    TokenRange _i2_range = lower[0];
-
-                    CsaneTokenView nested_view;
-                    int32 i;
-
-                    _i2_range = csane_bounds_unwrap(file, _i2_range);
-                    i = token_range_first_significant(file->tokens, _i2_range);
-                    if (i >= _i2_range.end
-                        || file->tokens->tokens[i].kind != TOKEN_IDENT) {
-                        _i2_result = false;
-                        goto _i2_done;
-                    }
-                    i = tokenization_next_significant(file->tokens, i);
-                    nested_view = csane_tokens_full(file->tokens);
-                    while (i < _i2_range.end) {
-                        int32 nested_close;
-                        int32 first;
-                        Token *index;
-
-                        if (csane_bounds_token(file, i, SL("."))
-                            || csane_bounds_token(file, i, SL("->"))) {
-                            i = tokenization_next_significant(file->tokens, i);
-                            if (i >= _i2_range.end
-                                || file->tokens->tokens[i].kind
-                                    != TOKEN_IDENT) {
-                                _i2_result = false;
-                                goto _i2_done;
-                            }
-                            i = tokenization_next_significant(file->tokens, i);
-                            continue;
-                        }
-                        if (!csane_bounds_token(file, i, SL("["))) {
-                            _i2_result = false;
-                            goto _i2_done;
-                        }
-                        nested_close = csane_tokens_match(&nested_view, i);
-                        if (nested_close < 0 || nested_close >= _i2_range.end) {
-                            _i2_result = false;
-                            goto _i2_done;
-                        }
-                        first = tokenization_next_significant(file->tokens, i);
-                        if (first >= nested_close
-                            || tokenization_next_significant(file->tokens,
-                                                             first)
-                                              != nested_close) {
-                            _i2_result = false;
-                            goto _i2_done;
-                        }
-                        index = &file->tokens->tokens[first];
-                        if (index->kind != TOKEN_IDENT
-                            && index->kind != TOKEN_LITERAL) {
-                            _i2_result = false;
-                            goto _i2_done;
-                        }
-                        if (index->kind == TOKEN_LITERAL
-                            && (index->len == 0 || index->text[0] < '0'
-                                || index->text[0] > '9')) {
-                            _i2_result = false;
-                            goto _i2_done;
-                        }
-                        i = tokenization_next_significant(file->tokens,
-                                                          nested_close);
-                    }
-                    _i2_result = true;
-                    goto _i2_done;
-                    _i2_done: ;
-                } while (false);
-                _i2_predicate = !_i2_result;
+                _i2_predicate = !csane_bounds_index_expression(file, lower[0]);
             }
             if (_i2_predicate) {
                 goto _i5_done;

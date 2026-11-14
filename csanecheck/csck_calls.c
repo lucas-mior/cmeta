@@ -40,6 +40,14 @@ csane_calls_line_break(CsaneFile *file, int32 before, int32 after) {
 }
 
 static bool
+csane_calls_equal_token(Tokenization *tokens, int32 left, int32 right) {
+    Token *a = &tokens->tokens[left];
+    Token *b = &tokens->tokens[right];
+    return a->kind == b->kind && a->len == b->len
+           && !memcmp64(a->text, b->text, a->len);
+}
+
+static bool
 csane_calls_related(Token *a, Token *b) {
     int32 prefix;
     if (b->len == a->len + 4
@@ -594,6 +602,115 @@ static StrFlex *csane_call_keywords[] = {
     SFLIT("_Alignof"), SFLIT("_Generic"), SFLIT("_Static_assert"),
 };
 
+static void
+csane_calls_check_format_wrap(CsaneFile *file, CsaneTokenView *view,
+                              CsaneCallArgument *args, int32 count, int32 fmt_i,
+                              bool on_line) {
+    Tokenization *tokens = file->tokens;
+    SourceLocation first_location;
+    int32 start;
+    int32 close_i;
+    int32 close_end;
+    SourceLocation close_location;
+    int32 end;
+    int32 max_width;
+    bool split = false;
+
+    if (on_line || fmt_i + 2 >= count) {
+        return;
+    }
+    first_location = csane_calls_location(file, args[fmt_i + 1].first);
+    for (int32 i = fmt_i + 1; i < count; i += 1) {
+        SourceLocation first = csane_calls_location(file, args[i].first);
+        SourceLocation last = csane_calls_location(file, args[i].last);
+
+        if (first.line != last.line) {
+            return;
+        }
+        if (first.line != first_location.line) {
+            split = true;
+        }
+    }
+    if (!split) {
+        return;
+    }
+    start = tokens->tokens[args[fmt_i + 1].first].offset;
+    close_i = view->range.end;
+    close_end = tokens->tokens[close_i].offset + tokens->tokens[close_i].len;
+    close_location = csane_calls_location(file, close_i);
+    end = tokenization_physical_line_end_offset(tokens, close_location.line);
+    max_width = file->column_limit;
+
+    if (end > close_end && tokens->text[end - 1] == '\n') {
+        end -= 1;
+    }
+    while (end > close_end
+           && (tokens->text[end - 1] == ' ' || tokens->text[end - 1] == '\t'
+               || tokens->text[end - 1] == '\r')) {
+        end -= 1;
+    }
+    if (max_width > 0) {
+        int32 suffix = end - close_end;
+        max_width -= first_location.column + suffix;
+        if (max_width <= 0) {
+            return;
+        }
+    }
+    int32 width = csane_wrap_flat_length(tokens->text, start, close_end,
+                                         max_width);
+    if (width < 0 || (max_width > 0 && width > max_width)) {
+        return;
+    }
+    for (int32 i = args[fmt_i + 1].first; i <= close_i; i += 1) {
+        if (tokens->tokens[i].kind == TOKEN_COMMENT) {
+            return;
+        }
+    }
+    csane_rule_issue(file, start, SL("FMT-FORMAT-ARGS-WRAP"),
+                     "format arguments fit on one line but are split "
+                     "across multiple lines");
+    return;
+}
+
+static void
+csane_calls_check_string_pair(CsaneFile *file, CsaneCallArgument *args,
+                              int32 count, int32 string_count,
+                              int32 first_string, int32 second_string) {
+    Tokenization *tokens = file->tokens;
+    int32 first_line;
+    int32 second_line;
+
+    if (string_count != 2 || second_string != first_string + 1) {
+        return;
+    }
+    first_line = csane_calls_location(file, args[first_string].first).line;
+    second_line = csane_calls_location(file, args[second_string].first).line;
+    if (first_line == second_line) {
+        return;
+    }
+    for (int32 i = 0; i < count; i += 1) {
+        int32 begin;
+        int32 end;
+
+        if (i == first_string || i == second_string) {
+            continue;
+        }
+        begin = csane_calls_location(file, args[i].first).line;
+        end = csane_calls_location(file, args[i].last).line;
+        if ((begin <= first_line && first_line <= end)
+            || (begin <= second_line && second_line <= end)) {
+            int32 tok_i = args[second_string].first;
+
+            csane_rule_issue(file, tokens->tokens[tok_i].offset,
+                             SL("FMT-STRING-PAIR"),
+                             "related string arguments must share a line "
+                             "or each be on its own line");
+            break;
+        }
+    }
+    return;
+}
+
 void
 csane_calls_token_check(CsaneFile *file) {
     Tokenization *tokens = file->tokens;
@@ -749,7 +866,6 @@ csane_calls_token_check(CsaneFile *file) {
                 }
                 do {
                     TokenRange argument;
-                    TokenRange condition;
                     int32 true_first = name;
                     int32 true_last = close;
                     int32 question;
@@ -807,28 +923,23 @@ csane_calls_token_check(CsaneFile *file) {
                         && TOKEN_IS(&tokens->tokens[right], ")")) {
                         int32 open = csane_tokens_match(&local, right);
                         if (open >= local.range.first) {
-                            condition =
-                                csane_tokens_unwrap(&local,
-                                                    (TokenRange){open,
-                                                                 question});
-                            if (csane_call_equal_tokens(file, argument,
-                                                        condition)) {
-                                same = true;
-                                before_condition = csane_tokens_previous(&local,
-                                                                         open);
-                            }
+                            TokenRange range = {open, question};
+                            TokenRange condition =
+                                csane_tokens_unwrap(&local, range);
+                            same = csane_call_equal_tokens(file, argument,
+                                                           condition);
+                        }
+                        if (same) {
+                            before_condition = csane_tokens_previous(&local,
+                                                                     open);
                         }
                     }
                     if (!same) {
                         left = csane_tokens_previous(&local, argument.end);
                         while (left >= argument.first
-                               && right >= local.range.first) {
-                            Token *a = &tokens->tokens[left];
-                            Token *b = &tokens->tokens[right];
-                            if (a->kind != b->kind || a->len != b->len
-                                || memcmp64(a->text, b->text, a->len)) {
-                                break;
-                            }
+                               && right >= local.range.first
+                               && csane_calls_equal_token(tokens, left,
+                                                          right)) {
                             left = csane_tokens_previous(&local, left);
                             before_condition = csane_tokens_previous(&local,
                                                                      right);
@@ -1062,8 +1173,6 @@ csane_calls_token_check(CsaneFile *file) {
               * Names of macros or parameters can change their argument
               * structure. */
             do {
-                int32 second_line;
-                int32 first_line;
                 int32 string_count = 0;
                 int32 second_string = -1;
                 int32 first_string = -1;
@@ -1116,92 +1225,8 @@ csane_calls_token_check(CsaneFile *file) {
                                          "format-string line must contain all "
                                          "format arguments or none");
                     }
-                    if (!on_line && fmt_i + 2 < count) {
-                        SourceLocation first_location =
-                            csane_calls_location(file,
-                                                 args[fmt_i + 1].first);
-                        bool split = false;
-                        bool safe = true;
-
-                        for (int32 i = fmt_i + 1; i < count; i += 1) {
-                            SourceLocation first_location_i =
-                                csane_calls_location(file, args[i].first);
-                            SourceLocation last_location_i =
-                                csane_calls_location(file, args[i].last);
-
-                            if (first_location_i.line != last_location_i.line) {
-                                safe = false;
-                                break;
-                            }
-                            if (first_location_i.line != first_location.line) {
-                                split = true;
-                            }
-                        }
-                        if (safe && split) {
-                            int32 start =
-                                ftokens->tokens[args[fmt_i + 1].first].offset;
-                            int32 close_i = _i7_view->range.end;
-                            int32 close_end = ftokens->tokens[close_i].offset;
-                            SourceLocation close_location =
-                                csane_calls_location(file, close_i);
-                            int32 line_no = close_location.line;
-                            int32 end =
-                                tokenization_physical_line_end_offset(ftokens,
-                                                                      line_no);
-                            int32 max_width = file->column_limit;
-
-                            close_end += ftokens->tokens[close_i].len;
-                            if (end > close_end
-                                && ftokens->text[end - 1] == '\n') {
-                                end -= 1;
-                            }
-                            while (end > close_end
-                                   && (ftokens->text[end - 1] == ' '
-                                       || ftokens->text[end - 1] == '\t'
-                                       || ftokens->text[end - 1]
-                                           == '\r')) {
-                                end -= 1;
-                            }
-                            if (max_width > 0) {
-                                int32 suffix = end - close_end;
-                                max_width -= first_location.column + suffix;
-                                safe = max_width > 0;
-                            }
-                            if (safe) {
-                                int32 width;
-
-                                char *source = ftokens->text;
-                                width = csane_wrap_flat_length(source, start,
-                                                               close_end,
-                                                               max_width);
-
-                                if (width >= 0
-                                    && (max_width <= 0
-                                        || width <= max_width)) {
-                                    for (int32 i = args[fmt_i + 1].first;
-                                         i <= close_i; i += 1) {
-                                        if (ftokens->tokens[i].kind
-                                            == TOKEN_COMMENT) {
-                                            safe = false;
-                                            break;
-                                        }
-                                    }
-                                    if (safe) {
-                                        StrFlex *rule =
-                                            SFLIT("FMT-FORMAT-ARGS-WRAP");
-                                        char *message =
-                                            "format arguments fit on "
-                                            "one line but are split "
-                                            "across multiple lines";
-
-                                        csane_rule_issue(file, start,
-                                                         rule->data,
-                                                         rule->len, message);
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    csane_calls_check_format_wrap(file, _i7_view, args,
+                                                  count, fmt_i, on_line);
                 }
                 if (count < 3) {
                     goto _i7_done;
@@ -1224,42 +1249,9 @@ csane_calls_token_check(CsaneFile *file) {
                         second_string = i;
                     }
                 }
-                if (string_count == 2
-                    && second_string == first_string + 1) {
-                        int32 second_token;
-                    first_line =
-                        csane_calls_location(file,
-                                             args[first_string].first).line;
-                    second_token = args[second_string].first;
-                    second_line = csane_calls_location(file, second_token).line;
-                    if (first_line != second_line) {
-                        for (int32 i = 0; i < count; i += 1) {
-                            int32 begin;
-                            int32 end;
-
-                            if (i == first_string || i == second_string) {
-                                continue;
-                            }
-                            begin = csane_calls_location(file,
-                                                         args[i].first).line;
-                            end = csane_calls_location(file,
-                                                       args[i].last).line;
-                            if ((begin <= first_line && first_line <= end)
-                                || (begin <= second_line
-                                    && second_line <= end)) {
-                                int32 tok_i = args[second_string].first;
-
-                                csane_rule_issue(file,
-                                                 ftokens->tokens[tok_i].offset,
-                                                 SL("FMT-STRING-PAIR"),
-                                                 "related string arguments "
-                                                 "must share a line or each "
-                                                 "be on its own line");
-                                break;
-                            }
-                        }
-                    }
-                }
+                csane_calls_check_string_pair(file, args, count,
+                                              string_count, first_string,
+                                              second_string);
                 for (int32 i = 0; i + 1 < count; i += 1) {
                     int32 a;
                     int32 b;

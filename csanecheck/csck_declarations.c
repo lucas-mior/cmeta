@@ -1044,20 +1044,17 @@ csane_decl_scope(CsaneFile *file, TokenRange range, uint8 *lines,
 
                     prefix = (TokenRange){start, i};
                     type_prefix = csane_decl_type_start(file, prefix);
-                    if (type_prefix) {
-                        int32 cursor = start;
-                        while (cursor < i) {
-                            if (csane_decl_is(file, cursor, SL("struct"))
-                                || csane_decl_is(file, cursor,
-                                                 SL("union"))) {
-                                aggregate_type = true;
-                            }
-                            if (csane_decl_is(file, cursor, SL("="))) {
-                                aggregate_type = false;
-                                break;
-                            }
-                            cursor = csane_decl_next(file, prefix, cursor);
+                    int32 cursor = start;
+                    while (type_prefix && cursor < i) {
+                        if (csane_decl_is(file, cursor, SL("struct"))
+                            || csane_decl_is(file, cursor, SL("union"))) {
+                            aggregate_type = true;
                         }
+                        if (csane_decl_is(file, cursor, SL("="))) {
+                            aggregate_type = false;
+                            break;
+                        }
+                        cursor = csane_decl_next(file, prefix, cursor);
                     }
                     if (start == i || !type_prefix || aggregate_type) {
                         csane_decl_scope(file, (TokenRange){i + 1, close},

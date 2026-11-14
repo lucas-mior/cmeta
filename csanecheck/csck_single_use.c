@@ -185,6 +185,26 @@ csane_single_use_deep_call(CsaneFile *file, int32 function, int32 token) {
     return indentation >= 12;
 }
 
+static bool
+csane_single_use_local_prototype(CsaneFile *file, int32 statement, int32 name) {
+    if (statement < 0) {
+        return false;
+    }
+    CsaneStatement *stmt = &file->statements->items[statement];
+    Tokenization *tokens = file->tokens;
+    if (stmt->kind != CSANE_STMT_SIMPLE
+        || csane_classify_statement(tokens, stmt->tokens)
+               != CSANE_LOCAL_DECLARATION) {
+        return false;
+    }
+    for (int32 i = stmt->tokens.first; i < name; i += 1) {
+        if (TOKEN_IS(&tokens->tokens[i], "=")) {
+            return false;
+        }
+    }
+    return true;
+}
+
 void
 csane_single_use_check(CsaneFile *file) {
     Tokenization *tokens = file->tokens;
@@ -279,9 +299,9 @@ csane_single_use_check(CsaneFile *file) {
                             opened = true;
                         } else if (TOKEN_IS(&tokens->tokens[m], "}")) {
                             depth -= 1;
-                            if (opened && depth == 0) {
-                                break;
-                            }
+                        }
+                        if (opened && depth == 0) {
+                            break;
                         }
                     }
                     if (opened && depth > 0) {
@@ -313,22 +333,9 @@ csane_single_use_check(CsaneFile *file) {
                      * A call in a variable initializer is still a call. */
                     statement = csane_statements_at_token(file->statements,
                                                           k, j);
-                    if (statement >= 0) {
-                        CsaneStatement *stmt =
-                            &file->statements->items[statement];
-                        if (stmt->kind == CSANE_STMT_SIMPLE
-                            && csane_classify_statement(tokens,
-                                                        stmt->tokens)
-                                   == CSANE_LOCAL_DECLARATION) {
-                            declaration = true;
-                            for (int32 m = stmt->tokens.first; m < j; m += 1) {
-                                if (TOKEN_IS(&tokens->tokens[m], "=")) {
-                                    declaration = false;
-                                    break;
-                                }
-                            }
-                        }
-                    }
+                    declaration = csane_single_use_local_prototype(file,
+                                                                   statement,
+                                                                   j);
                     if (!declaration) {
                         direct = true;
                         if (caller == item) {

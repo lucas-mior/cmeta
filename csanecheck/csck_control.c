@@ -809,6 +809,93 @@ csane_control_final_do_check(CsaneFile *file) {
     }
 }
 
+static bool
+csane_control_condition_simple(CsaneFile *file, int32 open, int32 close) {
+    Tokenization *tokens = file->tokens;
+    CsaneTokenView view;
+    TokenRange condition = {open + 1, close};
+    int32 comparison = -1;
+    int32 assignments = 0;
+
+    if (!csane_tokens_view(&view, tokens, condition)) {
+        return false;
+    }
+    condition = csane_tokens_unwrap(&view, condition);
+    for (int32 i = condition.first; i < condition.end; i += 1) {
+        Token *token = &tokens->tokens[i];
+
+        if (TOKEN_IS(token, "&&") || TOKEN_IS(token, "||")
+            || TOKEN_IS(token, "?") || TOKEN_IS(token, ":")) {
+            break;
+        }
+        if (csane_control_comparator(token)) {
+            if (comparison >= 0) {
+                break;
+            }
+            comparison = i;
+        }
+    }
+    if (comparison >= 0) {
+        bool direct = true;
+        for (int32 i = condition.first; i < condition.end; i += 1) {
+            Token *token = &tokens->tokens[i];
+            if (TOKEN_IS(token, "&&") || TOKEN_IS(token, "||")
+                || TOKEN_IS(token, "?") || TOKEN_IS(token, ":")) {
+                direct = false;
+                break;
+            }
+            if (csane_control_comparator(token) && i != comparison) {
+                direct = false;
+                break;
+            }
+        }
+        if (direct) {
+            for (int32 i = csane_tokens_next(&view, condition.first - 1);
+                 i < condition.end; i = csane_tokens_next(&view, i)) {
+                if (i == comparison) {
+                    return true;
+                }
+                if (token_is_open_delimiter(&tokens->tokens[i])) {
+                    int32 match = csane_tokens_match(&view, i);
+                    if (match < 0) {
+                        break;
+                    }
+                    i = match;
+                }
+            }
+        }
+    }
+    for (int32 i = condition.first; i < condition.end; i += 1) {
+        Token *token = &tokens->tokens[i];
+        if (csane_control_comparator(token) || TOKEN_IS(token, "&&")
+            || TOKEN_IS(token, "||") || TOKEN_IS(token, "?")
+            || TOKEN_IS(token, ":")) {
+            return false;
+        }
+    }
+    for (int32 i = csane_tokens_next(&view, condition.first - 1);
+         i < condition.end; i = csane_tokens_next(&view, i)) {
+        Token *token = &tokens->tokens[i];
+        if (TOKEN_IS(token, ",")) {
+            return false;
+        }
+        if (TOKEN_IS(token, "=")) {
+            assignments += 1;
+            if (assignments > 1) {
+                return false;
+            }
+        }
+        if (token_is_open_delimiter(token)) {
+            int32 match = csane_tokens_match(&view, i);
+            if (match < 0) {
+                return false;
+            }
+            i = match;
+        }
+    }
+    return true;
+}
+
 void
 csane_control_check(CsaneFile *file) {
     if (file->statements == NULL || file->is_ryu
@@ -1071,134 +1158,8 @@ csane_control_check(CsaneFile *file) {
                 _i21_predicate = !csane_wrap_safe(file, first, last, true);
             }
             if (!_i21_predicate) {
-                bool _i21_result;
-                do {
-                    Tokenization *nested_tokens = file->tokens;
-                    CsaneTokenView nested_view;
-                    TokenRange condition = {open + 1, close};
-                    int32 assignments = 0;
-
-                    bool _i20_predicate;
-                    bool _i20_result;
-                    do {
-                        Tokenization *tokens2 = file->tokens;
-                        CsaneTokenView view2;
-                        TokenRange condition2 = {open + 1, close};
-                        int32 comparison = -1;
-
-                        if (!csane_tokens_view(&view2, tokens2, condition2)) {
-                            _i20_result = false;
-                            goto _i20_done;
-                        }
-                        condition2 = csane_tokens_unwrap(&view2, condition2);
-                        for (int32 i =
-                            condition2.first; i
-                                < condition2.end; i += 1) {
-                            Token *token = &tokens2->tokens[i];
-
-                            if (TOKEN_IS(token, "&&") || TOKEN_IS(token, "||")
-                                || TOKEN_IS(token, "?")
-                                    || TOKEN_IS(token, ":")) {
-                                _i20_result = false;
-                                goto _i20_done;
-                            }
-                            if (csane_control_comparator(token)) {
-                                if (comparison >= 0) {
-                                    _i20_result = false;
-                                    goto _i20_done;
-                                }
-                                comparison = i;
-                            }
-                        }
-                        if (comparison < 0
-                            || !csane_tokens_view(&view2, tokens2,
-                                                  condition2)) {
-                            _i20_result = false;
-                            goto _i20_done;
-                        }
-                        for (int32 i = csane_tokens_next(&view2,
-                                                         condition2.first - 1);
-                             i < condition2.end; i =
-                                 csane_tokens_next(&view2, i)) {
-                            Token *token = &tokens2->tokens[i];
-
-                            if (i == comparison) {
-                                _i20_result = true;
-                                goto _i20_done;
-                            }
-                            if (token_is_open_delimiter(token)) {
-                                int32 match = csane_tokens_match(&view2, i);
-
-                                if (match < 0) {
-                                    _i20_result = false;
-                                    goto _i20_done;
-                                }
-                                i = match;
-                            }
-                        }
-                        _i20_result = false;
-                        goto _i20_done;
-                        _i20_done: ;
-                    } while (false);
-                    _i20_predicate = _i20_result;
-                    if (_i20_predicate) {
-                        _i21_result = true;
-                        goto _i21_done;
-                    }
-                    if (!csane_tokens_view(&nested_view, nested_tokens,
-                                           condition)) {
-                        _i21_result = false;
-                        goto _i21_done;
-                    }
-                    condition = csane_tokens_unwrap(&nested_view, condition);
-                    for (int32 i = condition.first; i < condition.end; i += 1) {
-                        Token *token = &nested_tokens->tokens[i];
-
-                        if (csane_control_comparator(token)
-                            || TOKEN_IS(token, "&&")
-                            || TOKEN_IS(token, "||") || TOKEN_IS(token, "?")
-                            || TOKEN_IS(token, ":")) {
-                            _i21_result = false;
-                            goto _i21_done;
-                        }
-                    }
-                    if (!csane_tokens_view(&nested_view, nested_tokens,
-                                           condition)) {
-                        _i21_result = false;
-                        goto _i21_done;
-                    }
-                    for (int32 i = csane_tokens_next(&nested_view,
-                                                     condition.first - 1);
-                         i < condition.end; i = csane_tokens_next(&nested_view,
-                                                                  i)) {
-                        Token *token = &nested_tokens->tokens[i];
-
-                        if (TOKEN_IS(token, ",")) {
-                            _i21_result = false;
-                            goto _i21_done;
-                        }
-                        if (TOKEN_IS(token, "=")) {
-                            assignments += 1;
-                            if (assignments > 1) {
-                                _i21_result = false;
-                                goto _i21_done;
-                            }
-                        }
-                        if (token_is_open_delimiter(token)) {
-                            int32 match = csane_tokens_match(&nested_view, i);
-
-                            if (match < 0) {
-                                _i21_result = false;
-                                goto _i21_done;
-                            }
-                            i = match;
-                        }
-                    }
-                    _i21_result = true;
-                    goto _i21_done;
-                    _i21_done: ;
-                } while (false);
-                _i21_predicate = !_i21_result;
+                _i21_predicate = !csane_control_condition_simple(file, open,
+                                                                 close);
             }
             if (_i21_predicate) {
                 goto _i24_done;

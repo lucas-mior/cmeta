@@ -913,6 +913,17 @@ csane_top_cpp_guard(CsaneTopLevels *top, CsaneTopItem *item) {
 /* A code region is a leaf of the source partition. Its token range is
  * contiguous, so branch selection is needed only once per region. */
 static bool
+csane_top_has_region_ancestor(CsaneRegions *regions, int32 owner,
+                              int32 ancestor) {
+    for (int32 i = owner; i >= 0; i = regions->items[i].parent) {
+        if (i == ancestor) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool
 csane_top_branch_path(CsaneTopLevels *top, int32 owner, TokenRange bounds,
                       CsaneTokenPath *path) {
     CsaneRegions *regions = top->regions;
@@ -943,23 +954,8 @@ csane_top_branch_path(CsaneTopLevels *top, int32 owner, TokenRange bounds,
                     _i61_predicate = regions->items[r].kind
                         == CSANE_REGION_CONDITIONAL_BRANCH;
                     if (_i61_predicate) {
-                        bool _i61_result;
-                        do {
-                            int32 _i61_branch = r;
-
-                            for (int32 nested_r =
-                                owner; nested_r >= 0; nested_r =
-                                regions->items[nested_r].parent) {
-                                if (nested_r == _i61_branch) {
-                                    _i61_result = true;
-                                    goto _i61_done;
-                                }
-                            }
-                            _i61_result = false;
-                            goto _i61_done;
-                            _i61_done: ;
-                        } while (false);
-                        _i61_predicate = !_i61_result;
+                        _i61_predicate =
+                            !csane_top_has_region_ancestor(regions, owner, r);
                     }
                     if (_i61_predicate) {
                         _i62_result = false;

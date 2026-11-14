@@ -208,6 +208,17 @@ csane_stmt_branch_owns_close(CsaneStatementStream *stream, int32 outer_pos,
     return false;
 }
 
+static bool
+csane_stmt_has_region_ancestor(CsaneRegions *regions, int32 owner,
+                               int32 ancestor) {
+    for (int32 i = owner; i >= 0; i = regions->items[i].parent) {
+        if (i == ancestor) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static void
 csane_stmt_drop_branch_closers(CsaneStatementStream *stream) {
     int32 allocated = ARRAY_LEN(stream->indices);
@@ -649,29 +660,15 @@ csane_stmt_stream(CsaneStatements *statements, int32 function, int32 owner) {
                      for (int32 nested_r_2 =
                          _i54_region; nested_r_2 >= 0; nested_r_2 =
                          regions->items[nested_r_2].parent) {
-                             bool _i53_result;
                              bool _i53_predicate;
                          if (regions->items[nested_r_2].kind
                              != CSANE_REGION_CONDITIONAL_BRANCH) {
                              continue;
                          }
                          has_branch = true;
-                         do {
-                             int32 _i53_branch = nested_r_2;
-
-                             for (int32 nested_r_3 =
-                                 owner; nested_r_3 >= 0; nested_r_3 =
-                                 regions->items[nested_r_3].parent) {
-                                 if (nested_r_3 == _i53_branch) {
-                                     _i53_result = true;
-                                     goto _i53_done;
-                                 }
-                             }
-                             _i53_result = false;
-                             goto _i53_done;
-                             _i53_done: ;
-                         } while (false);
-                         _i53_predicate = !_i53_result;
+                         _i53_predicate =
+                             !csane_stmt_has_region_ancestor(regions, owner,
+                                                             nested_r_2);
                          if (_i53_predicate) {
                              _i54_result = false;
                              goto _i54_done;

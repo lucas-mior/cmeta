@@ -515,6 +515,28 @@ csane_layout_known_type(CsaneFile *file, CsaneTokenView *view, int32 index) {
 /* At a declaration boundary, "Type *name = ..." is a declarator. The
  * otherwise identical "x *y;" may be an expression or a declaration, so
  * it must remain unresolved rather than produce a false multiplication. */
+static bool
+csane_layout_declarator_type(CsaneFile *file, CsaneTokenView *view,
+                             CsaneTopItem *item, int32 close) {
+    Tokenization *tokens = view->tokens;
+    int32 type;
+
+    if (close < item->header.first
+        || tokens->tokens[close].kind != TOKEN_IDENT) {
+        return false;
+    }
+    type = csane_tokens_previous(view, close);
+    if (csane_layout_is(tokens, type, SL("*"))) {
+        type = csane_tokens_previous(view, type);
+    }
+    if (type < item->header.first) {
+        return false;
+    }
+    return csane_type_name(&tokens->tokens[type])
+           || csane_type_hints_typedef(file->type_hints, &tokens->tokens[type])
+           || csane_layout_tag_prefix(view, type);
+}
+
 static enum CsaneLayoutOperator
 csane_layout_pointer(CsaneFile *file, CsaneTokenView *view, int32 index,
                      int32 before, int32 after) {
@@ -570,7 +592,6 @@ csane_layout_pointer(CsaneFile *file, CsaneTokenView *view, int32 index,
                         int32 declarator_close;
                         int32 declarator_open;
                         int32 first;
-                        int32 type;
 
                         if (!csane_layout_is(nested_tokens, p_open, SL("("))) {
                             continue;
@@ -581,27 +602,12 @@ csane_layout_pointer(CsaneFile *file, CsaneTokenView *view, int32 index,
                             continue;
                         }
                         declarator_close = csane_tokens_previous(view, p_open);
-                        if (declarator_close >= item->header.first
-                            && nested_tokens->tokens[declarator_close].kind
-                                == TOKEN_IDENT) {
-                            type = csane_tokens_previous(view,
-                                                         declarator_close);
-                            if (csane_layout_is(nested_tokens, type, SL("*"))) {
-                                type = csane_tokens_previous(view, type);
-                            }
-                            if (type >= item->header.first) {
-                                Token *candidate = &nested_tokens->tokens[type];
-                                bool type_hint =
-                                    csane_type_hints_typedef(file->type_hints,
-                                                             candidate);
-                                if (csane_type_name(candidate) || type_hint
-                                    || csane_layout_tag_prefix(view, type)) {
-                                    *_i33_open = p_open;
-                                    *_i33_close = p_close;
-                                    _i33_result = true;
-                                    goto _i33_done;
-                                }
-                            }
+                        if (csane_layout_declarator_type(file, view, item,
+                                                         declarator_close)) {
+                            *_i33_open = p_open;
+                            *_i33_close = p_close;
+                            _i33_result = true;
+                            goto _i33_done;
                         }
                         if (!csane_layout_is(nested_tokens, declarator_close,
                                              SL(")"))) {
@@ -1119,55 +1125,6 @@ csane_layout_zero_initializer(Tokenization *tokens, CsaneTokenView *view,
     return next == close;
 }
 
-static bool
-csane_layout_array_initializer(CsaneTokenView *view, int32 equal) {
-    Tokenization *tokens = view->tokens;
-    for (int32 i = csane_tokens_previous(view, equal);
-         i >= view->range.first; i = csane_tokens_previous(view, i)) {
-        if (TOKEN_IS(&tokens->tokens[i], ";")
-            || TOKEN_IS(&tokens->tokens[i], "{")
-            || TOKEN_IS(&tokens->tokens[i], "}")) {
-            break;
-        }
-        if (TOKEN_IS(&tokens->tokens[i], "]")) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/* Only direct .field = designators are subject to this rule. A dot
- * after an array designator, as in [0].field, does not make the outer
- * array initializer a struct initializer. */
-static bool
-csane_layout_struct_designator(CsaneTokenView *view, int32 open, int32 close) {
-    Tokenization *tokens = view->tokens;
-    for (int32 i = csane_tokens_next(view, open); i < close;
-         i = csane_tokens_next(view, i)) {
-        if (TOKEN_IS(&tokens->tokens[i], ".")) {
-            int32 before = csane_tokens_previous(view, i);
-            int32 field = csane_tokens_next(view, i);
-            int32 equal = csane_tokens_next(view, field);
-            if ((before == open || TOKEN_IS(&tokens->tokens[before], ","))
-                && field < close && equal < close
-                && tokens->tokens[field].kind == TOKEN_IDENT
-                && TOKEN_IS(&tokens->tokens[equal], "=")) {
-                return true;
-            }
-        }
-        if (TOKEN_IS(&tokens->tokens[i], "(")
-            || TOKEN_IS(&tokens->tokens[i], "[")
-            || TOKEN_IS(&tokens->tokens[i], "{")) {
-            int32 match = csane_tokens_match(view, i);
-            if (match < 0 || match >= close) {
-                return false;
-            }
-            i = match;
-        }
-    }
-    return false;
-}
-
 /* Braces separated only by horizontal whitespace or comments still need
  * distinct lines. Token positions avoid matching braces in literals or
  * comments, and preprocessor roles keep unrelated directives apart. */
@@ -1544,6 +1501,149 @@ csane_layout_arith_check(CsaneFile *file, CsaneTokenView *view) {
         }
     }
     ARRAY_FREE(parser.findings);
+    return;
+}
+
+static void
+csane_layout_trailing_comma_check(CsaneFile *file, int32 in_open) {
+    Tokenization *tokens = file->tokens;
+    int32 region = csane_regions_at_token(file->regions, in_open);
+    CsaneTokenView view;
+    int32 equal;
+    int32 close;
+    int32 last;
+    int32 elements = 1;
+    bool array = false;
+    SourceLocation open_loc;
+    SourceLocation close_loc;
+
+    if (region < 0
+        || !csane_tokens_view(&view, tokens,
+                              csane_rt_tokens(file, region))) {
+        return;
+    }
+    equal = csane_tokens_previous(&view, in_open);
+    if (equal < view.range.first
+        || !TOKEN_IS(&tokens->tokens[equal], "=")) {
+        return;
+    }
+    close = csane_tokens_match(&view, in_open);
+    if (close < 0
+        || csane_layout_zero_initializer(tokens, &view, in_open, close)) {
+        return;
+    }
+    last = csane_tokens_previous(&view, close);
+    if (last <= in_open || TOKEN_IS(&tokens->tokens[last], ",")) {
+        return;
+    }
+    for (int32 i = csane_tokens_previous(&view, equal);
+         i >= view.range.first; i = csane_tokens_previous(&view, i)) {
+        if (TOKEN_IS(&tokens->tokens[i], ";")
+            || TOKEN_IS(&tokens->tokens[i], "{")
+            || TOKEN_IS(&tokens->tokens[i], "}")) {
+            break;
+        }
+        if (TOKEN_IS(&tokens->tokens[i], "]")) {
+            array = true;
+            break;
+        }
+    }
+    if (array) {
+        for (int32 i = csane_tokens_next(&view, in_open); i < close;
+             i = csane_tokens_next(&view, i)) {
+            if (TOKEN_IS(&tokens->tokens[i], ",")) {
+                elements += 1;
+            } else if (TOKEN_IS(&tokens->tokens[i], "(")
+                       || TOKEN_IS(&tokens->tokens[i], "[")
+                       || TOKEN_IS(&tokens->tokens[i], "{")) {
+                int32 match = csane_tokens_match(&view, i);
+                if (match > i && match < close) {
+                    i = match;
+                }
+            }
+        }
+    }
+    open_loc = tokenization_token_location(tokens, in_open);
+    close_loc = tokenization_token_location(tokens, close);
+    if ((array && elements >= 4)
+        || (!array && open_loc.line != close_loc.line)) {
+        csane_rule_issue(file, tokens->tokens[last].offset,
+                         SL("FMT-TRAILING-COMMA"),
+                         "initializer requires a trailing comma");
+    }
+    return;
+}
+
+static void
+csane_layout_designated_initializer_check(CsaneFile *file, int32 in_open) {
+    Tokenization *tokens = file->tokens;
+    int32 region = csane_regions_at_token(file->regions, in_open);
+    CsaneTokenView view;
+    int32 close;
+    bool designator = false;
+
+    if (region < 0 || !csane_layout_code(file, in_open)
+        || file->regions->items[region].kind != CSANE_REGION_CODE
+        || !csane_tokens_view(&view, tokens, csane_rt_tokens(file, region))) {
+        return;
+    }
+    close = csane_tokens_match(&view, in_open);
+    if (close < 0
+        || csane_layout_zero_initializer(tokens, &view, in_open, close)) {
+        return;
+    }
+    for (int32 i = csane_tokens_next(&view, in_open); i < close;
+         i = csane_tokens_next(&view, i)) {
+        if (TOKEN_IS(&tokens->tokens[i], ".")) {
+            int32 before = csane_tokens_previous(&view, i);
+            int32 field = csane_tokens_next(&view, i);
+            int32 equal = csane_tokens_next(&view, field);
+            if ((before == in_open || TOKEN_IS(&tokens->tokens[before], ","))
+                && field < close && equal < close
+                && tokens->tokens[field].kind == TOKEN_IDENT
+                && TOKEN_IS(&tokens->tokens[equal], "=")) {
+                designator = true;
+                break;
+            }
+        }
+        if (TOKEN_IS(&tokens->tokens[i], "(")
+            || TOKEN_IS(&tokens->tokens[i], "[")
+            || TOKEN_IS(&tokens->tokens[i], "{")) {
+            int32 match = csane_tokens_match(&view, i);
+            if (match < 0 || match >= close) {
+                return;
+            }
+            i = match;
+        }
+    }
+    if (!designator) {
+        return;
+    }
+    int32 first = csane_tokens_next(&view, in_open);
+    int32 last = csane_tokens_previous(&view, close);
+    SourceLocation start = tokenization_token_location(tokens, in_open);
+    SourceLocation end = tokenization_token_location(tokens, close);
+    SourceLocation member = tokenization_token_location(tokens, first);
+    SourceLocation previous = tokenization_token_location(tokens, last);
+
+    if (start.line == end.line) {
+        CsaneTokenView members;
+        TokenRange content = {in_open + 1, close};
+        if (csane_tokens_subview(&members, &view, content)) {
+            int32 comma = csane_tokens_top_level(&members, in_open, SL(","));
+            if (comma >= 0
+                && (comma == close
+                    || csane_tokens_next(&members, comma) == close)) {
+                return;
+            }
+        }
+    }
+    if (start.line == member.line || end.line == previous.line) {
+        csane_rule_issue(file, tokens->tokens[in_open].offset,
+                         SL("FMT-STRUCT-INITIALIZER"),
+                         "put designated struct initializer members and "
+                         "braces on separate lines");
+    }
     return;
 }
 
@@ -2054,135 +2154,8 @@ csane_layout_check(CsaneFile *file) {
                 }
             }
             if (TOKEN_IS(token, "{")) {
-                do {
-                    int32 in_open = _i36_index;
-
-                    Tokenization *tokens = file->tokens;
-                    int32 region = csane_regions_at_token(file->regions,
-                                                          in_open);
-                    CsaneTokenView view;
-                    int32 equal;
-                    int32 close;
-                    int32 last;
-                    int32 tok_i;
-                    int32 match;
-                    int32 elements;
-                    bool array;
-                    SourceLocation open_loc;
-                    SourceLocation close_loc;
-                    if (region < 0
-                        || !csane_tokens_view(&view, tokens,
-                                              csane_rt_tokens(file, region))) {
-                        break;
-                    }
-                    equal = csane_tokens_previous(&view, in_open);
-                    if (equal < view.range.first
-                        || !TOKEN_IS(&tokens->tokens[equal], "=")) {
-                        break;
-                    }
-                    close = csane_tokens_match(&view, in_open);
-                    if (close < 0
-                        || csane_layout_zero_initializer(tokens, &view,
-                                                         in_open, close)) {
-                        break;
-                    }
-                    last = csane_tokens_previous(&view, close);
-                    if (last <= in_open
-                        || TOKEN_IS(&tokens->tokens[last], ",")) {
-                        break;
-                    }
-                    array = csane_layout_array_initializer(&view, equal);
-                    elements = 1;
-                    if (array) {
-                        tok_i = csane_tokens_next(&view, in_open);
-                        while (tok_i < close) {
-                            if (TOKEN_IS(&tokens->tokens[tok_i], ",")) {
-                                elements += 1;
-                            } else if (TOKEN_IS(&tokens->tokens[tok_i],
-                                                "(")
-                                       || TOKEN_IS(&tokens->tokens[tok_i], "[")
-                                       || TOKEN_IS(&tokens->tokens[tok_i],
-                                                   "{")) {
-                                match = csane_tokens_match(&view, tok_i);
-                                if (match > tok_i && match < close) {
-                                    tok_i = match;
-                                }
-                            }
-                            tok_i = csane_tokens_next(&view, tok_i);
-                        }
-                    }
-                    open_loc = tokenization_token_location(tokens, in_open);
-                    close_loc = tokenization_token_location(tokens, close);
-                    if ((array && elements >= 4)
-                        || (!array && open_loc.line != close_loc.line)) {
-                        csane_rule_issue(file, tokens->tokens[last].offset,
-                                         SL("FMT-TRAILING-COMMA"),
-                                         "initializer requires "
-                                         "a trailing comma");
-                    }
-                } while (false);
-                do {
-                    int32 in_open = _i36_index;
-
-                    Tokenization *tokens = file->tokens;
-                    int32 region = csane_regions_at_token(file->regions,
-                                                          in_open);
-                    CsaneTokenView view;
-                    int32 close;
-
-                    if (region < 0 || !csane_layout_code(file, in_open)
-                        || file->regions->items[region].kind
-                            != CSANE_REGION_CODE
-                        || !csane_tokens_view(&view, tokens,
-                                              csane_rt_tokens(file, region))) {
-                        break;
-                    }
-                    close = csane_tokens_match(&view, in_open);
-                    if (close < 0
-                        || csane_layout_zero_initializer(tokens, &view,
-                                                         in_open, close)) {
-                        break;
-                    }
-                    if (csane_layout_struct_designator(&view, in_open, close)) {
-                        int32 first = csane_tokens_next(&view, in_open);
-                        int32 last = csane_tokens_previous(&view, close);
-                        SourceLocation start =
-                            tokenization_token_location(tokens, in_open);
-                        SourceLocation end =
-                            tokenization_token_location(tokens, close);
-                        SourceLocation member =
-                            tokenization_token_location(tokens, first);
-                        SourceLocation previous =
-                            tokenization_token_location(tokens, last);
-
-                        if (start.line == end.line) {
-                            CsaneTokenView members;
-                            TokenRange content = {in_open + 1, close};
-
-                            if (csane_tokens_subview(&members, &view,
-                                                     content)) {
-                                int32 comma = csane_tokens_top_level(&members,
-                                                                     in_open,
-                                                                     SL(","));
-                                if (comma >= 0
-                                    && (comma == close
-                                        || csane_tokens_next(&members, comma)
-                                               == close)) {
-                                    break;
-                                }
-                            }
-                        }
-                        if (start.line == member.line
-                            || end.line == previous.line) {
-                            csane_rule_issue(file,
-                                             tokens->tokens[in_open].offset,
-                                             SL("FMT-STRUCT-INITIALIZER"),
-                                             "put designated struct "
-                                             "initializer members and "
-                                             "braces on separate lines");
-                        }
-                    }
-                } while (false);
+                csane_layout_trailing_comma_check(file, _i36_index);
+                csane_layout_designated_initializer_check(file, _i36_index);
             }
             _i36_done: ;
         } while (false);
