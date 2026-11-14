@@ -1366,10 +1366,10 @@ csane_layout_array_wrap_check(CsaneFile *file, CsaneTokenView *view,
     return;
 }
 
-/* Arithmetic operators in assignment RHS expressions are checked
- * against the first token of their precedence group. Calls and subscripts
- * are opaque operands; arithmetic in their arguments belongs to other rules.
- * A bounded expression parse avoids diagnosing ambiguous C syntax. */
+/* Arithmetic in assignment RHS expressions and individual call arguments
+ * is checked against the first token of its precedence group. Nested calls
+ * and subscripts are opaque operands, but each call argument is analyzed
+ * independently. A bounded parse avoids ambiguous C syntax. */
 typedef struct CsaneArithFinding {
     int32 token;
     bool alignment;
@@ -1514,6 +1514,39 @@ csane_layout_arith_expression(CsaneArithParser *parser, int32 precedence,
     return first;
 }
 
+/* Check a bounded arithmetic expression and issue findings only after the
+ * entire expression has parsed successfully. */
+static void
+csane_layout_arith_check(CsaneFile *file, CsaneTokenView *view) {
+    CsaneArithParser parser = {0};
+
+    parser.view = *view;
+    parser.current = csane_tokens_next(view, view->range.first - 1);
+    parser.end = view->range.end;
+    if (parser.current < parser.end
+        && csane_layout_arith_expression(&parser, 1, 0) >= 0
+        && parser.current == parser.end) {
+        for (int32 i = 0; i < ARRAY_LEN(parser.findings); i += 1) {
+            CsaneArithFinding *finding = &parser.findings[i];
+            if (finding->alignment) {
+                csane_rule_issue(file,
+                                 file->tokens->tokens[finding->token].offset,
+                                 SL("FMT-ARITH-ALIGN"),
+                                 "arithmetic operator must align with "
+                                 "its precedence group");
+            } else {
+                csane_rule_issue(file,
+                                 file->tokens->tokens[finding->token].offset,
+                                 SL("FMT-ARITH-WRAP"),
+                                 "break before arithmetic operator, "
+                                 "not after it");
+            }
+        }
+    }
+    ARRAY_FREE(parser.findings);
+    return;
+}
+
 void
 csane_layout_check(CsaneFile *file) {
     if (file->is_ryu || csane_layout_generated(file->path, file->path_len)) {
@@ -1643,12 +1676,65 @@ csane_layout_check(CsaneFile *file) {
             }
         } while (false);
         do {
+            Tokenization *tokens = file->tokens;
+            CsaneTokenView view;
+            int32 region;
+            int32 name;
+            int32 count;
+            TokenRange args[128];
+            enum CsaneLocalKind kind;
+
+            if (!csane_layout_is(tokens, i, SL("("))
+                || !csane_layout_code(file, i)) {
+                break;
+            }
+            region = csane_regions_at_token(file->regions, i);
+            if (region < 0
+                || !csane_tokens_view(&view, tokens,
+                                      csane_rt_tokens(file, region))) {
+                break;
+            }
+            name = csane_tokens_previous(&view, i);
+            if (name < view.range.first
+                || tokens->tokens[name].kind != TOKEN_IDENT
+                || csane_layout_keyword(&tokens->tokens[name])) {
+                break;
+            }
+            kind = csane_classify_invocation(tokens, view.range, name);
+            if (kind != CSANE_LOCAL_CALL
+                && kind != CSANE_LOCAL_MACRO_INVOCATION) {
+                break;
+            }
+            if (file->layout_top_index != NULL
+                && i < ARRAY_LEN(file->layout_top_index)) {
+                int32 item = file->layout_top_index[i];
+                if (item >= 0
+                    && (file->toplevel->items[item].kind
+                        == CSANE_TOP_FUNCTION_DEFINITION
+                        || file->toplevel->items[item].kind
+                           == CSANE_TOP_FUNCTION_DECLARATION)
+                    && file->toplevel->items[item].name_token == name) {
+                    break;
+                }
+            }
+            count = csane_tokens_arguments(&view, i, args, LENGTH(args));
+            if (count < 1) {
+                break;
+            }
+            for (int32 j = 0; j < count; j += 1) {
+                CsaneTokenView argument;
+
+                if (csane_tokens_subview(&argument, &view, args[j])) {
+                    csane_layout_arith_check(file, &argument);
+                }
+            }
+        } while (false);
+        do {
             int32 _i37_equal = i;
 
             Tokenization *tokens = file->tokens;
             TokenRange statement = {0};
             CsaneTokenView view;
-            CsaneArithParser parser = {0};
             int32 region;
             int32 before;
             int32 first;
@@ -1700,30 +1786,14 @@ csane_layout_check(CsaneFile *file) {
             }
             /* Comma-separated declarations and conditional expressions are
              * excluded until their arithmetic boundaries can be parsed. */
-            parser.view = view;
-            parser.current = first;
-            parser.end = semicolon;
-            if (csane_layout_arith_expression(&parser, 1, 0) >= 0
-                && parser.current == parser.end) {
-                for (int32 nested_i =
-                    0; nested_i < ARRAY_LEN(parser.findings); nested_i += 1) {
-                    CsaneArithFinding *finding = &parser.findings[nested_i];
-                    if (finding->alignment) {
-                        csane_rule_issue(file,
-                                         tokens->tokens[finding->token].offset,
-                                         SL("FMT-ARITH-ALIGN"),
-                                         "arithmetic operator must align with "
-                                         "its precedence group");
-                    } else {
-                        csane_rule_issue(file,
-                                         tokens->tokens[finding->token].offset,
-                                         SL("FMT-ARITH-WRAP"),
-                                         "break before arithmetic operator, "
-                                         "not after it");
-                    }
+            {
+                CsaneTokenView expression;
+
+                if (csane_tokens_subview(&expression, &view,
+                                         (TokenRange){first, semicolon})) {
+                    csane_layout_arith_check(file, &expression);
                 }
             }
-            ARRAY_FREE(parser.findings);
             goto _i37_done;
             _i37_done: ;
         } while (false);

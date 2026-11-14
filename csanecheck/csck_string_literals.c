@@ -365,7 +365,7 @@ csane_string_literals_check(CsaneFile *file) {
         columns = csane_string_columns(source, line_start, first->offset)
                   + csane_string_columns(source,
                                          tokens->tokens[last].offset
-                                             + tokens->tokens[last].len,
+                                         + tokens->tokens[last].len,
                                          line_end);
         for (int32 j = i; j <= last;) {
             Token *part = &tokens->tokens[j];

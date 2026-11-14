@@ -730,7 +730,7 @@ csane_stmt_stream(CsaneStatements *statements, int32 function, int32 owner) {
         stack = malloc2(ARRAY_LEN(stream.indices)*SIZEOF(*stack));
 
         stream.matches = malloc2(ARRAY_LEN(stream.indices)
-                                  *SIZEOF(*stream.matches));
+                                 *SIZEOF(*stream.matches));
         for (int32 i = 0; i < ARRAY_LEN(stream.indices); i += 1) {
             stream.matches[i] = -1;
             if (csane_stmt_open(&stream, i)) {

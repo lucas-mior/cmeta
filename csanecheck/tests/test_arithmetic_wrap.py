@@ -165,7 +165,7 @@ double w = 2.0*a_long_variable
                             (6, 22, "FMT-ARITH-WRAP"),
                             (8, 22, "FMT-ARITH-WRAP")])
 
-    def test_function_calls_and_subscripts_remain_opaque(self):
+    def test_call_arguments_checked_but_subscripts_remain_opaque(self):
         source = """double f(double *array, double a, double b) {
     double x = function_call(a +
                              b);
@@ -177,6 +177,54 @@ double w = 2.0*a_long_variable
             b);
     return a +
            b;
+}
+"""
+        self.check(source, [(2, 32, "FMT-ARITH-WRAP"),
+                            (8, 15, "FMT-ARITH-WRAP")])
+
+    def test_free2_multiplication_alignment(self):
+        source = """void f(void) {
+    free2(sys->execution.input_history.u, sys->execution.input_history.capacity
+                                *sys->config.input_history.nsignals
+                                *SIZEOF(*(sys->execution.input_history.u)));
+    free2(sys->execution.input_history.u,
+          sys->execution.input_history.capacity
+          *sys->config.input_history.nsignals
+          *SIZEOF(*(sys->execution.input_history.u)));
+}
+"""
+        self.check(source, [(3, 33, "FMT-ARITH-ALIGN"),
+                            (4, 33, "FMT-ARITH-ALIGN")])
+
+    def test_call_argument_wraps_and_nesting(self):
+        source = """void f(void) {
+    consume(alpha
+       + beta);
+    consume(alpha +
+            beta);
+    consume(inner(alpha
+                + beta));
+    consume(inner(alpha
+       + beta));
+    consume(array[alpha
+                  + beta]);
+}
+"""
+        self.check(source, [(3, 8, "FMT-ARITH-ALIGN"),
+                            (4, 19, "FMT-ARITH-WRAP"),
+                            (7, 17, "FMT-ARITH-ALIGN"),
+                            (9, 8, "FMT-ARITH-ALIGN")])
+
+    def test_function_prototypes_and_non_arithmetic_arguments(self):
+        source = """int32 f(int32 first,
+        int32 second);
+void f(void) {
+    consume(alpha, beta);
+    consume(condition ? alpha
+                         + beta : gamma);
+    consume((int32)alpha
+            + beta);
+    consume(alpha, /* comment */ beta);
 }
 """
         self.check(source, [])

@@ -1114,7 +1114,7 @@ csane_wrap_assignment_call_lines(CsaneFile *file, CsaneWrapSpan *span) {
     }
     arg_column = csane_wrap_flat_length(tokens->text, span->start,
                                         tokens->tokens[open].offset
-                                            + tokens->tokens[open].len,
+                                        + tokens->tokens[open].len,
                                         file->column_limit);
     if (arg_column < 0 || arg_column >= file->column_limit) {
         goto cleanup;
