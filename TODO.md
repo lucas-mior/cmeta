@@ -1,6 +1,6 @@
 # Prompt
-Implement the first item of the list below, then remove it from the list.
-For every check implemented, also add a corresponding guideline to
+Implement the first item of the list below, then remove it from the list.  For
+every check implemented, also add a corresponding guideline to one of
 cbase/c-format.md or cbase/c-guidelines.md, if not already there.
 
 1. Add a check prohibiting indentation levels greater than 6. Techniques to use
