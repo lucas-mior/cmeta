@@ -70,7 +70,9 @@ static char *error_names[] = {
     XX(ENOMEM),
     XX(EACCES),
     XX(EFAULT),
+#if defined(ENOTBLK)
     XX(ENOTBLK),
+#endif
     XX(EBUSY),
     XX(EEXIST),
     XX(EXDEV),

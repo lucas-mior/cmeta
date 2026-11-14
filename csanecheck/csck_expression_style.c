@@ -2166,6 +2166,7 @@ csane_expression_style_check(CsaneFile *file) {
             CsaneTokenView assign_view;
             CsaneTokenView assert_view;
             TokenRange lhs;
+            TokenRange rhs;
             TokenRange argument;
             int32 next;
             int32 assign_end;
@@ -2176,6 +2177,7 @@ csane_expression_style_check(CsaneFile *file) {
             int32 open;
             int32 close;
             bool adjacent = true;
+            bool bool_initializer = false;
 
             if (assign->kind != CSANE_STMT_SIMPLE) {
                 continue;
@@ -2228,14 +2230,24 @@ csane_expression_style_check(CsaneFile *file) {
                 continue;
             }
             assign_view.range.end = assign_end;
-            if (!csane_tokens_assignment(&assign_view, &lhs, NULL, &op)
+            if (!csane_tokens_assignment(&assign_view, &lhs, &rhs, &op)
                 || !TOKEN_IS(&tokens->tokens[op], "=")) {
                 continue;
             }
             lhs = csane_tokens_unwrap(&assign_view, lhs);
             name = csane_tokens_next(&assign_view, lhs.first - 1);
+            if (name < lhs.end
+                && TOKEN_IS(&tokens->tokens[name], "bool")) {
+                name = csane_tokens_next(&assign_view, name);
+                bool_initializer = true;
+            }
             if (name >= lhs.end || tokens->tokens[name].kind != TOKEN_IDENT
-                || csane_tokens_next(&assign_view, name) < lhs.end) {
+                || csane_tokens_next(&assign_view, name) < lhs.end
+                || (bool_initializer
+                    && (rhs.first >= rhs.end
+                        || csane_tokens_top_level(&assign_view,
+                                                  rhs.first - 1,
+                                                  SL(",")) != rhs.end))) {
                 continue;
             }
             assert_name = csane_tokens_next(&assert_view,
@@ -2259,10 +2271,17 @@ csane_expression_style_check(CsaneFile *file) {
                             tokens->tokens[name].len) != 0) {
                 continue;
             }
-            csane_rule_issue(file, tokens->tokens[assert_name].offset,
-                             SL("STYLE-ASSERT-ASSIGN"),
-                             "combine adjacent assignment and ASSERT as "
-                             "ASSERT((name = expression))");
+            if (bool_initializer) {
+                csane_rule_issue(file, tokens->tokens[assert_name].offset,
+                                 SL("STYLE-ASSERT-BOOL-INIT"),
+                                 "inline the bool initializer expression "
+                                 "directly in ASSERT");
+            } else {
+                csane_rule_issue(file, tokens->tokens[assert_name].offset,
+                                 SL("STYLE-ASSERT-ASSIGN"),
+                                 "combine adjacent assignment and ASSERT as "
+                                 "ASSERT((name = expression))");
+            }
         }
     }
     csane_matrix_index_check(file);
