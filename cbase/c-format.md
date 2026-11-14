@@ -14,9 +14,9 @@ For non-formatting coding guidelines, see `c-guidelines.md`.
 - Trim trailing whitespace.
 - Use at most two consecutive newline characters (one blank line).
 - Keep line length at maximum 80 characters.
-- Do not nest code more than six indentation levels deep (the function body
+- Do not nest code more than seven indentation levels deep (the function body
   is level one). `csanecheck` reports `FMT-INDENT-DEPTH` at the block or
-  unbraced control body that would introduce a seventh level. Wrapped
+  unbraced control body that would introduce an eighth level. Wrapped
   expressions, aggregate initializers, and preprocessor macro continuation
   lines do not add indentation levels.
   To reduce nesting, use these techniques in order of preference:

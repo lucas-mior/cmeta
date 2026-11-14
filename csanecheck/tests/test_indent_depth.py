@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Code indentation may use at most six nested scope levels."""
+"""Code indentation may use at most seven nested scope levels."""
 
 from pathlib import Path
 import re
@@ -49,22 +49,22 @@ class IndentDepthTests(unittest.TestCase):
         self.assertEqual(found, expected, result.stdout + result.stderr)
         return result
 
-    def test_six_levels_permitted(self):
-        self.check(nested_function(5), [])
+    def test_seven_levels_permitted(self):
+        self.check(nested_function(6), [])
 
-    def test_seventh_level_reported_at_opening_scope(self):
-        self.check(nested_function(6), [(7, 32)])
+    def test_eighth_level_reported_at_opening_scope(self):
+        self.check(nested_function(7), [(8, 36)])
 
-    def test_eighth_level_does_not_repeat_seventh_level_finding(self):
-        self.check(nested_function(8), [(7, 32)])
+    def test_ninth_level_does_not_repeat_eighth_level_finding(self):
+        self.check(nested_function(9), [(8, 36)])
 
-    def test_empty_seventh_scope_is_still_reported(self):
-        self.check(nested_function(6, empty=True), [(7, 32)])
+    def test_empty_eighth_scope_is_still_reported(self):
+        self.check(nested_function(7, empty=True), [(8, 36)])
 
     def test_sibling_overdeep_scopes_are_each_reported(self):
-        first = nested_function(6)
-        second = nested_function(6).replace("example", "another")
-        self.check(first + second, [(7, 32), (len(first.splitlines()) + 7, 32)])
+        first = nested_function(7)
+        second = nested_function(7).replace("example", "another")
+        self.check(first + second, [(8, 36), (len(first.splitlines()) + 8, 36)])
 
     def test_else_if_chain_does_not_accumulate_nesting(self):
         source = "void example(int number) {\n    if (number == 0) {\n"
@@ -77,11 +77,11 @@ class IndentDepthTests(unittest.TestCase):
 
     def test_unbraced_control_bodies_still_count_as_levels(self):
         lines = ["void example(void) {"]
-        for depth in range(6):
+        for depth in range(7):
             lines.append("    " * (depth + 1) + "if (1)")
         lines.append("                            consume();")
         lines.append("}")
-        self.check("\n".join(lines) + "\n", [(8, 29)])
+        self.check("\n".join(lines) + "\n", [(9, 29)])
 
     def test_long_continuation_is_not_a_nested_block(self):
         self.check('''void example(void) {
@@ -113,18 +113,18 @@ int32 matrix[2][2][2] = {
 ''', [])
 
     def test_config_exemption(self):
-        source = nested_function(6)
-        self.check(source, [(7, 32)])
+        source = nested_function(7)
+        self.check(source, [(8, 36)])
         self.check(source, [], policy=r"allow-rule FMT-INDENT-DEPTH .*\.c" + "\n")
 
     def test_branch_stream_does_not_duplicate_scope(self):
-        source = nested_function(6).replace("                        consume();",
+        source = nested_function(7).replace("                                consume();",
                                               "#if FEATURE\n"
-                                              "                        consume();\n"
+                                              "                                consume();\n"
                                               "#else\n"
-                                              "                        consume();\n"
+                                              "                                consume();\n"
                                               "#endif")
-        self.check(source, [(7, 32)])
+        self.check(source, [(8, 36)])
 
 
 if __name__ == "__main__":

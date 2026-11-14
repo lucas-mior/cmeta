@@ -821,7 +821,7 @@ csane_control_check(CsaneFile *file) {
         CsaneStatement *stmt = &file->statements->items[stmt_i];
         /* The function body is level one. Braced and unbraced control
          * bodies each add one level; case labels and wrapped expressions
-         * are not additional levels. Report only when entering level seven. */
+         * are not additional levels. Report only when entering level eight. */
         do {
             int32 level = 1;
             int32 child = stmt_i;
@@ -853,7 +853,7 @@ csane_control_check(CsaneFile *file) {
                 }
                 child = parent;
             }
-            if (level != 7) {
+            if (level != 8) {
                 break;
             }
             /* Conditional-branch streams can include the same scope. */
@@ -867,7 +867,7 @@ csane_control_check(CsaneFile *file) {
             }
             if (!already_reported) {
                 csane_control_issue(file, stmt, SL("FMT-INDENT-DEPTH"),
-                                    "indentation exceeds six levels; "
+                                    "indentation exceeds seven levels; "
                                     "reduce nesting with early exits, "
                                     "shared cleanup, goto for nested loops, "
                                     "or a helper function");
