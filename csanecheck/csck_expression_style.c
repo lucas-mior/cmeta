@@ -1936,6 +1936,7 @@ void
 csane_expression_style_check(CsaneFile *file) {
     CsaneTokenView view = csane_tokens_full(file->tokens);
     Tokenization *tokens = file->tokens;
+    csane_member_depth_check(file);
     for (int32 i = 0; i < ARRAY_LEN(tokens->tokens); i += 1) {
         Token *token = &tokens->tokens[i];
         int32 next;

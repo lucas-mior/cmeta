@@ -21,7 +21,8 @@ typedef struct CsaneStatementStream {
 static Token *
 csane_stmt_token(CsaneStatementStream *stream, int32 position) {
     int32 index = stream->indices[position];
-    return &stream->statements->toplevel->regions->tokens->tokens[index];
+    Tokenization *tokens = stream->statements->toplevel->regions->tokens;
+    return &tokens->tokens[index];
 }
 
 static bool
@@ -221,6 +222,7 @@ csane_stmt_has_region_ancestor(CsaneRegions *regions, int32 owner,
 
 static void
 csane_stmt_drop_branch_closers(CsaneStatementStream *stream) {
+    Tokenization *tokens = stream->statements->toplevel->regions->tokens;
     int32 allocated = ARRAY_LEN(stream->indices);
     int32 *kept = malloc2(allocated*SIZEOF(*kept));
     int32 *stack = malloc2(allocated*SIZEOF(*stack));
@@ -235,11 +237,9 @@ csane_stmt_drop_branch_closers(CsaneStatementStream *stream) {
             depth += 1;
         } else if (csane_stmt_close(stream, read)) {
             int32 found = depth - 1;
-            Token *close = &stream->statements->toplevel->regions->tokens
-                                ->tokens[token];
+            Token *close = &tokens->tokens[token];
             while (found >= 0) {
-                Token *open = &stream->statements->toplevel->regions->tokens
-                                   ->tokens[stack[found]];
+                Token *open = &tokens->tokens[stack[found]];
                 if ((TOKEN_IS(open, "(") && TOKEN_IS(close, ")"))
                     || (TOKEN_IS(open, "[") && TOKEN_IS(close, "]"))
                     || (TOKEN_IS(open, "{") && TOKEN_IS(close, "}"))) {

@@ -22,6 +22,7 @@
 #include "csck_bounds.c"
 #include "csck_status.c"
 #include "csck_expression_style.c"
+#include "csck_member_depth.c"
 #include "csck_matrix_index.c"
 #include "csck_layout.c"
 #include "csck_string_literals.c"

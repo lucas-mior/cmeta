@@ -584,11 +584,33 @@ csane_decl_typedef_check(CsaneFile *file, TokenRange range) {
     }
 }
 
+/* A namespace is a nonempty snake_case component. Five components are
+ * allowed; a sixth component makes a lowercase variable name too deep. */
+static bool
+csane_decl_name_deep(Token *token) {
+    int32 parts = 1;
+
+    if (token->kind != TOKEN_IDENT || token->len == 0
+        || token->text[0] < 'a' || token->text[0] > 'z') {
+        return false;
+    }
+    for (int32 i = 1; i < token->len; i += 1) {
+        char c = token->text[i];
+
+        if (c == '_') {
+            parts += 1;
+        } else if ((c < 'a' || c > 'z') && (c < '0' || c > '9')) {
+            return false;
+        }
+    }
+    return parts > 5;
+}
+
 /* Inspect declaration heads, never initializers or nested argument lists.
  * A parenthesized pointer declarator is a variable, while error(...) is
  * normally the project's logging macro (or a function declarator). */
 static void
-csane_decl_error_names(CsaneFile *file, TokenRange range) {
+csane_decl_variable_names(CsaneFile *file, TokenRange range) {
     CsaneTokenView view;
     int32 first;
 
@@ -644,7 +666,7 @@ csane_decl_error_names(CsaneFile *file, TokenRange range) {
             } else if (csane_decl_is(file, token, SL("]"))) {
                 brackets -= brackets > 0;
             }
-            if (csane_decl_word(file, token, SL("error"))
+            if (file->tokens->tokens[token].kind == TOKEN_IDENT
                 && brackets == 0
                 && (parentheses == 0
                     || csane_decl_is(file, previous, SL("*")))
@@ -658,9 +680,21 @@ csane_decl_error_names(CsaneFile *file, TokenRange range) {
                 && !csane_decl_is(file, next, SL("*"))
                 && (next >= part.end
                     || file->tokens->tokens[next].kind != TOKEN_IDENT)) {
-                csane_rule_issue(file, file->tokens->tokens[token].offset,
-                                 SL("STYLE-ERROR-NAME"),
-                                 "do not name variables or parameters error");
+                Token *name = &file->tokens->tokens[token];
+
+                if (csane_decl_word(file, token, SL("error"))) {
+                    csane_rule_issue(file, name->offset,
+                                     SL("STYLE-ERROR-NAME"),
+                                     "do not name variables or "
+                                     "parameters error");
+                }
+                if (csane_decl_name_deep(name)) {
+                    csane_rule_issue(file, name->offset,
+                                     SL("STYLE-VAR-NAME-DEPTH"),
+                                     "lowercase variable names must have "
+                                     "at most five underscore-separated "
+                                     "components");
+                }
             }
             token = next;
         }
@@ -694,7 +728,7 @@ csane_decl_parameter_checks(CsaneFile *file, TokenRange args,
         if (check_types) {
             csane_decl_type_prefix_check(file, parameter);
         }
-        csane_decl_error_names(file, parameter);
+        csane_decl_variable_names(file, parameter);
         /* A function-pointer parameter can declare its own parameters. */
         do {
             CsaneTokenView nested;
@@ -815,6 +849,25 @@ csane_decl_signature_check(CsaneFile *file, TokenRange range) {
     }
     result = (TokenRange){range.first, name};
     args = (TokenRange){open + 1, close};
+    do {
+        Token *function = &file->tokens->tokens[name];
+        int32 underscores = 0;
+
+        if (function->kind != TOKEN_IDENT) {
+            break;
+        }
+        for (int32 i = 0; i < function->len; i += 1) {
+            if (function->text[i] == '_') {
+                underscores += 1;
+            }
+        }
+        if (underscores >= 8) {
+            csane_rule_issue(file, function->offset,
+                             SL("STYLE-FUNC-NAME-DEPTH"),
+                             "function names must have at most eight "
+                             "underscore-separated components");
+        }
+    } while (false);
     if (!csane_decl_word(file, name, SL("main"))) {
         csane_decl_type_prefix_check(file, result);
     }
@@ -970,7 +1023,7 @@ csane_decl_one(CsaneFile *file, TokenRange range, uint8 *lines,
         return;
     }
     if (!csane_decl_word(file, first, SL("typedef"))) {
-        csane_decl_error_names(file, range);
+        csane_decl_variable_names(file, range);
     }
     line = csane_local_decl_line(file, first);
     if ((line > 0 && line < line_count && lines[line])
