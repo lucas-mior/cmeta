@@ -84,8 +84,7 @@ csane_regions_define(CsaneRegions *regions, int32 parent,
     csane_regions_text(regions, parent, CSANE_REGION_DIRECTIVE_TEXT,
                        cursor, replacement.start);
     if (replacement.start < replacement.end) {
-        csane_regions_append(regions, parent,
-                             CSANE_REGION_MACRO_REPLACEMENT,
+        csane_regions_append(regions, parent, CSANE_REGION_MACRO_REPLACEMENT,
                              replacement, -1, -1, -1);
     }
     csane_regions_text(regions, parent, CSANE_REGION_DIRECTIVE_TEXT,

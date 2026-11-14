@@ -472,6 +472,152 @@ csane_wrap_compare_calls(void *left, void *right) {
     return 0;
 }
 
+/* Repack only complete, single-line arguments at their top-level commas.
+ * A smaller grouping is valid only if the first argument stays beside the
+ * opening parenthesis and all continuation arguments align with it.
+ * Preserve related-argument and literal-string-pair groups, which have their
+ * own layout constraints. The two DP states distinguish a singleton last
+ * line from one containing multiple arguments.
+ */
+static bool
+csane_wrap_call_fewer_lines(CsaneFile *file, CsaneWrapSpan *span) {
+    Tokenization *tokens = file->tokens;
+    CsaneTokenView view = csane_tokens_full(tokens);
+    CsaneTokenView inside;
+    TokenRange *args = NULL;
+    CsaneCallArgument call_args[256];
+    bool related[256] = {0};
+    int32 single[257];
+    int32 multiple[257];
+    int32 name = span->call_name;
+    int32 open = csane_tokens_next(&view, name);
+    int32 close;
+    int32 semi;
+    int32 count;
+    int32 column;
+    int32 original_lines = span->end_line - span->start_line + 1;
+    int32 first_string = -1;
+    int32 second_string = -1;
+    int32 string_count = 0;
+    bool fewer = false;
+
+    if (!span->wrapped || span->fits || original_lines < 3
+        || file->column_limit <= 0 || open >= ARRAY_LEN(tokens->tokens)
+        || !csane_wrap_token_is(&tokens->tokens[open], SL("("))
+        || csane_wrap_location(tokens, open).line != span->start_line) {
+        return false;
+    }
+    close = csane_tokens_match(&view, open);
+    if (close < 0 || close >= ARRAY_LEN(tokens->tokens)) {
+        return false;
+    }
+    semi = csane_tokens_next(&view, close);
+    if (semi >= ARRAY_LEN(tokens->tokens)
+        || !csane_wrap_token_is(&tokens->tokens[semi], SL(";"))
+        || csane_wrap_location(tokens, semi).line != span->end_line
+        || !csane_wrap_safe(file, name, semi, false)) {
+        return false;
+    }
+    column = tokens->tokens[open].offset + tokens->tokens[open].len
+             - span->start;
+    if (column >= file->column_limit) {
+        return false;
+    }
+    ARRAY_INIT_COUNT(args, close - open);
+    count = csane_tokens_arguments(&view, open, args, ARRAY_LEN(args));
+    if (count < 2 || count > 256
+        || !csane_tokens_subview(&inside, &view,
+                                 (TokenRange){open + 1, close})
+        || csane_call_arguments(file, &inside, call_args, 256) != count) {
+        goto cleanup;
+    }
+    for (int32 i = 0; i < count; i += 1) {
+        int32 first = token_range_first_significant(tokens, args[i]);
+        int32 last = token_range_last_significant(tokens, args[i]);
+
+        if (first < 0 || last < first || call_args[i].format
+            || csane_wrap_location(tokens, first).line
+               != csane_wrap_location(tokens, last).line) {
+            goto cleanup;
+        }
+        if (i == 0 && csane_wrap_location(tokens, first).line
+                      != span->start_line) {
+            goto cleanup;
+        }
+        if (i == count - 1 && csane_wrap_location(tokens, last).line
+                              != span->end_line) {
+            goto cleanup;
+        }
+        if (call_args[i].first == call_args[i].last
+            && csane_call_string(&tokens->tokens[call_args[i].first])) {
+            string_count += 1;
+            if (string_count == 1) {
+                first_string = i;
+            } else if (string_count == 2) {
+                second_string = i;
+            }
+        }
+        if (i + 1 < count) {
+            if (call_args[i].identifier && call_args[i + 1].identifier) {
+                Token *a = &tokens->tokens[call_args[i].last];
+                Token *b = &tokens->tokens[call_args[i + 1].last];
+                related[i] = csane_calls_related(a, b);
+            }
+            if (!related[i]) {
+                related[i] = csane_call_matching_length(file, &inside,
+                                                        &call_args[i],
+                                                        &call_args[i + 1]);
+            }
+        }
+    }
+    if (string_count == 2 && second_string == first_string + 1) {
+        related[first_string] = true;
+    }
+    for (int32 i = 0; i <= count; i += 1) {
+        single[i] = original_lines;
+        multiple[i] = original_lines;
+    }
+    single[0] = 0;
+    for (int32 first = 0; first < count; first += 1) {
+        int32 previous = MIN(single[first], multiple[first]);
+
+        if (first > 0 && related[first - 1]) {
+            previous = single[first];
+        }
+        if (previous >= original_lines - 1) {
+            continue;
+        }
+        for (int32 last = first; last < count; last += 1) {
+            int32 start_token = token_range_first_significant(tokens,
+                                                              args[first]);
+            int32 end_token = token_range_last_significant(tokens,
+                                                           args[last]);
+            int32 start = tokens->tokens[start_token].offset;
+            int32 end = tokens->tokens[end_token].offset
+                        + tokens->tokens[end_token].len;
+            int32 width = csane_wrap_flat_length(tokens->text, start, end,
+                                                 file->column_limit);
+            int32 suffix = last == count - 1 ? 2 : 1;
+            int32 *best = last == first ? &single[last + 1]
+                                         : &multiple[last + 1];
+
+            if (width < 0 || column + width + suffix > file->column_limit) {
+                break;
+            }
+            if (first > 0 && related[first - 1] && last > first) {
+                continue;
+            }
+            *best = MIN(*best, previous + 1);
+        }
+    }
+    {
+        int32 lines = MIN(single[count], multiple[count]);
+        fewer = lines >= 2 && lines < original_lines;
+    }
+cleanup:
+    ARRAY_FREE(args);
+    return fewer;
+}
 void
 csane_wrap_call_check(CsaneFile *file) {
     int32 in_result_calls;
@@ -610,6 +756,13 @@ csane_wrap_call_check(CsaneFile *file) {
                 }
             }
         } while (false);
+        for (int32 i = first; i < end; i += 1) {
+            if (csane_wrap_call_fewer_lines(file, &items[i])) {
+                csane_rule_issue(file, items[i].start,
+                                 SL("FMT-CALL-FEWER-LINES"),
+                                 "call arguments can fit on fewer lines");
+            }
+        }
         first = end;
     }
     if (file->statements != NULL) {

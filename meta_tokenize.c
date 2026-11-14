@@ -2595,8 +2595,7 @@ test_token_range_delimiter_depth(void) {
     args = (TokenRange){open + 1, close};
     ASSERT(token_range_is_balanced(&tokenization, args));
     inner_comma = token_range_next_text_at_depth(&tokenization, args,
-                                                 args.first - 1, zero,
-                                                 SL(","));
+                                                 args.first - 1, zero, SL(","));
     ASSERT_GT_VAR(inner_comma, b);
     ASSERT_LT_VAR(inner_comma, one);
     free_tokenization(&tokenization);

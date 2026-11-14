@@ -664,8 +664,7 @@ csane_rule_calls(CsaneFile *file) {
             csane_rule_issue(file, token->offset, SL("API-CBASE-ONLY"),
                              "function is allowed only inside cbase");
         } else {
-            csane_rule_issue(file, token->offset,
-                             SL("API-LIBC-PRINTF"),
+            csane_rule_issue(file, token->offset, SL("API-LIBC-PRINTF"),
                              "use cbase formatting instead of libc printf");
         }
     }

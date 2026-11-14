@@ -1655,8 +1655,7 @@ csane_style_strcmp_allowed(CsaneFile *file, int32 name, int32 start,
         index = file->layout_statement_index[name];
     }
     if (index >= 0) {
-        return csane_style_strcmp_simple(file,
-                                         &file->statements->items[index],
+        return csane_style_strcmp_simple(file, &file->statements->items[index],
                                          start, close);
     }
     /* An overlapping #if stream has no unique statement index. */
@@ -2151,9 +2150,119 @@ csane_expression_style_check(CsaneFile *file) {
              && csane_style_count_operand(&view, i, false, false))
             || (csane_style_count_operand(&view, i, true, false)
                 && csane_style_bitwise_operand(&view, i, false))) {
-            csane_rule_issue(file, token->offset,
-                             SL("STYLE-BITWISE-NONZERO"),
+            csane_rule_issue(file, token->offset, SL("STYLE-BITWISE-NONZERO"),
                              "omit != 0 after a parenthesized bitwise AND");
+        }
+    }
+    /* Only consecutive sibling statements in the same source stream may
+     * be combined. Ignore comments and whitespace, but not directives. */
+    {
+        CsaneStatements *tree = file->statements;
+        Tokenization *tokens = file->tokens;
+
+        for (int32 i = 0; i < ARRAY_LEN(tree->items); i += 1) {
+            CsaneStatement *assign = &tree->items[i];
+            CsaneStatement *check = NULL;
+            CsaneTokenView assign_view;
+            CsaneTokenView assert_view;
+            TokenRange lhs;
+            TokenRange argument;
+            int32 next;
+            int32 assign_end;
+            int32 check_end;
+            int32 op;
+            int32 name;
+            int32 assert_name;
+            int32 open;
+            int32 close;
+            bool adjacent = true;
+
+            if (assign->kind != CSANE_STMT_SIMPLE) {
+                continue;
+            }
+            next = -1;
+            if (assign->parent >= 0) {
+                next = assign->next_sibling;
+            } else {
+                for (int32 j = i + 1; j < ARRAY_LEN(tree->items); j += 1) {
+                    CsaneStatement *other = &tree->items[j];
+
+                    if (other->parent == -1
+                        && other->function == assign->function
+                        && other->owner_region == assign->owner_region) {
+                        next = j;
+                        break;
+                    }
+                }
+            }
+            if (next < 0) {
+                continue;
+            }
+            check = &tree->items[next];
+            if (check->kind != CSANE_STMT_SIMPLE
+                || assign->parent != check->parent
+                || assign->function != check->function
+                || assign->owner_region != check->owner_region
+                || assign->source.end > check->source.start) {
+                continue;
+            }
+            for (int32 j = assign->tokens.end; j < check->tokens.first;
+                 j += 1) {
+                if (!token_is_trivia(&tokens->tokens[j])) {
+                    adjacent = false;
+                    break;
+                }
+            }
+            if (!adjacent
+                || !csane_tokens_view(&assign_view, tokens, assign->tokens)
+                || !csane_tokens_view(&assert_view, tokens, check->tokens)) {
+                continue;
+            }
+            assign_end = csane_tokens_previous(&assign_view,
+                                               assign->tokens.end);
+            check_end = csane_tokens_previous(&assert_view, check->tokens.end);
+            if (assign_end < assign->tokens.first
+                || check_end < check->tokens.first
+                || !TOKEN_IS(&tokens->tokens[assign_end], ";")
+                || !TOKEN_IS(&tokens->tokens[check_end], ";")) {
+                continue;
+            }
+            assign_view.range.end = assign_end;
+            if (!csane_tokens_assignment(&assign_view, &lhs, NULL, &op)
+                || !TOKEN_IS(&tokens->tokens[op], "=")) {
+                continue;
+            }
+            lhs = csane_tokens_unwrap(&assign_view, lhs);
+            name = csane_tokens_next(&assign_view, lhs.first - 1);
+            if (name >= lhs.end || tokens->tokens[name].kind != TOKEN_IDENT
+                || csane_tokens_next(&assign_view, name) < lhs.end) {
+                continue;
+            }
+            assert_name = csane_tokens_next(&assert_view,
+                                            check->tokens.first - 1);
+            open = csane_tokens_next(&assert_view, assert_name);
+            if (assert_name >= check_end
+                || !TOKEN_IS(&tokens->tokens[assert_name], "ASSERT")
+                || open >= check_end || !TOKEN_IS(&tokens->tokens[open], "(")
+                || !csane_tokens_group(&assert_view, open, &argument, &close)
+                || csane_tokens_next(&assert_view, close) != check_end) {
+                continue;
+            }
+            argument = csane_tokens_unwrap(&assert_view, argument);
+            assert_name = csane_tokens_next(&assert_view, argument.first - 1);
+            if (assert_name >= argument.end
+                || csane_tokens_next(&assert_view, assert_name) < argument.end
+                || tokens->tokens[assert_name].kind != TOKEN_IDENT
+                || tokens->tokens[assert_name].len != tokens->tokens[name].len
+                || memcmp64(tokens->tokens[assert_name].text,
+                            tokens->tokens[name].text,
+                            tokens->tokens[name].len) != 0) {
+                continue;
+            }
+            csane_rule_issue(file, tokens->tokens[assert_name].offset,
+                             SL("STYLE-ASSERT-ASSIGN"),
+                             "combine adjacent assignment and ASSERT as "
+                             "ASSERT((name = expression))");
         }
     }
     csane_matrix_index_check(file);

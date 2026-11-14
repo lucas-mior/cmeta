@@ -1979,8 +1979,7 @@ csane_layout_check(CsaneFile *file) {
                     }
                 }
                 if (!allowed) {
-                    csane_rule_issue(file, token->offset,
-                                     SL("STYLE-INCDEC"),
+                    csane_rule_issue(file, token->offset, SL("STYLE-INCDEC"),
                                      "prefer += 1 or -= 1 instead of ++ or --");
                 }
             }
@@ -2182,8 +2181,7 @@ csane_layout_assignment_check(CsaneFile *file) {
                 break;
             }
             if (start >= 0 && start < token->offset + 1) {
-                csane_rule_issue(file, token->offset,
-                                 SL("FMT-ASSIGN-EQ"),
+                csane_rule_issue(file, token->offset, SL("FMT-ASSIGN-EQ"),
                                  "assignment = must end the preceding line");
             }
         }

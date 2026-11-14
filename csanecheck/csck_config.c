@@ -431,8 +431,7 @@ csane_policy_project(CsanePolicy *policy, char *project, int32 project_len) {
     }
     free2(names, names_len + 1);
     names = csane_join_path(root, root_len,
-                            SL("functions_allowed_cbase_only.txt"),
-                            &names_len);
+                            SL("functions_allowed_cbase_only.txt"), &names_len);
     if (csane_exists(names, names_len)) {
         ok = csane_load_names(&policy->cbase_names, names, names_len) && ok;
     }
@@ -686,6 +685,7 @@ static StrFlex *csane_known_rules[] = {
     SFLIT("STYLE-POINTER-NE-NULL"),
     SFLIT("STYLE-FREE2-GUARD"),
     SFLIT("STYLE-FREE2-STRLEN"),
+    SFLIT("STYLE-ASSERT-ASSIGN"),
     SFLIT("STYLE-ASSERT-REL"),
     SFLIT("STYLE-ASSERT-STREQUAL"),
     SFLIT("STYLE-ASSERT-BOUNDS"),
@@ -736,6 +736,7 @@ static StrFlex *csane_known_rules[] = {
     SFLIT("FMT-RELATED-ARGS"),
     SFLIT("FMT-STRING-PAIR"),
     SFLIT("FMT-CALL-WRAP"),
+    SFLIT("FMT-CALL-FEWER-LINES"),
     SFLIT("FMT-ASSIGN-WRAP"),
     SFLIT("FMT-ASSIGN-CALL-WRAP"),
     SFLIT("FMT-COMMA-SPACING"),
@@ -850,16 +851,12 @@ csane_policy_config(CsanePolicy *policy, char *filename, int32 filename_len) {
                 && first && (second == NULL)) {
                 valid = csane_policy_add_regex(&policy->excludes,
                                                first, first_len,
-                                               NULL, 0,
-                                               NULL, 0,
-                                               0);
+                                               NULL, 0, NULL, 0, 0);
             } else if (STREQUAL(key, key_len, "no-column-limit")
                 && first && (second == NULL)) {
                 valid = csane_policy_add_regex(&policy->no_columns,
                                                first, first_len,
-                                               NULL, 0,
-                                               NULL, 0,
-                                               0);
+                                               NULL, 0, NULL, 0, 0);
             } else if (STREQUAL(key, key_len, "column-limit") && first
                        && (second == NULL)
                        && csane_number(first, first_len, &columns)) {
@@ -870,33 +867,27 @@ csane_policy_config(CsanePolicy *policy, char *filename, int32 filename_len) {
                        && csane_number(second, second_len, &columns)) {
                 valid = csane_policy_add_regex(&policy->column_overrides,
                                                first, first_len,
-                                               NULL, 0,
-                                               NULL, 0,
-                                               columns);
+                                               NULL, 0, NULL, 0, columns);
             } else if (STREQUAL(key, key_len, "allow-rule")
                        && first && second && (extra == NULL)
                        && csane_known_rule(first, first_len)) {
                 valid = csane_policy_add_regex(&policy->rule_exemptions,
                                                second, second_len,
-                                               first, first_len,
-                                               NULL, 0,
-                                               0);
+                                               first, first_len, NULL, 0, 0);
             } else if (STREQUAL(key, key_len, "allow-function-rule")
                        && first && second && extra && (fourth == NULL)
                        && csane_known_rule(first, first_len)) {
                 valid = csane_policy_add_regex(&policy->rule_exemptions,
                                                second, second_len,
                                                first, first_len,
-                                               extra, extra_len,
-                                               0);
+                                               extra, extra_len, 0);
             } else if (STREQUAL(key, key_len, "allow-typedef-rule")
                        && first && second && extra && (fourth == NULL)
                        && STREQUAL(first, first_len, "TYPE-POINTER-TYPEDEF")) {
                 valid = csane_policy_add_regex(&policy->typedef_exemptions,
                                                second, second_len,
                                                first, first_len,
-                                               extra, extra_len,
-                                               0);
+                                               extra, extra_len, 0);
             } else if (STREQUAL(key, key_len, "allow-macro-rule")
                        && first && second && extra && (fourth == NULL)
                        && (STREQUAL(first, first_len,
@@ -906,8 +897,7 @@ csane_policy_config(CsanePolicy *policy, char *filename, int32 filename_len) {
                 valid = csane_policy_add_regex(&policy->macro_exemptions,
                                                second, second_len,
                                                first, first_len,
-                                               extra, extra_len,
-                                               0);
+                                               extra, extra_len, 0);
             } else if (STREQUAL(key, key_len, "never-use")
                        && csane_identifier(first, first_len)
                        && (second == NULL)) {

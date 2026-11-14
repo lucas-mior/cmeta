@@ -113,14 +113,11 @@ test_complete_groups(void) {
     CHECK(ARRAY_LEN(pp.groups) == 2);
     test_partition(&regions, 0);
     test_token_index(&regions);
-    int32 first = test_enclosing(&regions, text, text_len,
-                                 SL("call_first()"),
+    int32 first = test_enclosing(&regions, text, text_len, SL("call_first()"),
                                  CSANE_REGION_CONDITIONAL_BRANCH);
-    int32 second = test_enclosing(&regions, text, text_len,
-                                  SL("call_second()"),
+    int32 second = test_enclosing(&regions, text, text_len, SL("call_second()"),
                                   CSANE_REGION_CONDITIONAL_BRANCH);
-    int32 nested = test_enclosing(&regions, text, text_len,
-                                  SL("call_nested()"),
+    int32 nested = test_enclosing(&regions, text, text_len, SL("call_nested()"),
                                   CSANE_REGION_CONDITIONAL_BRANCH);
     CHECK(first >= 0 && second >= 0 && nested >= 0);
     CHECK(first != second && first != nested && second != nested);
@@ -131,8 +128,7 @@ test_complete_groups(void) {
                          CSANE_REGION_CONDITIONAL_BRANCH) == -1);
     int32 parameters = test_enclosing(&regions, text, text_len, SL("x, y"),
                                       CSANE_REGION_MACRO_PARAMETERS);
-    int32 replacement = test_enclosing(&regions, text, text_len,
-                                       SL("((x) +"),
+    int32 replacement = test_enclosing(&regions, text, text_len, SL("((x) +"),
                                        CSANE_REGION_MACRO_REPLACEMENT);
     CHECK(parameters >= 0 && replacement >= 0);
     CHECK(regions.items[parameters].source.end
@@ -175,14 +171,12 @@ test_recovery(void) {
     CHECK(!regions.complete);
     test_partition(&regions, 0);
     test_token_index(&regions);
-    int32 good = test_enclosing(&regions, text, text_len,
-                                SL("good_branch()"),
+    int32 good = test_enclosing(&regions, text, text_len, SL("good_branch()"),
                                 CSANE_REGION_CONDITIONAL_BRANCH);
     int32 alternative = test_enclosing(&regions, text, text_len,
                                        SL("good_alternative()"),
                                        CSANE_REGION_CONDITIONAL_BRANCH);
-    int32 other = test_enclosing(&regions, text, text_len,
-                                 SL("other_branch()"),
+    int32 other = test_enclosing(&regions, text, text_len, SL("other_branch()"),
                                  CSANE_REGION_CONDITIONAL_BRANCH);
     int32 nested = test_enclosing(&regions, text, text_len,
                                   SL("nested_branch()"),
@@ -234,8 +228,7 @@ test_duplicate_branch_directives(void) {
     int32 next = test_enclosing(&regions, text, text_len, SL("next()"),
                                 CSANE_REGION_CONDITIONAL_BRANCH);
     CHECK(first >= 0 && next >= 0 && first != next);
-    int32 malformed = test_enclosing(&regions, text, text_len,
-                                     SL("#elif BAD"),
+    int32 malformed = test_enclosing(&regions, text, text_len, SL("#elif BAD"),
                                      CSANE_REGION_DIRECTIVE);
     CHECK(malformed >= 0 && !regions.items[malformed].complete);
     csane_regions_free(&regions);

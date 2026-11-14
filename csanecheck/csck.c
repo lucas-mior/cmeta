@@ -153,8 +153,7 @@ csane_run(int32 argc, char **argv) {
                                                 arg_lens[i + 1]);
                 } else if (STREQUAL(arg, arg_len, "--file")) {
                     if (csane_policy_candidate(argv[i + 1], arg_lens[i + 1])) {
-                        good = csane_policy_source(&options.policy,
-                                                   argv[i + 1],
+                        good = csane_policy_source(&options.policy, argv[i + 1],
                                                    arg_lens[i + 1]);
                     }
                 } else if (STREQUAL(arg, arg_len, "--file-list")) {

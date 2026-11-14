@@ -383,8 +383,7 @@ csane_string_literals_check(CsaneFile *file) {
                                                                &has_macro);
 
             if (!has_macro || format_columns <= file->column_limit) {
-                csane_rule_issue(file, first->offset,
-                                 SL("FMT-STRING-SPLIT"),
+                csane_rule_issue(file, first->offset, SL("FMT-STRING-SPLIT"),
                                  "adjacent string literals fit on one line");
             }
         }

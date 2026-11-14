@@ -477,8 +477,7 @@ csane_pointer_condition(CsaneFile *file, CsanePointerState *state,
                 name = operand;
             }
             if (name >= 0 && csane_pointer_known(file, state, stmt, name)) {
-                csane_rule_issue(file, token->offset,
-                                 SL("STYLE-POINTER-NOT"),
+                csane_rule_issue(file, token->offset, SL("STYLE-POINTER-NOT"),
                                  "use `pointer == NULL` instead of `!pointer`");
             }
         } else if (TOKEN_IS(token, "!=")) {

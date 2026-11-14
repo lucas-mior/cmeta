@@ -564,8 +564,7 @@ test_single_pass_scans(void) {
         SFLIT("left = right, [bad)"),
     };
     for (int32 i = 0; i < LENGTH(malformed); i += 1) {
-        Tokenization bad = tokenize_copy(malformed[i]->data,
-                                         malformed[i]->len,
+        Tokenization bad = tokenize_copy(malformed[i]->data, malformed[i]->len,
                                          TOKENIZE_DEFAULT);
         CsaneTokenView invalid = csane_tokens_full(&bad);
         TokenRange output[3];

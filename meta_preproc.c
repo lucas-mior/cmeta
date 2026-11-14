@@ -372,8 +372,7 @@ c_preprocessor_define_parameter_count(Tokenization *tokenization,
 
     count = 1;
     comma = token_range_next_text_at_depth(tokenization, parameters,
-                                           parameters.first - 1, zero,
-                                           SL(","));
+                                           parameters.first - 1, zero, SL(","));
     while (comma < parameters.end) {
         count += 1;
         comma = token_range_next_text_at_depth(tokenization, parameters,

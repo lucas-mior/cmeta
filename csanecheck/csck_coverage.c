@@ -390,8 +390,7 @@ csane_coverage_rule(CsaneFile *file, enum CsaneTargetKind kind,
                     continue;
                 }
                 first = csane_coverage_first(file, item->tokens);
-                csane_coverage_unresolved(file, &counts,
-                                          group, group_len,
+                csane_coverage_unresolved(file, &counts, group, group_len,
                                           first,
                                           "declaration-structure-unrecognized",
                                           report);
@@ -432,9 +431,8 @@ csane_coverage_rule(CsaneFile *file, enum CsaneTargetKind kind,
             if (close >= 0) {
                 csane_coverage_target(&counts, true);
             } else {
-                csane_coverage_unresolved(file, &counts, group, group_len,
-                                          open, "struct-body-unbalanced",
-                                          report);
+                csane_coverage_unresolved(file, &counts, group, group_len, open,
+                                          "struct-body-unbalanced", report);
             }
         }
     } else if (kind == CSANE_TARGET_STATIC_SINGLE_USE) {
@@ -464,10 +462,8 @@ csane_coverage_rule(CsaneFile *file, enum CsaneTargetKind kind,
                     continue;
                 }
                 first = csane_coverage_first(file, item->tokens);
-                csane_coverage_unresolved(file, &counts,
-                                          group, group_len,
-                                          first,
-                                          "function-header-unrecognized",
+                csane_coverage_unresolved(file, &counts, group, group_len,
+                                          first, "function-header-unrecognized",
                                           report);
             }
         }
@@ -484,8 +480,7 @@ csane_coverage_rule(CsaneFile *file, enum CsaneTargetKind kind,
             } else if (stmt->kind == CSANE_STMT_OPAQUE) {
                 int32 first = csane_coverage_first(file, stmt->tokens);
                 if (first >= 0 && csane_coverage_control_start(file, first)) {
-                    csane_coverage_unresolved(file, &counts,
-                                              group, group_len,
+                    csane_coverage_unresolved(file, &counts, group, group_len,
                                               first,
                                               "control-structure-unrecognized",
                                               report);
@@ -510,10 +505,8 @@ csane_coverage_rule(CsaneFile *file, enum CsaneTargetKind kind,
                 csane_coverage_target(&counts, true);
             } else if (item->kind == CSANE_TOP_OPAQUE) {
                 int32 first = csane_coverage_first(file, item->tokens);
-                csane_coverage_unresolved(file, &counts,
-                                          group, group_len,
-                                          first,
-                                          "status-function-unrecognized",
+                csane_coverage_unresolved(file, &counts, group, group_len,
+                                          first, "status-function-unrecognized",
                                           report);
             }
         }

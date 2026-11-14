@@ -1327,8 +1327,7 @@ csane_control_check(CsaneFile *file) {
         if (width >= 0 && (file->column_limit <= 0
                            || width <= file->column_limit)) {
             csane_rule_issue(file, tokens->tokens[first].offset,
-                             SL("FMT-FOR-WRAP"),
-                             "for header fits on one line");
+                             SL("FMT-FOR-WRAP"), "for header fits on one line");
         }
     }
     csane_pointer_check(file);
