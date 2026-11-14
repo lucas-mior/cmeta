@@ -168,7 +168,7 @@ csane_member_depth_check(CsaneFile *file) {
         }
         /* depth is the number of accesses before this final field.
          * Include this access and each underscore-separated name part. */
-        if (depth + 1 + components >= 7) {
+        if (depth + 1 + components >= 8) {
             /* Check the terminal name, not a longer intermediate field.
              * Calls, subscripts and grouping may carry the chain onward. */
             int32 after = csane_tokens_next(&view, next);
@@ -213,7 +213,7 @@ csane_member_depth_check(CsaneFile *file) {
                 csane_rule_issue(file, tokens->tokens[next].offset,
                                  SL("STYLE-MEMBER-NAME-DEPTH"),
                                  "member access count plus final field name "
-                                 "components must be less than seven; shorten "
+                                 "components must be less than eight; shorten "
                                  "the name or use an alias");
             }
         }

@@ -85,10 +85,12 @@ preconditions; assert those instead.
   `STYLE-MEMBER-DEPTH`.
 - The number of `.`/`->` accesses in a member chain plus the number of
   underscore-separated components in its final member name must be less
-  than seven. For example, `top_level->med_level.low.value_name_space_long`
-  is prohibited (three member accesses plus four name components). Shorten
-  the final name, extract an alias, or flatten the structure as needed.
-  `csanecheck` reports `STYLE-MEMBER-NAME-DEPTH`.
+  than eight. For example, `top_level->med_level.low.value_name_space_long`
+  is allowed (three accesses plus four components), but
+  `top_level->med_level.low.value_name_space_long_extra` is prohibited
+  (three accesses plus five components). Shorten the final name, extract
+  an alias, or flatten the structure as needed. `csanecheck` reports
+  `STYLE-MEMBER-NAME-DEPTH`.
 - Use `CAPITAL_SNAKE_CASE` for macros.
   * Exception: `error` macro.
 - Variable names should be descriptive, but descriptiveness must be

@@ -36,32 +36,38 @@ class MemberNameDepthTests(unittest.TestCase):
 
     def test_todo_example_and_boundaries(self):
         source = '''void sample(void) {
-    int32 bad = top_level->med_level.low.value_name_space_long;
-    int32 valid = top_level->med_level.low.value_name_space;
-    int32 valid2 = top_level->value_name_space_long_long;
-    int32 bad2 = top_level->med_level.value_name_space_long_long;
-    int32 bad3 = top->a.b.c.final_name_space;
+    int32 valid = top_level->med_level.low.value_name_space_long;
+    int32 valid2 = top_level->med_level.low.value_name_space;
+    int32 valid3 = top_level->value_name_space_long_long;
+    int32 valid4 = top_level->med_level.value_name_space_long_long;
+    int32 valid5 = top->a.b.c.final_name_space;
+    int32 bad = top_level->med_level.low.value_name_space_long_extra;
+    int32 bad2 = top_level->med_level.value_name_space_long_long_long;
+    int32 bad3 = top->a.b.c.final_name_space_long;
 }
 '''
         self.check(source, [
-            (2, source.splitlines()[1].index("value_name_space_long") + 1),
-            (5, source.splitlines()[4].index("value_name_space_long_long") + 1),
-            (6, source.splitlines()[5].index("final_name_space") + 1),
+            (7, source.splitlines()[6].index("value_name_space_long_extra") + 1),
+            (8, source.splitlines()[7].index("value_name_space_long_long_long") + 1),
+            (9, source.splitlines()[8].index("final_name_space_long") + 1),
         ])
 
     def test_parentheses_subscripts_and_calls(self):
         source = '''void sample(void) {
-    int32 bad = ((top->med.low)[index].value_name_space_long);
-    int32 bad2 = get_top()->med.low[index].value_name_space_long;
-    int32 bad3 = (*top->med.low).value_name_space_long;
-    int32 valid = get_top(index->a.b.c.value).field;
-    int32 valid2 = left->a.b.c.value + right->a.b.c.value;
+    int32 valid = ((top->med.low)[index].value_name_space_long);
+    int32 valid2 = get_top()->med.low[index].value_name_space_long;
+    int32 valid3 = (*top->med.low).value_name_space_long;
+    int32 bad = ((top->med.low)[index].value_name_space_long_extra);
+    int32 bad2 = get_top()->med.low[index].value_name_space_long_extra;
+    int32 bad3 = (*top->med.low).value_name_space_long_extra;
+    int32 valid4 = get_top(index->a.b.c.value).field;
+    int32 valid5 = left->a.b.c.value + right->a.b.c.value;
 }
 '''
         self.check(source, [
-            (2, source.splitlines()[1].index("value_name_space_long") + 1),
-            (3, source.splitlines()[2].index("value_name_space_long") + 1),
-            (4, source.splitlines()[3].index("value_name_space_long") + 1),
+            (5, source.splitlines()[4].index("value_name_space_long_extra") + 1),
+            (6, source.splitlines()[5].index("value_name_space_long_extra") + 1),
+            (7, source.splitlines()[6].index("value_name_space_long_extra") + 1),
         ])
 
     def test_designators_and_independent_chains(self):
@@ -76,39 +82,40 @@ class MemberNameDepthTests(unittest.TestCase):
 
     def test_only_final_member_counts(self):
         source = '''void sample(void) {
-    int32 valid = root->middle.low.value_name_space_long.final;
-    int32 valid2 = root->middle.low.value_name_space_long[index].final;
-    int32 valid3 = (*root->middle.low.value_name_space_long).final;
-    int32 valid4 = (root->middle.low.value_name_space_long).final;
-    int32 invalid = get(root->middle.low.value_name_space_long).final;
-    int32 invalid2 = get((root->middle.low.value_name_space_long)).final;
+    int32 valid = root->middle.low.value_name_space_long_extra.final;
+    int32 valid2 = root->middle.low.value_name_space_long_extra[index].final;
+    int32 valid3 = (*root->middle.low.value_name_space_long_extra).final;
+    int32 valid4 = (root->middle.low.value_name_space_long_extra).final;
+    int32 valid5 = get(root->middle.low.value_name_space_long).final;
+    int32 invalid = get(root->middle.low.value_name_space_long_extra).final;
+    int32 invalid2 = get((root->middle.low.value_name_space_long_extra)).final;
 }
 '''
         self.check(source, [
-            (6, source.splitlines()[5].index("value_name_space_long") + 1),
-            (7, source.splitlines()[6].index("value_name_space_long") + 1),
+            (7, source.splitlines()[6].index("value_name_space_long_extra") + 1),
+            (8, source.splitlines()[7].index("value_name_space_long_extra") + 1),
         ])
 
     def test_macros_and_conditional_branches(self):
-        source = '''#define ACCESS(root) (root)->middle.low.value_name_space_long
+        source = '''#define ACCESS(root) (root)->middle.low.value_name_space_long_extra
 #if FEATURE
-void sample(void) { top->middle.low.value_name_space_long; }
+void sample(void) { top->middle.low.value_name_space_long_extra; }
 #else
-void sample(void) { top->middle.low.value_name_space_long; }
+void sample(void) { top->middle.low.value_name_space_long_extra; }
 #endif
 '''
         self.check(source, [
-            (1, source.splitlines()[0].index("value_name_space_long") + 1),
-            (3, source.splitlines()[2].index("value_name_space_long") + 1),
-            (5, source.splitlines()[4].index("value_name_space_long") + 1),
+            (1, source.splitlines()[0].index("value_name_space_long_extra") + 1),
+            (3, source.splitlines()[2].index("value_name_space_long_extra") + 1),
+            (5, source.splitlines()[4].index("value_name_space_long_extra") + 1),
         ])
 
     def test_exemptions(self):
         config = Path(self.temp.name) / "policy.conf"
         config.write_text("allow-rule STYLE-MEMBER-NAME-DEPTH .*\\.c$\n",
                           encoding="utf-8")
-        source = "void sample(void) { top->a.b.value_name_space_long; }\n"
-        self.check(source, [(1, source.index("value_name_space_long") + 1)])
+        source = "void sample(void) { top->a.b.value_name_space_long_extra; }\n"
+        self.check(source, [(1, source.index("value_name_space_long_extra") + 1)])
         self.check(source, [], config=config)
 
 
