@@ -151,10 +151,11 @@ int32 name_len = SNPRINTF(data->names[slot],
                           "tf_y%d_u%d_b%d", j, i, k);
 ```
 
-`FMT-ASSIGN-CALL-WRAP` checks this for direct calls on the right-hand side
-of `=` in declarations and standalone assignments, including calls originally
-spread across three or more lines. It does not move comments, preprocessor
-branches, or split nested expressions to force a fit.
+`FMT-ASSIGN-CALL-WRAP` checks this only for direct calls with **at least
+three top-level arguments** on the right-hand side of `=` in declarations and
+standalone assignments, including calls originally spread across three or more
+lines. Calls with zero, one, or two arguments are exempt. It does not move
+comments, preprocessor branches, or split nested expressions to force a fit.
 
 ### Keep the first `SIZEOF` operand on the opening line
 

@@ -956,7 +956,7 @@ csane_wrap_assignment_call_lines(CsaneFile *file, CsaneWrapSpan *span) {
     }
     ARRAY_INIT_COUNT(args, close - open);
     count = csane_tokens_arguments(&view, open, args, ARRAY_LEN(args));
-    if (count < original_lines) {
+    if (count < 3 || count < original_lines) {
         goto cleanup;
     }
     arg_column = csane_wrap_flat_length(tokens->text, span->start,

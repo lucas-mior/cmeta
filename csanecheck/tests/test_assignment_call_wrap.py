@@ -45,6 +45,23 @@ class AssignmentCallWrapTests(unittest.TestCase):
 }
 ''', [])
 
+    def test_minimum_three_top_level_arguments(self):
+        self.check('''void f(void) {
+    result_with_long_destination =
+        calculate_with_a_long_name();
+    result_with_long_destination =
+        calculate_with_a_long_name(first);
+    result_with_long_destination =
+        calculate_with_a_long_name(first_variable, second_variable);
+    result_with_long_destination =
+        calculate_with_a_long_name(fn(a, b), second_variable);
+    result_with_long_destination =
+        calculate_with_a_long_name(first, second, third);
+    result_with_long_destination =
+        calculate_with_a_long_name(fn(a, b), c, second_variable);
+}
+''', [10, 12])
+
     def test_three_and_four_line_calls(self):
         self.check('''void f(void) {
     result =
