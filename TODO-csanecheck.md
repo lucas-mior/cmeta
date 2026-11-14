@@ -3,7 +3,8 @@ Implement the first item of the list below, then remove it from the list.  For
 every check implemented, also add a corresponding guideline to one of
 cbase/c-format.md or cbase/c-guidelines.md, if not already there.
 
-1. Add a check prohibiting identifier names that are more than 5 "namespaces"
+1. Add a check prohibiting identifier names that are more than 5 "underscore
+   namespaces"
    deep: For instance:
    ```c
    // bad (5 underscores, 6 names)
