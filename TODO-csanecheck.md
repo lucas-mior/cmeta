@@ -16,7 +16,7 @@ cbase/c-format.md or cbase/c-guidelines.md, if not already there.
    identifiers like variables and macros. Example:
    ```c
    // bad (7 underscores, 8 names)
-   static void system_subsystem_variable_name_long_long_much_more;
+   static void system_subsystem_variable_name_long_long_much_more(void);
    ```
 
 2. Add a check prohibiting accessing members 6 levels deep or more (be it
