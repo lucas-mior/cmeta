@@ -11,7 +11,8 @@ cbase/c-format.md or cbase/c-guidelines.md, if not already there.
    int32 system_subsystem_variable_name_long_long;
    ```
 
-2. Add a check prohibiting accessing members 6 levels deep or more. Use aliases.
+2. Add a check prohibiting accessing members 6 levels deep or more (be it
+   pointers (`->`) or direct members (`.`) . Use aliases.
    ```c
    // bad 
    int32 x = top_level->med_level.low.lower->value.x;
