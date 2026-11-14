@@ -5,9 +5,10 @@ cbase/c-format.md or cbase/c-guidelines.md, if not already there.
 
 1. Add a check prohibiting indentation levels greater than 6. Techniques to use
    to get rid of deep nested blocks (in order of preference):
-   - early return/break/continue
-   - combine early break with do { } while (0); when common cleanup is needed.
-   - use goto
+   - early `return`/`break`/`continue`
+   - combine early `break` with `do { } while (0);` when common cleanup is
+     needed.
+   - use `goto` when jumping out of nested loops is needed.
    - outline the block to a separate function
      * Note: this means the rule prohibiting static functions that get called
        only a single time in the same file in which they are found must be
