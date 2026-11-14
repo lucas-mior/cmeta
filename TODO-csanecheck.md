@@ -12,8 +12,8 @@ cbase/c-format.md or cbase/c-guidelines.md, if not already there.
    ```
 
 2. Add a check prohibiting function names that are more than 9 "underscore
-   namespaces" deep. Only apply for lower case functions, not other kinds of
-   identifiers like variables and macros. Example:
+   namespaces" deep. Only apply for functions, not other kinds of identifiers
+   like variables and macros. Example:
    ```c
    // bad (8 underscores, 9 names)
    static void system_subsystem_variable_name_long_long_much_more_yet(void);
