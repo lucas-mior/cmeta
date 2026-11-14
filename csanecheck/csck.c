@@ -694,7 +694,7 @@ cleanup:
                    "above, read cbase/c-guidelines.md and cbase/c-format.md\n");
         fmt_printf("There may be false positives."
                    " Start by fixing the true positives.\n");
-        fmt_printf("If you think any of them are a false positive"
+        fmt_printf("If you think any of the findings are a false positive"
                    ", put them in a file called false-positives.txt"
                    ", and add an exception for it in cbase/csanecheck.conf.\n");
         fmt_printf("Findings: %lld\n", stats.violations);
