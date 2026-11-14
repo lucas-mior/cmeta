@@ -20,7 +20,7 @@ cbase/c-format.md or cbase/c-guidelines.md, if not already there.
    int32 x = s->lower->value.x;
    ```
 
-3. Add a check prohibiting combining members + namespaces depth of final
+3. Add a check prohibiting combining members depth + namespaces depth of final
    identifier to be 7 or more. Change the variable name. If necessary, use
    aliases as well.
    ```c
