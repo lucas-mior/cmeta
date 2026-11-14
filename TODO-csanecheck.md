@@ -19,8 +19,8 @@ cbase/c-format.md or cbase/c-guidelines.md, if not already there.
    ```
 
 3. Add a check prohibiting combining members depth + namespaces depth of final
-   identifier to be 7 or more. Change the variable name. If necessary, use
-   aliases as well.
+   identifier to be 7 or more. Change the variable name. If necessary, change
+   the structs layouts and/or use aliases as well.
    ```c
    // bad
    int32 value = top_level->med_level.low.value_name_space_long;
