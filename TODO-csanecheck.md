@@ -25,7 +25,7 @@ cbase/c-format.md or cbase/c-guidelines.md, if not already there.
    aliases as well.
    ```c
    // bad
-   int32 value = top_level->med_level.low.value_name_space;
+   int32 value = top_level->med_level.low.value_name_space_long;
 
    // good 
    int32 value = top_level->med_level.low.value;
