@@ -412,6 +412,17 @@ int test(void) { return test_helper(); }
 #endif
 """, [1])
 
+    def test_deep_static_call_at_five_levels_is_exempt(self):
+        lines = ["static int helper(void) { return 1; }",
+                 "int caller(void) {"]
+        for level in range(1, 5):
+            lines.append("    " * level + "if (1) {")
+        lines.append("                    return helper();")
+        for level in reversed(range(1, 5)):
+            lines.append("    " * level + "}")
+        lines.append("}")
+        self.check("\n".join(lines) + "\n", [])
+
     def test_depth_three_call_is_exempt(self):
         self.check("""static int two_levels(void) { return 1; }
 int caller_two(void) {

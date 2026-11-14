@@ -819,6 +819,60 @@ csane_control_check(CsaneFile *file) {
     for (int32 stmt_i =
         0; stmt_i < ARRAY_LEN(file->statements->items); stmt_i += 1) {
         CsaneStatement *stmt = &file->statements->items[stmt_i];
+        /* The function body is level one. Braced and unbraced control
+         * bodies each add one level; case labels and wrapped expressions
+         * are not additional levels. Report only when entering level seven. */
+        do {
+            int32 level = 1;
+            int32 child = stmt_i;
+            bool new_scope = stmt->kind == CSANE_STMT_BLOCK;
+            bool already_reported = false;
+
+            if (!new_scope && stmt->parent >= 0) {
+                CsaneStatement *parent = &file->statements->items[stmt->parent];
+                new_scope = parent->body == stmt_i;
+            }
+            if (!new_scope) {
+                break;
+            }
+            if (stmt->kind == CSANE_STMT_BLOCK) {
+                level += 1;
+            }
+            for (int32 parent = stmt->parent; parent >= 0;
+                 parent = file->statements->items[parent].parent) {
+                CsaneStatement *owner = &file->statements->items[parent];
+
+                if (owner->kind == CSANE_STMT_BLOCK
+                    || (owner->body == child
+                        && file->statements->items[child].kind
+                           != CSANE_STMT_BLOCK
+                        && !(owner->kind == CSANE_STMT_ELSE
+                             && file->statements->items[child].kind
+                                == CSANE_STMT_IF))) {
+                    level += 1;
+                }
+                child = parent;
+            }
+            if (level != 7) {
+                break;
+            }
+            /* Conditional-branch streams can include the same scope. */
+            for (int32 i = 0; i < stmt_i; i += 1) {
+                CsaneStatement *previous = &file->statements->items[i];
+                if (previous->source.start == stmt->source.start
+                    && previous->kind == stmt->kind) {
+                    already_reported = true;
+                    break;
+                }
+            }
+            if (!already_reported) {
+                csane_control_issue(file, stmt, SL("FMT-INDENT-DEPTH"),
+                                    "indentation exceeds six levels; "
+                                    "reduce nesting with early exits, "
+                                    "shared cleanup, goto for nested loops, "
+                                    "or a helper function");
+            }
+        } while (false);
         do {
             CsaneFile *in_file = file;
             CsaneStatement *in_stmt = stmt;
