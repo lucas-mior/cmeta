@@ -11,7 +11,7 @@ cbase/c-format.md or cbase/c-guidelines.md, if not already there.
    int32 system_subsystem_variable_name_long_long;
    ```
 
-1. Add a check prohibiting function names that are more than 8 "underscore
+1. Add a check prohibiting function names that are more than 9 "underscore
    namespaces" deep. Only apply for lower case functions, not other kinds of
    identifiers like variables and macros. Example:
    ```c
