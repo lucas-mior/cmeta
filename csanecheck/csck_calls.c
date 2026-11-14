@@ -614,6 +614,7 @@ csane_calls_check_format_wrap(CsaneFile *file, CsaneTokenView *view,
     SourceLocation close_location;
     int32 end;
     int32 max_width;
+    int32 width;
     bool split = false;
 
     if (on_line || fmt_i + 2 >= count) {
@@ -656,8 +657,7 @@ csane_calls_check_format_wrap(CsaneFile *file, CsaneTokenView *view,
             return;
         }
     }
-    int32 width = csane_wrap_flat_length(tokens->text, start, close_end,
-                                         max_width);
+    width = csane_wrap_flat_length(tokens->text, start, close_end, max_width);
     if (width < 0 || (max_width > 0 && width > max_width)) {
         return;
     }
@@ -923,9 +923,9 @@ csane_calls_token_check(CsaneFile *file) {
                         && TOKEN_IS(&tokens->tokens[right], ")")) {
                         int32 open = csane_tokens_match(&local, right);
                         if (open >= local.range.first) {
-                            TokenRange range = {open, question};
+                            TokenRange condition_range = {open, question};
                             TokenRange condition =
-                                csane_tokens_unwrap(&local, range);
+                                csane_tokens_unwrap(&local, condition_range);
                             same = csane_call_equal_tokens(file, argument,
                                                            condition);
                         }

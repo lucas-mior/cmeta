@@ -2158,7 +2158,6 @@ csane_expression_style_check(CsaneFile *file) {
      * be combined. Ignore comments and whitespace, but not directives. */
     {
         CsaneStatements *tree = file->statements;
-        Tokenization *tokens = file->tokens;
 
         for (int32 i = 0; i < ARRAY_LEN(tree->items); i += 1) {
             CsaneStatement *assign = &tree->items[i];

@@ -1580,6 +1580,12 @@ csane_layout_designated_initializer_check(CsaneFile *file, int32 in_open) {
     int32 region = csane_regions_at_token(file->regions, in_open);
     CsaneTokenView view;
     int32 close;
+    int32 first;
+    int32 last;
+    SourceLocation start;
+    SourceLocation end;
+    SourceLocation member;
+    SourceLocation previous;
     bool designator = false;
 
     if (region < 0 || !csane_layout_code(file, in_open)
@@ -1619,12 +1625,12 @@ csane_layout_designated_initializer_check(CsaneFile *file, int32 in_open) {
     if (!designator) {
         return;
     }
-    int32 first = csane_tokens_next(&view, in_open);
-    int32 last = csane_tokens_previous(&view, close);
-    SourceLocation start = tokenization_token_location(tokens, in_open);
-    SourceLocation end = tokenization_token_location(tokens, close);
-    SourceLocation member = tokenization_token_location(tokens, first);
-    SourceLocation previous = tokenization_token_location(tokens, last);
+    first = csane_tokens_next(&view, in_open);
+    last = csane_tokens_previous(&view, close);
+    start = tokenization_token_location(tokens, in_open);
+    end = tokenization_token_location(tokens, close);
+    member = tokenization_token_location(tokens, first);
+    previous = tokenization_token_location(tokens, last);
 
     if (start.line == end.line) {
         CsaneTokenView members;
@@ -1782,7 +1788,7 @@ csane_layout_check(CsaneFile *file) {
             int32 name;
             int32 count;
             TokenRange args[128];
-            enum CsaneLocalKind kind;
+            enum CsaneLocalKind local_kind;
 
             if (!csane_layout_is(tokens, i, SL("("))
                 || !csane_layout_code(file, i)) {
@@ -1800,9 +1806,9 @@ csane_layout_check(CsaneFile *file) {
                 || csane_layout_keyword(&tokens->tokens[name])) {
                 break;
             }
-            kind = csane_classify_invocation(tokens, view.range, name);
-            if (kind != CSANE_LOCAL_CALL
-                && kind != CSANE_LOCAL_MACRO_INVOCATION) {
+            local_kind = csane_classify_invocation(tokens, view.range, name);
+            if (local_kind != CSANE_LOCAL_CALL
+                && local_kind != CSANE_LOCAL_MACRO_INVOCATION) {
                 break;
             }
             if (file->layout_top_index != NULL

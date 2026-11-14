@@ -1041,10 +1041,10 @@ csane_decl_scope(CsaneFile *file, TokenRange range, uint8 *lines,
                     TokenRange prefix;
                     bool type_prefix;
                     bool aggregate_type = false;
+                    int32 cursor = start;
 
                     prefix = (TokenRange){start, i};
                     type_prefix = csane_decl_type_start(file, prefix);
-                    int32 cursor = start;
                     while (type_prefix && cursor < i) {
                         if (csane_decl_is(file, cursor, SL("struct"))
                             || csane_decl_is(file, cursor, SL("union"))) {

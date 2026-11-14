@@ -187,22 +187,23 @@ csane_single_use_deep_call(CsaneFile *file, int32 function, int32 token) {
 
 static bool
 csane_single_use_local_prototype(CsaneFile *file, int32 statement, int32 name) {
-    if (statement < 0) {
-        return false;
-    }
-    CsaneStatement *stmt = &file->statements->items[statement];
-    Tokenization *tokens = file->tokens;
-    if (stmt->kind != CSANE_STMT_SIMPLE
-        || csane_classify_statement(tokens, stmt->tokens)
-               != CSANE_LOCAL_DECLARATION) {
-        return false;
-    }
-    for (int32 i = stmt->tokens.first; i < name; i += 1) {
-        if (TOKEN_IS(&tokens->tokens[i], "=")) {
+    if (statement >= 0) {
+        CsaneStatement *stmt = &file->statements->items[statement];
+        Tokenization *tokens = file->tokens;
+
+        if (stmt->kind != CSANE_STMT_SIMPLE
+            || csane_classify_statement(tokens, stmt->tokens)
+                   != CSANE_LOCAL_DECLARATION) {
             return false;
         }
+        for (int32 i = stmt->tokens.first; i < name; i += 1) {
+            if (TOKEN_IS(&tokens->tokens[i], "=")) {
+                return false;
+            }
+        }
+        return true;
     }
-    return true;
+    return false;
 }
 
 void
