@@ -1051,7 +1051,7 @@ csane_calls_token_check(CsaneFile *file) {
                 }
             }
             if (newline && plain) {
-                StrFlex *rule = SFLIT("FMT-CALL-FIRST");
+                StrFlex *rule;
                 bool top_macro;
                 bool _i8_result;
                 do {

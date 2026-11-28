@@ -298,7 +298,7 @@ csane_collect_file_list(CsanePaths *paths, char *filename, int32 filename_len) {
     ASSERT(filename[filename_len] == '\0');
     len = read_entire_file(filename, &text);
 
-    if (len < 0) {
+    if (len < 0 || text == NULL) {
         return false;
     }
     for (int32 i = 0; i <= len; i += 1) {

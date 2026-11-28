@@ -482,6 +482,7 @@ csane_rule_sizeof(CsaneFile *file) {
                     goto _i48_done;
                 }
                 if ((file->preprocessor->token_roles != NULL)
+                    && (file->preprocessor->token_directives != NULL)
                     && (file->preprocessor->token_roles[_i48_index]
                         == C_PP_TOKEN_MACRO_REPLACEMENT)
                     && (file->preprocessor->token_directives[_i48_index]

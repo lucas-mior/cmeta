@@ -210,7 +210,6 @@ expr_parse_prec(ExprCursor *c, int32 min_prec) {
     int32 lhs;
     int32 operand;
     Token *token = &ast->tokenization->tokens[i];
-    enum CUnaryOp unary;
     bool size = expr_at(c, i, "sizeof");
     bool align = expr_at(c, i, "_Alignof");
 
@@ -260,7 +259,7 @@ expr_parse_prec(ExprCursor *c, int32 min_prec) {
             }
         }
     } else if ((i < c->range.end)
-               && ((unary = c_token_unary_op(token)) != 0)) {
+               && (c_token_unary_op(token) != 0)) {
         c->pos = expr_sig(c, i + 1);
         operand = expr_parse_prec(c, EXPR_PREC_PREFIX);
         if (operand >= 0) {

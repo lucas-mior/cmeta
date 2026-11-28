@@ -337,9 +337,8 @@ csane_regions_init(CsaneRegions *regions, Tokenization *tokens,
     if (ARRAY_LEN(pp->directives) > 0) {
         opening_groups = malloc2(ARRAY_LEN(pp->directives)
                                  *SIZEOF(*opening_groups));
-        for (int32 i = 0; i < ARRAY_LEN(pp->directives); i += 1) {
-            opening_groups[i] = -1;
-        }
+        memset64(opening_groups, -1,
+                 ARRAY_LEN(pp->directives)*SIZEOF(*opening_groups));
         /* Partial conditional groups survive unrelated syntax issues. */
         for (int32 i = 0; i < ARRAY_LEN(pp->groups); i += 1) {
             int32 branch;

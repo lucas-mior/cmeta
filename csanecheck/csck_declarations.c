@@ -564,11 +564,10 @@ csane_decl_typedef_check(CsaneFile *file, TokenRange range) {
     _i28_predicate = _i28_result;
     if (_i28_predicate) {
         CsaneTokenView view;
-        int32 end = range.end;
         int32 alias = -1;
 
         if (csane_tokens_view(&view, file->tokens, range)) {
-            end = csane_tokens_previous(&view, range.end);
+            int32 end = csane_tokens_previous(&view, range.end);
             alias = csane_tokens_previous(&view, end);
         }
         if (alias < range.first
@@ -1570,7 +1569,7 @@ csane_declarations_postponed_check(CsaneFile *file) {
                 }
                 end = next;
             }
-            if (supported && end >= 0
+            if (supported && names && end >= 0
                 && csane_post_adjacent(file, last, end)) {
                 int32 declaration = current;
 

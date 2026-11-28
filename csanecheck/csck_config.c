@@ -347,7 +347,7 @@ csane_load_names(CsanePaths *names, char *path, int32 path_len) {
     bool ok = true;
     int32 start = 0;
 
-    if (len < 0) {
+    if (len < 0 || text == NULL) {
         error2("%.*s: unable to read policy names\n", path_len, path);
         return false;
     }
@@ -817,7 +817,7 @@ csane_policy_config(CsanePolicy *policy, char *filename, int32 filename_len) {
     int32 start = 0;
     int32 lineno = 1;
 
-    if (len < 0) {
+    if (len < 0 || text == NULL) {
         error2("%.*s: unable to read csanecheck policy\n",
                filename_len, filename);
         return false;

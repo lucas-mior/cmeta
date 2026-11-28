@@ -135,13 +135,15 @@ csane_cache_write(char *name, CsaneCacheRecord *record, FILE *output) {
     if (n <= 0 || n >= SIZEOF(temporary)) {
         return;
     }
+    if (fseek(output, 0, SEEK_SET) != 0) {
+        return;
+    }
     file = fopen(temporary, "wb");
     if (file == NULL) {
         return;
     }
     good = fwrite(record, SIZEOF(*record), 1, file) == 1;
     remaining = record->output_len;
-    rewind(output);
     while (good && remaining > 0) {
         uint32 count = remaining < SIZEOF(buffer) ? remaining : SIZEOF(buffer);
         good = fread(buffer, 1, count, output) == count

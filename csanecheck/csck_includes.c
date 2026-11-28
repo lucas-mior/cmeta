@@ -68,7 +68,7 @@ csane_include_graph_scan(CsaneIncludeGraph *graph, int32 index) {
 
     graph->nodes[index].scanned = true;
     length = read_entire_file(graph->nodes[index].path, &source);
-    if (length < 0) {
+    if (length < 0 || source == NULL) {
         graph->nodes[index].uncertain = true;
         graph->nodes[index].unresolved_source = true;
         return;
