@@ -254,6 +254,27 @@ test_empty_source(void) {
 }
 
 static void
+test_source_without_directives(void) {
+    char *text = "int32 value = 1;\n";
+    int32 text_len = strlen32(text);
+    Tokenization tokens = tokenize_copy(text, text_len, TOKENIZE_DEFAULT);
+    CPreprocessorAnalysis pp = {0};
+    CsaneRegions regions = {0};
+    CHECK(c_preprocessor_analysis_init(&pp, &tokens));
+    CHECK(ARRAY_LEN(pp.directives) == 0);
+    CHECK(csane_regions_init(&regions, &tokens, &pp));
+    CHECK(regions.complete);
+    CHECK(ARRAY_LEN(regions.items) == 2);
+    CHECK(regions.items[1].kind == CSANE_REGION_CODE);
+    test_partition(&regions, 0);
+    test_token_index(&regions);
+    csane_regions_free(&regions);
+    c_preprocessor_analysis_free(&pp);
+    free_tokenization(&tokens);
+    return;
+}
+
+static void
 test_bounded_fragments(void) {
     char source[] = {'a', 'b', 'c', 'd', 'a', 'b', 'c',};
     char fragment[] = {'b', 'c', 'X'};
@@ -268,6 +289,7 @@ int
 main(void) {
     test_bounded_fragments();
     test_empty_source();
+    test_source_without_directives();
     test_complete_groups();
     test_recovery();
     test_duplicate_branch_directives();

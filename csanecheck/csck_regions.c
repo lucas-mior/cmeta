@@ -258,7 +258,7 @@ csane_regions_content(CsaneRegions *regions, int32 parent,
     CPreprocessorAnalysis *pp = regions->preprocessor;
     int32 cursor = source.start;
     int32 i = csane_regions_first_directive(regions, cursor);
-    while (i < ARRAY_LEN(pp->directives)
+    while (opening_groups != NULL && i < ARRAY_LEN(pp->directives)
            && pp->directives[i].source.start < source.end) {
         CPreprocessorDirective *directive = &pp->directives[i];
         int32 group = opening_groups[i];
