@@ -1,0 +1,827 @@
++ find . -type f -iname tags -delete
++ + find .xargs -iname *.[ch] -print0
+ -0 ctags --kinds-C=+l+d
++ vtags.sed tags
++ uniq
++ sort
+
+build.sh [01;38;2;255;000;000mtest[0m
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -o bin/csanecheck csanecheck/main.c -lm
++ cp -f bin/csanecheck cbase/csanecheck
++ + tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_rapidhash=0 -c cbase/rapidhash.c -o bin/obj/test-cbase/tcc/rapidhash.o
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_array=0 -c cbase/array.c -o bin/obj/test-cbase/tcc/array.o
++ + + tcc -I. -Icbasetcc -DDEBUGGING=1 -std=c11 -I. -g3 -Icbase -DTESTING=1 -DDEBUGGING=1 -DTESTING_strtonum=0 -std=c11 -c -g3 cbase/strtonum.c -DTESTING=1tcc -o -I. -DTESTING_ascii_normalization=0 -Icbase bin/obj/test-cbase/tcc/strtonum.o -DDEBUGGING=1
+ -c -std=c11 cbase/ascii_normalization.c -g3 -o -DTESTING=1 bin/obj/test-cbase/tcc/ascii_normalization.o
+ -DTESTING_assertions=0 -c cbase/assertions.c -o bin/obj/test-cbase/tcc/assertions.o
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_numtostr=0 -c cbase/numtostr.c -o bin/obj/test-cbase/tcc/numtostr.o
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_utf8=0 -c cbase/utf8.c -o bin/obj/test-cbase/tcc/utf8.o
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_ryu=0 -c cbase/ryu.c -o bin/obj/test-cbase/tcc/ryu.o
+tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_generic=0 -c cbase/generic.c -o bin/obj/test-cbase/tcc/generic.o
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_arena=0 -c cbase/arena.c -o bin/obj/test-cbase/tcc/arena.o
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_allocator=0 -c cbase/allocator.c -o bin/obj/test-cbase/tcc/allocator.o
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_memory=0 -c cbase/memory.c -o bin/obj/test-cbase/tcc/memory.o
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_fs=0 -c cbase/fs.c -o bin/obj/test-cbase/tcc/fs.o
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_util=0 -c cbase/util.c -o bin/obj/test-cbase/tcc/util.o
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_string=0 -c cbase/string.c -o bin/obj/test-cbase/tcc/string.o
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_time=0 -c cbase/time.c -o bin/obj/test-cbase/tcc/time.o
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_directory=0 -c cbase/directory.c -o bin/obj/test-cbase/tcc/directory.o
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_some_math=0 -c cbase/some_math.c -o bin/obj/test-cbase/tcc/some_math.o
++ + tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_threads=0 -c cbase/threads.c -o bin/obj/test-cbase/tcc/threads.o
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_fmt=0 -c cbase/fmt.c -o bin/obj/test-cbase/tcc/fmt.o
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_command=0 -c cbase/command.c -o bin/obj/test-cbase/tcc/command.o
+tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_windows=0 -c cbase/windows.c -o bin/obj/test-cbase/tcc/windows.o
++ ar rcs bin/obj/test-cbase/tcc/libcbase.a bin/obj/test-cbase/tcc/arena.o bin/obj/test-cbase/tcc/allocator.o bin/obj/test-cbase/tcc/memory.o bin/obj/test-cbase/tcc/rapidhash.o bin/obj/test-cbase/tcc/generic.o bin/obj/test-cbase/tcc/assertions.o bin/obj/test-cbase/tcc/array.o bin/obj/test-cbase/tcc/utf8.o bin/obj/test-cbase/tcc/ascii_normalization.o bin/obj/test-cbase/tcc/util.o bin/obj/test-cbase/tcc/strtonum.o bin/obj/test-cbase/tcc/numtostr.o bin/obj/test-cbase/tcc/string.o bin/obj/test-cbase/tcc/time.o bin/obj/test-cbase/tcc/fs.o bin/obj/test-cbase/tcc/ryu.o bin/obj/test-cbase/tcc/windows.o bin/obj/test-cbase/tcc/directory.o bin/obj/test-cbase/tcc/threads.o bin/obj/test-cbase/tcc/some_math.o bin/obj/test-cbase/tcc/fmt.o bin/obj/test-cbase/tcc/command.o
+
+Testing [01;38;2;255;000;000m./meta_common.c[0m ...
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING_meta_common=1 -DTESTING=1 -DCBASE_SEPARATE_COMPILATION=1 -o /tmp/meta_common_test ./meta_common.c bin/obj/test-cbase/tcc/libcbase.a -lm
++ compiled=0
+
+Testing [01;38;2;255;000;000m./meta_decl.c[0m ...
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING_meta_decl=1 -DTESTING=1 -DCBASE_SEPARATE_COMPILATION=1 -o /tmp/meta_decl_test ./meta_decl.c bin/obj/test-cbase/tcc/libcbase.a -lm
++ compiled=0
+
+Testing [01;38;2;255;000;000m./meta_expr.c[0m ...
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING_meta_expr=1 -DTESTING=1 -DCBASE_SEPARATE_COMPILATION=1 -o /tmp/meta_expr_test ./meta_expr.c bin/obj/test-cbase/tcc/libcbase.a -lm
++ compiled=0
+
+Testing [01;38;2;255;000;000m./meta_generate.c[0m ...
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING_meta_generate=1 -DTESTING=1 -DCBASE_SEPARATE_COMPILATION=1 -o /tmp/meta_generate_test ./meta_generate.c bin/obj/test-cbase/tcc/libcbase.a -lm
++ compiled=0
+
+Testing [01;38;2;255;000;000m./meta_parse.c[0m ...
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING_meta_parse=1 -DTESTING=1 -DCBASE_SEPARATE_COMPILATION=1 -o /tmp/meta_parse_test ./meta_parse.c bin/obj/test-cbase/tcc/libcbase.a -lm
++ compiled=0
+
+Testing [01;38;2;255;000;000m./meta_preproc_analysis.c[0m ...
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING_meta_preproc_analysis=1 -DTESTING=1 -DCBASE_SEPARATE_COMPILATION=1 -o /tmp/meta_preproc_analysis_test ./meta_preproc_analysis.c bin/obj/test-cbase/tcc/libcbase.a -lm
++ compiled=0
+
+Testing [01;38;2;255;000;000m./meta_preproc.c[0m ...
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING_meta_preproc=1 -DTESTING=1 -DCBASE_SEPARATE_COMPILATION=1 -o /tmp/meta_preproc_test ./meta_preproc.c bin/obj/test-cbase/tcc/libcbase.a -lm
++ compiled=0
+
+Testing [01;38;2;255;000;000m./meta_split.c[0m ...
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING_meta_split=1 -DTESTING=1 -DCBASE_SEPARATE_COMPILATION=1 -o /tmp/meta_split_test ./meta_split.c bin/obj/test-cbase/tcc/libcbase.a -lm
++ compiled=0
+
+Testing [01;38;2;255;000;000m./meta_stmt.c[0m ...
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING_meta_stmt=1 -DTESTING=1 -DCBASE_SEPARATE_COMPILATION=1 -o /tmp/meta_stmt_test ./meta_stmt.c bin/obj/test-cbase/tcc/libcbase.a -lm
++ compiled=0
+
+Testing [01;38;2;255;000;000m./meta_tokenize.c[0m ...
++ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING_meta_tokenize=1 -DTESTING=1 -DCBASE_SEPARATE_COMPILATION=1 -o /tmp/meta_tokenize_test ./meta_tokenize.c bin/obj/test-cbase/tcc/libcbase.a -lm
++ compiled=0
+test_cleared_empty_lists (test_api_name_lookup.ApiNameLookupTests.test_cleared_empty_lists) ... ok
+test_loaded_lists_then_added_names (test_api_name_lookup.ApiNameLookupTests.test_loaded_lists_then_added_names) ... ok
+test_unordered_names_prefixes_duplicates_and_coverage (test_api_name_lookup.ApiNameLookupTests.test_unordered_names_prefixes_duplicates_and_coverage) ... ok
+test_break_after_arithmetic_operator (test_arithmetic_wrap.ArithmeticWrapTests.test_break_after_arithmetic_operator) ... ok
+test_call_argument_wraps_and_nesting (test_arithmetic_wrap.ArithmeticWrapTests.test_call_argument_wraps_and_nesting) ... ok
+test_call_arguments_checked_but_subscripts_remain_opaque (test_arithmetic_wrap.ArithmeticWrapTests.test_call_arguments_checked_but_subscripts_remain_opaque) ... ok
+test_compound_assignments_follow_precedence_alignment (test_arithmetic_wrap.ArithmeticWrapTests.test_compound_assignments_follow_precedence_alignment) ... ok
+test_conditional_branches (test_arithmetic_wrap.ArithmeticWrapTests.test_conditional_branches) ... ok
+test_exemptions_generated_files_and_comments (test_arithmetic_wrap.ArithmeticWrapTests.test_exemptions_generated_files_and_comments) ... ok
+test_free2_multiplication_alignment (test_arithmetic_wrap.ArithmeticWrapTests.test_free2_multiplication_alignment) ... ok
+test_function_prototypes_and_non_arithmetic_arguments (test_arithmetic_wrap.ArithmeticWrapTests.test_function_prototypes_and_non_arithmetic_arguments) ... ok
+test_global_assignment_and_unary (test_arithmetic_wrap.ArithmeticWrapTests.test_global_assignment_and_unary) ... ok
+test_indexed_and_member_left_hand_sides (test_arithmetic_wrap.ArithmeticWrapTests.test_indexed_and_member_left_hand_sides) ... ok
+test_indexed_compound_assignment_user_example (test_arithmetic_wrap.ArithmeticWrapTests.test_indexed_compound_assignment_user_example) ... ok
+test_nested_assignments_and_other_ambiguous_syntax_are_excluded (test_arithmetic_wrap.ArithmeticWrapTests.test_nested_assignments_and_other_ambiguous_syntax_are_excluded) ... ok
+test_nested_compound_assignment_is_excluded (test_arithmetic_wrap.ArithmeticWrapTests.test_nested_compound_assignment_is_excluded) ... ok
+test_nested_parentheses_and_multiplication (test_arithmetic_wrap.ArithmeticWrapTests.test_nested_parentheses_and_multiplication) ... ok
+test_two_alignment_errors_and_correct_precedence (test_arithmetic_wrap.ArithmeticWrapTests.test_two_alignment_errors_and_correct_precedence) ... ok
+test_user_examples (test_arithmetic_wrap.ArithmeticWrapTests.test_user_examples) ... ok
+test_alignment_bad_and_good_arithmetic (test_array_index_wrap.ArrayIndexWrapTests.test_alignment_bad_and_good_arithmetic) ... ok
+test_alignment_comments_and_directives (test_array_index_wrap.ArrayIndexWrapTests.test_alignment_comments_and_directives) ... ok
+test_alignment_declarators_and_designators (test_array_index_wrap.ArrayIndexWrapTests.test_alignment_declarators_and_designators) ... ok
+test_alignment_macro_continuations (test_array_index_wrap.ArrayIndexWrapTests.test_alignment_macro_continuations) ... ok
+test_alignment_nested_calls_and_parentheses (test_array_index_wrap.ArrayIndexWrapTests.test_alignment_nested_calls_and_parentheses) ... ok
+test_alignment_nested_indices_have_independent_anchors (test_array_index_wrap.ArrayIndexWrapTests.test_alignment_nested_indices_have_independent_anchors) ... ok
+test_bad_examples_and_good_alternatives (test_array_index_wrap.ArrayIndexWrapTests.test_bad_examples_and_good_alternatives) ... ok
+test_declarators_and_designators_are_not_subscripts (test_array_index_wrap.ArrayIndexWrapTests.test_declarators_and_designators_are_not_subscripts) ... ok
+test_generated_header_exemption (test_array_index_wrap.ArrayIndexWrapTests.test_generated_header_exemption) ... ok
+test_macro_replacements (test_array_index_wrap.ArrayIndexWrapTests.test_macro_replacements) ... ok
+test_nested_indexing_and_comments (test_array_index_wrap.ArrayIndexWrapTests.test_nested_indexing_and_comments) ... ok
+test_preprocessor_branches_and_rule_exemption (test_array_index_wrap.ArrayIndexWrapTests.test_preprocessor_branches_and_rule_exemption) ... ok
+test_short_nested_call_subscripts (test_array_index_wrap.ArrayIndexWrapTests.test_short_nested_call_subscripts) ... ok
+test_wrap_arithmetic_and_suffix (test_array_index_wrap.ArrayIndexWrapTests.test_wrap_arithmetic_and_suffix) ... ok
+test_wrap_does_not_change_comments_macros_or_declarations (test_array_index_wrap.ArrayIndexWrapTests.test_wrap_does_not_change_comments_macros_or_declarations) ... ok
+test_wrap_exact_column_boundary (test_array_index_wrap.ArrayIndexWrapTests.test_wrap_exact_column_boundary) ... ok
+test_wrap_preserves_first_line_rule_and_flattened_limit (test_array_index_wrap.ArrayIndexWrapTests.test_wrap_preserves_first_line_rule_and_flattened_limit) ... ok
+test_wrap_respects_configured_width_and_exemptions (test_array_index_wrap.ArrayIndexWrapTests.test_wrap_respects_configured_width_and_exemptions) ... ok
+test_block_larger_than_eighty_percent (test_artificial_block_size.ArtificialBlockSizeTests.test_block_larger_than_eighty_percent) ... ok
+test_exactly_eighty_percent_is_allowed (test_artificial_block_size.ArtificialBlockSizeTests.test_exactly_eighty_percent_is_allowed) ... ok
+test_multiline_function_signature_is_not_part_of_body_ratio (test_artificial_block_size.ArtificialBlockSizeTests.test_multiline_function_signature_is_not_part_of_body_ratio) ... ok
+test_nesting_reports_each_large_artificial_block (test_artificial_block_size.ArtificialBlockSizeTests.test_nesting_reports_each_large_artificial_block) ... ok
+test_one_byte_above_eighty_percent (test_artificial_block_size.ArtificialBlockSizeTests.test_one_byte_above_eighty_percent) ... ok
+test_one_byte_below_eighty_percent (test_artificial_block_size.ArtificialBlockSizeTests.test_one_byte_below_eighty_percent) ... ok
+test_report_without_declaration_as_well (test_artificial_block_size.ArtificialBlockSizeTests.test_report_without_declaration_as_well) ... ok
+test_shared_body_after_preprocessor_is_not_artificial (test_artificial_block_size.ArtificialBlockSizeTests.test_shared_body_after_preprocessor_is_not_artificial) ... ok
+test_small_scopes_and_control_bodies_are_not_reported (test_artificial_block_size.ArtificialBlockSizeTests.test_small_scopes_and_control_bodies_are_not_reported) ... ok
+test_control_bodies_and_function_body_are_necessary (test_artificial_blocks.ArtificialBlockTests.test_control_bodies_and_function_body_are_necessary) ... ok
+test_declarations_in_child_control_do_not_count (test_artificial_blocks.ArtificialBlockTests.test_declarations_in_child_control_do_not_count) ... ok
+test_direct_local_variables_preserve_standalone_scope (test_artificial_blocks.ArtificialBlockTests.test_direct_local_variables_preserve_standalone_scope) ... ok
+test_expression_is_not_a_pointer_declaration (test_artificial_blocks.ArtificialBlockTests.test_expression_is_not_a_pointer_declaration) ... ok
+test_file_pointer_from_header_preserves_scope (test_artificial_blocks.ArtificialBlockTests.test_file_pointer_from_header_preserves_scope) ... ok
+test_flattened_case_has_no_diagnostic (test_artificial_blocks.ArtificialBlockTests.test_flattened_case_has_no_diagnostic) ... ok
+test_integer_alias_pointers_preserve_standalone_scope (test_artificial_blocks.ArtificialBlockTests.test_integer_alias_pointers_preserve_standalone_scope) ... ok
+test_nested_and_case_label_blocks (test_artificial_blocks.ArtificialBlockTests.test_nested_and_case_label_blocks) ... ok
+test_nested_conditional_branches (test_artificial_blocks.ArtificialBlockTests.test_nested_conditional_branches) ... ok
+test_original_case_without_a_declaration (test_artificial_blocks.ArtificialBlockTests.test_original_case_without_a_declaration) ... ok
+test_typedef_is_not_a_variable (test_artificial_blocks.ArtificialBlockTests.test_typedef_is_not_a_variable) ... ok
+test_unknown_uppercase_multiplication_is_not_a_declaration (test_artificial_blocks.ArtificialBlockTests.test_unknown_uppercase_multiplication_is_not_a_declaration) ... ok
+test_blank_lines_and_comments_do_not_break_adjacency (test_assert_assignment.AssertAssignmentTests.test_blank_lines_and_comments_do_not_break_adjacency) ... ok
+test_declarations_members_indices_and_other_expressions (test_assert_assignment.AssertAssignmentTests.test_declarations_members_indices_and_other_expressions) ... ok
+test_intervening_statements_suppress_the_diagnostic (test_assert_assignment.AssertAssignmentTests.test_intervening_statements_suppress_the_diagnostic) ... ok
+test_multiple_pairs_are_each_reported (test_assert_assignment.AssertAssignmentTests.test_multiple_pairs_are_each_reported) ... ok
+test_nested_blocks_and_control_bodies (test_assert_assignment.AssertAssignmentTests.test_nested_blocks_and_control_bodies) ... ok
+test_no_pair_across_separate_branches_or_functions (test_assert_assignment.AssertAssignmentTests.test_no_pair_across_separate_branches_or_functions) ... ok
+test_only_matching_simple_assignment_and_truth_assertion (test_assert_assignment.AssertAssignmentTests.test_only_matching_simple_assignment_and_truth_assertion) ... ok
+test_preprocessor_lines_interrupt_adjacency (test_assert_assignment.AssertAssignmentTests.test_preprocessor_lines_interrupt_adjacency) ... ok
+test_requested_pattern_and_correct_form (test_assert_assignment.AssertAssignmentTests.test_requested_pattern_and_correct_form) ... ok
+test_rule_can_be_exempted_by_config (test_assert_assignment.AssertAssignmentTests.test_rule_can_be_exempted_by_config) ... ok
+test_assignment_rule_remains_distinct (test_assert_bool_initializer.AssertBoolInitializerTests.test_assignment_rule_remains_distinct) ... ok
+test_comments_blank_lines_and_parenthesized_name (test_assert_bool_initializer.AssertBoolInitializerTests.test_comments_blank_lines_and_parenthesized_name) ... ok
+test_nested_blocks_and_branch_boundaries (test_assert_bool_initializer.AssertBoolInitializerTests.test_nested_blocks_and_branch_boundaries) ... ok
+test_nonmatching_assertions_and_intervening_code (test_assert_bool_initializer.AssertBoolInitializerTests.test_nonmatching_assertions_and_intervening_code) ... ok
+test_other_declarations_and_multiple_declarators (test_assert_bool_initializer.AssertBoolInitializerTests.test_other_declarations_and_multiple_declarators) ... ok
+test_preprocessor_directives_interrupt_adjacency (test_assert_bool_initializer.AssertBoolInitializerTests.test_preprocessor_directives_interrupt_adjacency) ... ok
+test_requested_pattern_and_inline_assert (test_assert_bool_initializer.AssertBoolInitializerTests.test_requested_pattern_and_inline_assert) ... ok
+test_rule_can_be_exempted_by_config (test_assert_bool_initializer.AssertBoolInitializerTests.test_rule_can_be_exempted_by_config) ... ok
+test_all_four_operators_with_variable_and_constant_rhs (test_assert_rel.AssertRelTests.test_all_four_operators_with_variable_and_constant_rhs) ... ok
+test_macro_replacement_and_preprocessor_branches (test_assert_rel.AssertRelTests.test_macro_replacement_and_preprocessor_branches) ... ok
+test_nonstandalone_conditions_are_not_matched (test_assert_rel.AssertRelTests.test_nonstandalone_conditions_are_not_matched) ... ok
+test_parentheses_comments_and_operand_expressions (test_assert_rel.AssertRelTests.test_parentheses_comments_and_operand_expressions) ... ok
+test_allow_rule_exemption (test_assert_strequal.AssertStrequalTests.test_allow_rule_exemption) ... ok
+test_conditional_branches (test_assert_strequal.AssertStrequalTests.test_conditional_branches) ... ok
+test_not_a_complete_strequal_call (test_assert_strequal.AssertStrequalTests.test_not_a_complete_strequal_call) ... ok
+test_other_expressions_are_not_equivalent (test_assert_strequal.AssertStrequalTests.test_other_expressions_are_not_equivalent) ... ok
+test_parenthesized_arguments_comments_and_macro_replacement (test_assert_strequal.AssertStrequalTests.test_parenthesized_arguments_comments_and_macro_replacement) ... ok
+test_three_and_four_string_arguments (test_assert_strequal.AssertStrequalTests.test_three_and_four_string_arguments) ... ok
+test_wrapped_assert_and_nested_arguments (test_assert_strequal.AssertStrequalTests.test_wrapped_assert_and_nested_arguments) ... ok
+test_comments_directives_and_trailing_code (test_assignment_call_wrap.AssignmentCallWrapTests.test_comments_directives_and_trailing_code) ... ok
+test_minimum_three_top_level_arguments (test_assignment_call_wrap.AssignmentCallWrapTests.test_minimum_three_top_level_arguments) ... ok
+test_no_extra_lines_even_with_narrow_limit (test_assignment_call_wrap.AssignmentCallWrapTests.test_no_extra_lines_even_with_narrow_limit) ... ok
+test_no_line_count_preserving_layout (test_assignment_call_wrap.AssignmentCallWrapTests.test_no_line_count_preserving_layout) ... ok
+test_other_assignment_targets_and_global (test_assignment_call_wrap.AssignmentCallWrapTests.test_other_assignment_targets_and_global) ... ok
+test_other_expression_forms_not_mistaken_for_direct_calls (test_assignment_call_wrap.AssignmentCallWrapTests.test_other_expression_forms_not_mistaken_for_direct_calls) ... ok
+test_reported_example_and_corrected_layout (test_assignment_call_wrap.AssignmentCallWrapTests.test_reported_example_and_corrected_layout) ... ok
+test_rule_suppression_and_generated_headers (test_assignment_call_wrap.AssignmentCallWrapTests.test_rule_suppression_and_generated_headers) ... ok
+test_three_and_four_line_calls (test_assignment_call_wrap.AssignmentCallWrapTests.test_three_and_four_line_calls) ... ok
+test_driver_contains_no_ast_or_projection_entrypoints (test_ast_independence.AstIndependenceTests.test_driver_contains_no_ast_or_projection_entrypoints) ... ok
+test_incompatible_conditional_branches_need_no_configuration (test_ast_independence.AstIndependenceTests.test_incompatible_conditional_branches_need_no_configuration) ... ok
+test_local_opaque_statement_does_not_hide_later_rules (test_ast_independence.AstIndependenceTests.test_local_opaque_statement_does_not_hide_later_rules) ... ok
+test_preprocessor_errors_remain_local (test_ast_independence.AstIndependenceTests.test_preprocessor_errors_remain_local) ... ok
+test_if_assignment_return_and_reversed (test_bitwise_nonzero.BitwiseNonzeroTests.test_if_assignment_return_and_reversed) ... ok
+test_no_false_positives (test_bitwise_nonzero.BitwiseNonzeroTests.test_no_false_positives) ... ok
+test_other_boolean_contexts_and_macros (test_bitwise_nonzero.BitwiseNonzeroTests.test_other_boolean_contexts_and_macros) ... ok
+test_rule_exemption (test_bitwise_nonzero.BitwiseNonzeroTests.test_rule_exemption) ... ok
+test_comments_and_preprocessor_excluded (test_call_fewer_lines.CallFewerLinesTests.test_comments_and_preprocessor_excluded) ... ok
+test_do_not_reformat_multiline_nested_argument (test_call_fewer_lines.CallFewerLinesTests.test_do_not_reformat_multiline_nested_argument) ... ok
+test_format_string_layout_is_preserved (test_call_fewer_lines.CallFewerLinesTests.test_format_string_layout_is_preserved) ... ok
+test_four_lines_can_become_two (test_call_fewer_lines.CallFewerLinesTests.test_four_lines_can_become_two) ... ok
+test_nested_call_is_one_argument (test_call_fewer_lines.CallFewerLinesTests.test_nested_call_is_one_argument) ... ok
+test_no_line_reduction_at_narrow_column_limit (test_call_fewer_lines.CallFewerLinesTests.test_no_line_reduction_at_narrow_column_limit) ... ok
+test_related_arguments_use_an_alternate_valid_grouping (test_call_fewer_lines.CallFewerLinesTests.test_related_arguments_use_an_alternate_valid_grouping) ... ok
+test_reported_example_and_corrected_layout (test_call_fewer_lines.CallFewerLinesTests.test_reported_example_and_corrected_layout) ... ok
+test_returns_and_assignments (test_call_fewer_lines.CallFewerLinesTests.test_returns_and_assignments) ... ok
+test_single_line_preference_remains_separate (test_call_fewer_lines.CallFewerLinesTests.test_single_line_preference_remains_separate) ... ok
+test_string_pair_cannot_share_lines_with_other_arguments (test_call_fewer_lines.CallFewerLinesTests.test_string_pair_cannot_share_lines_with_other_arguments) ... ok
+test_suppression_and_generated_headers (test_call_fewer_lines.CallFewerLinesTests.test_suppression_and_generated_headers) ... ok
+test_two_and_three_line_layouts_preserved (test_call_fewer_lines.CallFewerLinesTests.test_two_and_three_line_layouts_preserved) ... ok
+test_control_header_calls_wrap_only_when_needed (test_call_wrap.CallWrapTests.test_control_header_calls_wrap_only_when_needed) ... ok
+test_related_neighbor_exception (test_call_wrap.CallWrapTests.test_related_neighbor_exception) ... ok
+test_forbidden_api_direct_call_edge_cases (test_calls.CallLayoutTests.test_forbidden_api_direct_call_edge_cases) ... ok
+test_forbidden_api_only_direct_calls (test_calls.CallLayoutTests.test_forbidden_api_only_direct_calls) ... ok
+test_format_arguments_unnecessarily_wrap (test_calls.CallLayoutTests.test_format_arguments_unnecessarily_wrap) ... ok
+test_format_arguments_wrap_only_when_they_fit (test_calls.CallLayoutTests.test_format_arguments_wrap_only_when_they_fit) ... ok
+test_format_string_as_last_argument_does_not_crash (test_calls.CallLayoutTests.test_format_string_as_last_argument_does_not_crash) ... ok
+test_function_headers_wrap_only_when_needed (test_calls.CallLayoutTests.test_function_headers_wrap_only_when_needed) ... ok
+test_inline_function_definition_alignment (test_calls.CallLayoutTests.test_inline_function_definition_alignment) ... ok
+test_inline_function_header_parameter_alignment (test_calls.CallLayoutTests.test_inline_function_header_parameter_alignment) ... ok
+test_inline_function_header_wrap_counts_prefix_and_indentation (test_calls.CallLayoutTests.test_inline_function_header_wrap_counts_prefix_and_indentation) ... ok
+test_999_lines_respects_small_file_limit (test_comment_ratio.CommentRatioTests.test_999_lines_respects_small_file_limit) ... ok
+test_blank_lines_count_for_file_size_only (test_comment_ratio.CommentRatioTests.test_blank_lines_count_for_file_size_only) ... ok
+test_blank_lines_do_not_dilute_ratio (test_comment_ratio.CommentRatioTests.test_blank_lines_do_not_dilute_ratio) ... ok
+test_c_large_file_uses_ten_percent (test_comment_ratio.CommentRatioTests.test_c_large_file_uses_ten_percent) ... ok
+test_c_limit_is_inclusive (test_comment_ratio.CommentRatioTests.test_c_limit_is_inclusive) ... ok
+test_config_exemption (test_comment_ratio.CommentRatioTests.test_config_exemption) ... ok
+test_crlf_and_missing_final_newline (test_comment_ratio.CommentRatioTests.test_crlf_and_missing_final_newline) ... ok
+test_empty_file (test_comment_ratio.CommentRatioTests.test_empty_file) ... ok
+test_h_large_file_uses_forty_percent (test_comment_ratio.CommentRatioTests.test_h_large_file_uses_forty_percent) ... ok
+test_h_limit_is_inclusive (test_comment_ratio.CommentRatioTests.test_h_limit_is_inclusive) ... ok
+test_literals_do_not_count_as_comments (test_comment_ratio.CommentRatioTests.test_literals_do_not_count_as_comments) ... ok
+test_multiline_block_comment_counts_each_nonblank_line (test_comment_ratio.CommentRatioTests.test_multiline_block_comment_counts_each_nonblank_line) ... ok
+test_multiple_comments_on_a_single_line_count_once (test_comment_ratio.CommentRatioTests.test_multiple_comments_on_a_single_line_count_once) ... ok
+test_comments_literals_versions_and_continuations (test_compiler_macro.CompilerMacroTests.test_comments_literals_versions_and_continuations) ... ok
+test_if_elif_and_ifdef_forms (test_compiler_macro.CompilerMacroTests.test_if_elif_and_ifdef_forms) ... ok
+test_only_platform_detection_is_exempt (test_compiler_macro.CompilerMacroTests.test_only_platform_detection_is_exempt) ... ok
+test_all_assignment_operators (test_compound_assignment_wrap.CompoundAssignmentWrapTests.test_all_assignment_operators) ... ok
+test_comments_preprocessor_and_generated_file (test_compound_assignment_wrap.CompoundAssignmentWrapTests.test_comments_preprocessor_and_generated_file) ... ok
+test_compound_assignment_even_next_to_necessary_wrap (test_compound_assignment_wrap.CompoundAssignmentWrapTests.test_compound_assignment_even_next_to_necessary_wrap) ... ok
+test_existing_equal_assignment_behavior (test_compound_assignment_wrap.CompoundAssignmentWrapTests.test_existing_equal_assignment_behavior) ... ok
+test_long_or_complex_assignments_must_stay_wrapped (test_compound_assignment_wrap.CompoundAssignmentWrapTests.test_long_or_complex_assignments_must_stay_wrapped) ... ok
+test_nested_operators_not_standalone_assignments (test_compound_assignment_wrap.CompoundAssignmentWrapTests.test_nested_operators_not_standalone_assignments) ... ok
+test_reported_example_and_fixed_version (test_compound_assignment_wrap.CompoundAssignmentWrapTests.test_reported_example_and_fixed_version) ... ok
+test_calls_do_not_match_computed_expressions (test_count_nonzero.CountNonzeroTests.test_calls_do_not_match_computed_expressions) ... ok
+test_direct_count_function_calls (test_count_nonzero.CountNonzeroTests.test_direct_count_function_calls) ... ok
+test_exact_suffix_names_and_macro_calls (test_count_nonzero.CountNonzeroTests.test_exact_suffix_names_and_macro_calls) ... ok
+test_macros_conditional_branches_and_multiline (test_count_nonzero.CountNonzeroTests.test_macros_conditional_branches_and_multiline) ... ok
+test_members_comments_parentheses_and_nested_conditions (test_count_nonzero.CountNonzeroTests.test_members_comments_parentheses_and_nested_conditions) ... ok
+test_no_false_positives_for_noncounts_and_expressions (test_count_nonzero.CountNonzeroTests.test_no_false_positives_for_noncounts_and_expressions) ... ok
+test_rule_exemption (test_count_nonzero.CountNonzeroTests.test_rule_exemption) ... ok
+test_suffix_and_prefix_patterns (test_count_nonzero.CountNonzeroTests.test_suffix_and_prefix_patterns) ... ok
+test_suffix_n_plural_and_members (test_count_nonzero.CountNonzeroTests.test_suffix_n_plural_and_members) ... ok
+test_api_coverage_reports_ambiguous_call_context (test_coverage.CoverageTests.test_api_coverage_reports_ambiguous_call_context) ... ok
+test_api_coverage_uses_direct_call_classification (test_coverage.CoverageTests.test_api_coverage_uses_direct_call_classification) ... ok
+test_broken_preprocessor_does_not_invalidate_token_rules (test_coverage.CoverageTests.test_broken_preprocessor_does_not_invalidate_token_rules) ... ok
+test_clean_file_is_fully_checked_without_ast_operator_targets (test_coverage.CoverageTests.test_clean_file_is_fully_checked_without_ast_operator_targets) ... ok
+test_declaration_and_status_unresolved_reasons (test_coverage.CoverageTests.test_declaration_and_status_unresolved_reasons) ... ok
+test_generated_header_is_excluded_before_rule_dispatch (test_coverage.CoverageTests.test_generated_header_is_excluded_before_rule_dispatch) ... ok
+test_layout_unresolved_has_rule_reason (test_coverage.CoverageTests.test_layout_unresolved_has_rule_reason) ... ok
+test_legacy_fixture_exclusion_is_explicit (test_coverage.CoverageTests.test_legacy_fixture_exclusion_is_explicit) ... ok
+test_local_opaque_statement_affects_only_structural_rules (test_coverage.CoverageTests.test_local_opaque_statement_affects_only_structural_rules) ... ok
+test_operator_coverage_is_not_claimed_without_classification (test_coverage.CoverageTests.test_operator_coverage_is_not_claimed_without_classification) ... ok
+test_rule_local_unresolved_reasons (test_coverage.CoverageTests.test_rule_local_unresolved_reasons) ... ok
+test_string_literal_coverage_ignores_ambiguous_operators (test_coverage.CoverageTests.test_string_literal_coverage_ignores_ambiguous_operators) ... ok
+test_string_literal_coverage_skips_preprocessor_directives (test_coverage.CoverageTests.test_string_literal_coverage_skips_preprocessor_directives) ... ok
+test_unrelated_ast_issue_does_not_poison_source_coverage (test_coverage.CoverageTests.test_unrelated_ast_issue_does_not_poison_source_coverage) ... ok
+test_adjacent_ineligible_declaration_does_not_mask_assignment (test_declaration_assignment_wrap.DeclarationAssignmentWrapTests.test_adjacent_ineligible_declaration_does_not_mask_assignment) ... ok
+test_adjacent_long_assignment_does_not_mask_short_declaration (test_declaration_assignment_wrap.DeclarationAssignmentWrapTests.test_adjacent_long_assignment_does_not_mask_short_declaration) ... ok
+test_adjacent_long_declaration_does_not_mask_short_assignment (test_declaration_assignment_wrap.DeclarationAssignmentWrapTests.test_adjacent_long_declaration_does_not_mask_short_assignment) ... ok
+test_global_declaration_initializer (test_declaration_assignment_wrap.DeclarationAssignmentWrapTests.test_global_declaration_initializer) ... ok
+test_necessary_break_stays_unreported (test_declaration_assignment_wrap.DeclarationAssignmentWrapTests.test_necessary_break_stays_unreported) ... ok
+test_pointer_declaration_and_single_line_equivalent (test_declaration_assignment_wrap.DeclarationAssignmentWrapTests.test_pointer_declaration_and_single_line_equivalent) ... ok
+test_primitive_and_qualified_declarations (test_declaration_assignment_wrap.DeclarationAssignmentWrapTests.test_primitive_and_qualified_declarations) ... ok
+test_unsafe_constructs_and_generated_file (test_declaration_assignment_wrap.DeclarationAssignmentWrapTests.test_unsafe_constructs_and_generated_file) ... ok
+test_const_is_forbidden_only_in_function_signatures (test_declaration_style.DeclarationStyleTests.test_const_is_forbidden_only_in_function_signatures) ... ok
+test_enum_union_and_pointer_typedef_policy (test_declaration_style.DeclarationStyleTests.test_enum_union_and_pointer_typedef_policy) ... ok
+test_external_abi_pointer_typedef_exception_is_alias_scoped (test_declaration_style.DeclarationStyleTests.test_external_abi_pointer_typedef_exception_is_alias_scoped) ... ok
+test_external_api_const_exception_is_function_scoped (test_declaration_style.DeclarationStyleTests.test_external_api_const_exception_is_function_scoped) ... ok
+test_function_type_typedef_with_pointer_return_is_not_pointer_typedef (test_declaration_style.DeclarationStyleTests.test_function_type_typedef_with_pointer_return_is_not_pointer_typedef) ... ok
+test_legacy_integer_types_are_not_checked (test_declaration_style.DeclarationStyleTests.test_legacy_integer_types_are_not_checked) ... ok
+test_main_uses_externally_imposed_integer_signature (test_declaration_style.DeclarationStyleTests.test_main_uses_externally_imposed_integer_signature) ... ok
+test_size_types_are_not_checked (test_declaration_style.DeclarationStyleTests.test_size_types_are_not_checked) ... ok
+test_standard_fixed_width_integer_types (test_declaration_style.DeclarationStyleTests.test_standard_fixed_width_integer_types) ... ok
+test_step18_rules_are_valid_policy_exemptions (test_declaration_style.DeclarationStyleTests.test_step18_rules_are_valid_policy_exemptions) ... ok
+test_xenums_template_enum_typedef_exception (test_declaration_style.DeclarationStyleTests.test_xenums_template_enum_typedef_exception) ... ok
+test_cache_keeps_terminal_and_plain_output_separate (test_diagnostic_colors.DiagnosticColorTests.test_cache_keeps_terminal_and_plain_output_separate) ... ok
+test_errors_plain_when_redirected_and_colored_when_terminal (test_diagnostic_colors.DiagnosticColorTests.test_errors_plain_when_redirected_and_colored_when_terminal) ... ok
+test_notes_and_coverage_errors_are_colored (test_diagnostic_colors.DiagnosticColorTests.test_notes_and_coverage_errors_are_colored) ... ok
+test_clear_source_roots_allows_custom_root_set (test_discovery.DiscoveryTests.test_clear_source_roots_allows_custom_root_set) ... ok
+test_default_discovery_skips_artifact_and_vendor_directories (test_discovery.DiscoveryTests.test_default_discovery_skips_artifact_and_vendor_directories) ... ok
+test_default_roots_include_csanecheck (test_discovery.DiscoveryTests.test_default_roots_include_csanecheck) ... ok
+test_hidden_sources_are_not_discovered (test_discovery.DiscoveryTests.test_hidden_sources_are_not_discovered) ... ok
+test_hidden_sources_are_skipped_even_when_explicit (test_discovery.DiscoveryTests.test_hidden_sources_are_skipped_even_when_explicit) ... ok
+test_skip_dir_extends_default_exclusions (test_discovery.DiscoveryTests.test_skip_dir_extends_default_exclusions) ... ok
+test_source_root_adds_project_tree (test_discovery.DiscoveryTests.test_source_root_adds_project_tree) ... ok
+test_source_root_and_skip_dir_are_order_independent (test_discovery.DiscoveryTests.test_source_root_and_skip_dir_are_order_independent) ... ok
+test_comment_and_string_not_a_break (test_do_while_zero_cond_break.DoWhileZeroCondBreakTests.test_comment_and_string_not_a_break) ... ok
+test_conditional_and_unconditional_break (test_do_while_zero_cond_break.DoWhileZeroCondBreakTests.test_conditional_and_unconditional_break) ... ok
+test_guarded_break_in_else (test_do_while_zero_cond_break.DoWhileZeroCondBreakTests.test_guarded_break_in_else) ... ok
+test_guarded_break_in_if (test_do_while_zero_cond_break.DoWhileZeroCondBreakTests.test_guarded_break_in_if) ... ok
+test_guarded_break_without_braces (test_do_while_zero_cond_break.DoWhileZeroCondBreakTests.test_guarded_break_without_braces) ... ok
+test_inner_do_break_does_not_count_for_outer (test_do_while_zero_cond_break.DoWhileZeroCondBreakTests.test_inner_do_break_does_not_count_for_outer) ... ok
+test_macro_wrapper_ignored (test_do_while_zero_cond_break.DoWhileZeroCondBreakTests.test_macro_wrapper_ignored) ... ok
+test_nested_for_break_does_not_count (test_do_while_zero_cond_break.DoWhileZeroCondBreakTests.test_nested_for_break_does_not_count) ... ok
+test_no_break (test_do_while_zero_cond_break.DoWhileZeroCondBreakTests.test_no_break) ... ok
+test_original_unconditional_break (test_do_while_zero_cond_break.DoWhileZeroCondBreakTests.test_original_unconditional_break) ... ok
+test_other_do_while_conditions (test_do_while_zero_cond_break.DoWhileZeroCondBreakTests.test_other_do_while_conditions) ... ok
+test_rule_exemption (test_do_while_zero_cond_break.DoWhileZeroCondBreakTests.test_rule_exemption) ... ok
+test_switch_break_does_not_count (test_do_while_zero_cond_break.DoWhileZeroCondBreakTests.test_switch_break_does_not_count) ... ok
+test_two_independent_loops (test_do_while_zero_cond_break.DoWhileZeroCondBreakTests.test_two_independent_loops) ... ok
+test_unconditional_break_after_unrelated_if (test_do_while_zero_cond_break.DoWhileZeroCondBreakTests.test_unconditional_break_after_unrelated_if) ... ok
+test_conditional_declarations (test_error_name.ErrorNameTests.test_conditional_declarations) ... ok
+test_configured_exemption (test_error_name.ErrorNameTests.test_configured_exemption) ... ok
+test_parameters_and_function_pointers (test_error_name.ErrorNameTests.test_parameters_and_function_pointers) ... ok
+test_references_types_macros_and_literals_are_not_declarations (test_error_name.ErrorNameTests.test_references_types_macros_and_literals_are_not_declarations) ... ok
+test_struct_and_union_members (test_error_name.ErrorNameTests.test_struct_and_union_members) ... ok
+test_variables_globals_locals_and_for_initializers (test_error_name.ErrorNameTests.test_variables_globals_locals_and_for_initializers) ... ok
+test_break_and_guard_must_use_same_flag (test_final_do_while_zero.FinalDoWhileZeroTests.test_break_and_guard_must_use_same_flag) ... ok
+test_call_assignment_keeps_loop (test_final_do_while_zero.FinalDoWhileZeroTests.test_call_assignment_keeps_loop) ... ok
+test_cleanup_before_final_fixed_set_keeps_loop (test_final_do_while_zero.FinalDoWhileZeroTests.test_cleanup_before_final_fixed_set_keeps_loop) ... ok
+test_computed_member_assignment_keeps_loop (test_final_do_while_zero.FinalDoWhileZeroTests.test_computed_member_assignment_keeps_loop) ... ok
+test_conditional_do_is_not_treated_as_unconditional_end (test_final_do_while_zero.FinalDoWhileZeroTests.test_conditional_do_is_not_treated_as_unconditional_end) ... ok
+test_do_inside_for_is_not_function_terminal (test_final_do_while_zero.FinalDoWhileZeroTests.test_do_inside_for_is_not_function_terminal) ... ok
+test_final_fixed_member_assignment_and_return (test_final_do_while_zero.FinalDoWhileZeroTests.test_final_fixed_member_assignment_and_return) ... ok
+test_final_fixed_nested_member_assignment (test_final_do_while_zero.FinalDoWhileZeroTests.test_final_fixed_nested_member_assignment) ... ok
+test_final_fixed_set_then_side_effecting_return_keeps_loop (test_final_do_while_zero.FinalDoWhileZeroTests.test_final_fixed_set_then_side_effecting_return_keeps_loop) ... ok
+test_final_member_set_without_return_keeps_loop (test_final_do_while_zero.FinalDoWhileZeroTests.test_final_member_set_without_return_keeps_loop) ... ok
+test_final_zero_member_assignment (test_final_do_while_zero.FinalDoWhileZeroTests.test_final_zero_member_assignment) ... ok
+test_flag_assignment_not_before_break (test_final_do_while_zero.FinalDoWhileZeroTests.test_flag_assignment_not_before_break) ... ok
+test_flag_break_followed_by_return_from_user_example (test_final_do_while_zero.FinalDoWhileZeroTests.test_flag_break_followed_by_return_from_user_example) ... ok
+test_flag_break_with_return_guard_can_be_exempted (test_final_do_while_zero.FinalDoWhileZeroTests.test_flag_break_with_return_guard_can_be_exempted) ... ok
+test_flag_guard_with_else_is_not_a_pure_return (test_final_do_while_zero.FinalDoWhileZeroTests.test_flag_guard_with_else_is_not_a_pure_return) ... ok
+test_last_statement_without_return (test_final_do_while_zero.FinalDoWhileZeroTests.test_last_statement_without_return) ... ok
+test_local_fixed_assignment_is_not_a_member_flag (test_final_do_while_zero.FinalDoWhileZeroTests.test_local_fixed_assignment_is_not_a_member_flag) ... ok
+test_macro_definition_is_not_a_function_loop (test_final_do_while_zero.FinalDoWhileZeroTests.test_macro_definition_is_not_a_function_loop) ... ok
+test_multiple_functions_only_terminal_case_reported (test_final_do_while_zero.FinalDoWhileZeroTests.test_multiple_functions_only_terminal_case_reported) ... ok
+test_negated_flag_guard (test_final_do_while_zero.FinalDoWhileZeroTests.test_negated_flag_guard) ... ok
+test_nested_do_is_not_at_function_end (test_final_do_while_zero.FinalDoWhileZeroTests.test_nested_do_is_not_at_function_end) ... ok
+test_nested_for_break_does_not_exit_do (test_final_do_while_zero.FinalDoWhileZeroTests.test_nested_for_break_does_not_exit_do) ... ok
+test_nested_if_break_inside_outer_do (test_final_do_while_zero.FinalDoWhileZeroTests.test_nested_if_break_inside_outer_do) ... ok
+test_nested_loop_not_terminal_with_fixed_set (test_final_do_while_zero.FinalDoWhileZeroTests.test_nested_loop_not_terminal_with_fixed_set) ... ok
+test_nonliteral_condition_keeps_loop_with_fixed_set (test_final_do_while_zero.FinalDoWhileZeroTests.test_nonliteral_condition_keeps_loop_with_fixed_set) ... ok
+test_nonreturn_flag_guard_is_not_flagged (test_final_do_while_zero.FinalDoWhileZeroTests.test_nonreturn_flag_guard_is_not_flagged) ... ok
+test_nonterminal_block_with_other_statements (test_final_do_while_zero.FinalDoWhileZeroTests.test_nonterminal_block_with_other_statements) ... ok
+test_nonzero_literal_condition_is_allowed (test_final_do_while_zero.FinalDoWhileZeroTests.test_nonzero_literal_condition_is_allowed) ... ok
+test_ordinary_do_while_is_not_flagged (test_final_do_while_zero.FinalDoWhileZeroTests.test_ordinary_do_while_is_not_flagged) ... ok
+test_original_trailing_return_pattern (test_final_do_while_zero.FinalDoWhileZeroTests.test_original_trailing_return_pattern) ... ok
+test_preprocessor_after_loop_does_not_hide_code (test_final_do_while_zero.FinalDoWhileZeroTests.test_preprocessor_after_loop_does_not_hide_code) ... ok
+test_return_expression_with_call_is_shared_work (test_final_do_while_zero.FinalDoWhileZeroTests.test_return_expression_with_call_is_shared_work) ... ok
+test_return_identifier_is_not_shared_work (test_final_do_while_zero.FinalDoWhileZeroTests.test_return_identifier_is_not_shared_work) ... ok
+test_return_literal_is_not_shared_work (test_final_do_while_zero.FinalDoWhileZeroTests.test_return_literal_is_not_shared_work) ... ok
+test_rule_can_be_exempted (test_final_do_while_zero.FinalDoWhileZeroTests.test_rule_can_be_exempted) ... ok
+test_shared_work_after_loop_is_not_flag_guard (test_final_do_while_zero.FinalDoWhileZeroTests.test_shared_work_after_loop_is_not_flag_guard) ... ok
+test_strings_and_comments_are_not_control_statements (test_final_do_while_zero.FinalDoWhileZeroTests.test_strings_and_comments_are_not_control_statements) ... ok
+test_unrelated_statement_before_guard (test_final_do_while_zero.FinalDoWhileZeroTests.test_unrelated_statement_before_guard) ... ok
+test_variable_condition_is_not_a_single_pass_loop (test_final_do_while_zero.FinalDoWhileZeroTests.test_variable_condition_is_not_a_single_pass_loop) ... ok
+test_while_false_not_a_literal_zero (test_final_do_while_zero.FinalDoWhileZeroTests.test_while_false_not_a_literal_zero) ... ok
+test_work_after_final_fixed_set_keeps_loop (test_final_do_while_zero.FinalDoWhileZeroTests.test_work_after_final_fixed_set_keeps_loop) ... ok
+test_work_after_loop_prevents_diagnostic (test_final_do_while_zero.FinalDoWhileZeroTests.test_work_after_loop_prevents_diagnostic) ... ok
+test_c_sources_are_not_cached_during_cross_file_analysis (test_findings_summary.FindingsSummaryTests.test_c_sources_are_not_cached_during_cross_file_analysis) ... ok
+test_cache_hit_replays_stored_diagnostics (test_findings_summary.FindingsSummaryTests.test_cache_hit_replays_stored_diagnostics) ... ok
+test_cached_findings_and_changed_file (test_findings_summary.FindingsSummaryTests.test_cached_findings_and_changed_file) ... ok
+test_creates_cache_record_for_each_source (test_findings_summary.FindingsSummaryTests.test_creates_cache_record_for_each_source) ... ok
+test_omits_summary_when_no_findings (test_findings_summary.FindingsSummaryTests.test_omits_summary_when_no_findings) ... ok
+test_reports_total_after_findings (test_findings_summary.FindingsSummaryTests.test_reports_total_after_findings) ... ok
+test_statistics_and_summary_agree (test_findings_summary.FindingsSummaryTests.test_statistics_and_summary_agree) ... ok
+test_allow_rule_can_exempt_all_toplevel_macro_calls (test_fmt_first_scope.FirstArgumentScopeTests.test_allow_rule_can_exempt_all_toplevel_macro_calls) ... ok
+test_function_and_toplevel_macro_have_distinct_ids (test_fmt_first_scope.FirstArgumentScopeTests.test_function_and_toplevel_macro_have_distinct_ids) ... ok
+test_macro_exception_respects_file_regex (test_fmt_first_scope.FirstArgumentScopeTests.test_macro_exception_respects_file_regex) ... ok
+test_macro_exception_targets_name_only (test_fmt_first_scope.FirstArgumentScopeTests.test_macro_exception_targets_name_only) ... ok
+test_rule_id_policy_matches_exact_length (test_fmt_first_scope.FirstArgumentScopeTests.test_rule_id_policy_matches_exact_length) ... ok
+test_already_flat_and_necessary_wrap (test_for_wrap.ForWrapTests.test_already_flat_and_necessary_wrap) ... ok
+test_comments_keep_the_break (test_for_wrap.ForWrapTests.test_comments_keep_the_break) ... ok
+test_directive_and_macro_continuations_are_not_joined (test_for_wrap.ForWrapTests.test_directive_and_macro_continuations_are_not_joined) ... ok
+test_exactly_eighty_columns_including_indentation_and_brace (test_for_wrap.ForWrapTests.test_exactly_eighty_columns_including_indentation_and_brace) ... ok
+test_first_and_second_clause_wrap_and_nested_expression (test_for_wrap.ForWrapTests.test_first_and_second_clause_wrap_and_nested_expression) ... ok
+test_literals_and_parenthesized_expressions (test_for_wrap.ForWrapTests.test_literals_and_parenthesized_expressions) ... ok
+test_multiple_loops_each_report_once (test_for_wrap.ForWrapTests.test_multiple_loops_each_report_once) ... ok
+test_nested_indentation_counts (test_for_wrap.ForWrapTests.test_nested_indentation_counts) ... ok
+test_no_brace_and_empty_loop (test_for_wrap.ForWrapTests.test_no_brace_and_empty_loop) ... ok
+test_original_sixteen_space_indentation (test_for_wrap.ForWrapTests.test_original_sixteen_space_indentation) ... ok
+test_policy_rule_exemption (test_for_wrap.ForWrapTests.test_policy_rule_exemption) ... ok
+test_reported_prediction_horizon_example (test_for_wrap.ForWrapTests.test_reported_prediction_horizon_example) ... ok
+test_comments_multiline_branches_and_macros (test_free2_strlen.Free2StrlenTests.test_comments_multiline_branches_and_macros) ... ok
+test_direct_and_null_safe_forms (test_free2_strlen.Free2StrlenTests.test_direct_and_null_safe_forms) ... ok
+test_exemption (test_free2_strlen.Free2StrlenTests.test_exemption) ... ok
+test_members_array_subscripts_and_parentheses (test_free2_strlen.Free2StrlenTests.test_members_array_subscripts_and_parentheses) ... ok
+test_no_false_positive_for_other_calls_or_nested_expression (test_free2_strlen.Free2StrlenTests.test_no_false_positive_for_other_calls_or_nested_expression) ... ok
+test_allowlisted_reason_classes_have_regression_fixtures (test_full_tree_coverage.FullTreeCoverageTests.test_allowlisted_reason_classes_have_regression_fixtures) ... ok
+test_no_new_unresolved_coverage (test_full_tree_coverage.FullTreeCoverageTests.test_no_new_unresolved_coverage) ... FAIL
+test_structural_unresolved_is_narrowly_allowlisted (test_full_tree_coverage.FullTreeCoverageTests.test_structural_unresolved_is_narrowly_allowlisted) ... ok
+test_wrapper_source_selection_matches_csanecheck (test_full_tree_discovery.FullTreeDiscoveryTests.test_wrapper_source_selection_matches_csanecheck) ... ok
+test_config_exemption (test_func_name_depth.FuncNameDepthTests.test_config_exemption) ... ok
+test_nested_prototypes_and_multiline_headers (test_func_name_depth.FuncNameDepthTests.test_nested_prototypes_and_multiline_headers) ... ok
+test_only_functions (test_func_name_depth.FuncNameDepthTests.test_only_functions) ... ok
+test_prototypes_definitions_and_boundary (test_func_name_depth.FuncNameDepthTests.test_prototypes_definitions_and_boundary) ... ok
+test_comments_preprocessor_and_multiple_assignments (test_if_assignment_wrap.IfAssignmentWrapTests.test_comments_preprocessor_and_multiple_assignments) ... ok
+test_else_if_and_single_assignment_condition (test_if_assignment_wrap.IfAssignmentWrapTests.test_else_if_and_single_assignment_condition) ... ok
+test_generated_headers_are_excluded (test_if_assignment_wrap.IfAssignmentWrapTests.test_generated_headers_are_excluded) ... ok
+test_long_name_or_argument_requires_assignment_break (test_if_assignment_wrap.IfAssignmentWrapTests.test_long_name_or_argument_requires_assignment_break) ... ok
+test_must_have_a_named_call_after_assignment (test_if_assignment_wrap.IfAssignmentWrapTests.test_must_have_a_named_call_after_assignment) ... ok
+test_only_if_conditions (test_if_assignment_wrap.IfAssignmentWrapTests.test_only_if_conditions) ... ok
+test_reported_case_and_preferred_replacement (test_if_assignment_wrap.IfAssignmentWrapTests.test_reported_case_and_preferred_replacement) ... ok
+test_all_comparators (test_if_comparator_wrap.IfComparatorWrapTests.test_all_comparators) ... ok
+test_comments_directives_trailers_and_multiline_rhs (test_if_comparator_wrap.IfComparatorWrapTests.test_comments_directives_trailers_and_multiline_rhs) ... ok
+test_compound_nested_and_non_if_are_excluded (test_if_comparator_wrap.IfComparatorWrapTests.test_compound_nested_and_non_if_are_excluded) ... ok
+test_else_if_and_other_non_assignment_lhs (test_if_comparator_wrap.IfComparatorWrapTests.test_else_if_and_other_non_assignment_lhs) ... ok
+test_generated_headers_are_excluded (test_if_comparator_wrap.IfComparatorWrapTests.test_generated_headers_are_excluded) ... ok
+test_only_join_if_the_last_two_lines_fit (test_if_comparator_wrap.IfComparatorWrapTests.test_only_join_if_the_last_two_lines_fit) ... ok
+test_reported_case_and_preferred_replacement (test_if_comparator_wrap.IfComparatorWrapTests.test_reported_case_and_preferred_replacement) ... ok
+test_whole_header_fit_is_reported_only_by_existing_rule (test_if_comparator_wrap.IfComparatorWrapTests.test_whole_header_fit_is_reported_only_by_existing_rule) ... ok
+test_assignment_condition_with_nested_call (test_if_wrap.IfWrapTests.test_assignment_condition_with_nested_call) ... ok
+test_compound_and_nested_conditions_are_not_forced_flat (test_if_wrap.IfWrapTests.test_compound_and_nested_conditions_are_not_forced_flat) ... ok
+test_each_comparator_and_outer_parentheses (test_if_wrap.IfWrapTests.test_each_comparator_and_outer_parentheses) ... ok
+test_else_if_prefix_counts_toward_limit (test_if_wrap.IfWrapTests.test_else_if_prefix_counts_toward_limit) ... ok
+test_exact_column_limit_and_too_long (test_if_wrap.IfWrapTests.test_exact_column_limit_and_too_long) ... ok
+test_if_and_else_if_with_parenthesized_flags (test_if_wrap.IfWrapTests.test_if_and_else_if_with_parenthesized_flags) ... ok
+test_nested_operands_and_safe_breaks (test_if_wrap.IfWrapTests.test_nested_operands_and_safe_breaks) ... ok
+test_only_a_single_top_level_comparison (test_if_wrap.IfWrapTests.test_only_a_single_top_level_comparison) ... ok
+test_preprocessor_and_generated_code_are_excluded (test_if_wrap.IfWrapTests.test_preprocessor_and_generated_code_are_excluded) ... ok
+test_simple_assignment_column_limit_and_comments (test_if_wrap.IfWrapTests.test_simple_assignment_column_limit_and_comments) ... ok
+test_simple_predicates_and_assignments (test_if_wrap.IfWrapTests.test_simple_predicates_and_assignments) ... ok
+test_branch_stream_does_not_duplicate_scope (test_indent_depth.IndentDepthTests.test_branch_stream_does_not_duplicate_scope) ... ok
+test_config_exemption (test_indent_depth.IndentDepthTests.test_config_exemption) ... ok
+test_eighth_level_reported_at_opening_scope (test_indent_depth.IndentDepthTests.test_eighth_level_reported_at_opening_scope) ... ok
+test_else_if_chain_does_not_accumulate_nesting (test_indent_depth.IndentDepthTests.test_else_if_chain_does_not_accumulate_nesting) ... ok
+test_empty_eighth_scope_is_still_reported (test_indent_depth.IndentDepthTests.test_empty_eighth_scope_is_still_reported) ... ok
+test_long_continuation_is_not_a_nested_block (test_indent_depth.IndentDepthTests.test_long_continuation_is_not_a_nested_block) ... ok
+test_macro_and_nonfunction_aggregate_are_ignored (test_indent_depth.IndentDepthTests.test_macro_and_nonfunction_aggregate_are_ignored) ... ok
+test_ninth_level_does_not_repeat_eighth_level_finding (test_indent_depth.IndentDepthTests.test_ninth_level_does_not_repeat_eighth_level_finding) ... ok
+test_seven_levels_permitted (test_indent_depth.IndentDepthTests.test_seven_levels_permitted) ... ok
+test_sibling_overdeep_scopes_are_each_reported (test_indent_depth.IndentDepthTests.test_sibling_overdeep_scopes_are_each_reported) ... ok
+test_unbraced_control_bodies_still_count_as_levels (test_indent_depth.IndentDepthTests.test_unbraced_control_bodies_still_count_as_levels) ... ok
+test_aggregate_tags_and_typedef_aliases_are_type_hints (test_layout.OperatorLayoutTests.test_aggregate_tags_and_typedef_aliases_are_type_hints) ... ok
+test_ambiguous_expression_statement_is_unresolved (test_layout.OperatorLayoutTests.test_ambiguous_expression_statement_is_unresolved) ... ok
+test_assignment_and_initializers (test_layout.OperatorLayoutTests.test_assignment_and_initializers) ... ok
+test_ast_parse_error_does_not_poison_layout (test_layout.OperatorLayoutTests.test_ast_parse_error_does_not_poison_layout) ... ok
+test_call_multiplication_is_not_a_parameter_declarator (test_layout.OperatorLayoutTests.test_call_multiplication_is_not_a_parameter_declarator) ... ok
+test_capitalized_unknown_local_type_stays_ambiguous (test_layout.OperatorLayoutTests.test_capitalized_unknown_local_type_stays_ambiguous) ... ok
+test_cbase_util_pointer_regression (test_layout.OperatorLayoutTests.test_cbase_util_pointer_regression) ... ok
+test_declaration_boundaries_vs_real_multiplication (test_layout.OperatorLayoutTests.test_declaration_boundaries_vs_real_multiplication) ... ok
+test_declaration_cast_vs_multiplication (test_layout.OperatorLayoutTests.test_declaration_cast_vs_multiplication) ... ok
+test_global_function_pointer_parameter_declarations (test_layout.OperatorLayoutTests.test_global_function_pointer_parameter_declarations) ... ok
+test_indexed_statement_prefix_in_nested_and_branch_code (test_layout.OperatorLayoutTests.test_indexed_statement_prefix_in_nested_and_branch_code) ... ok
+test_local_incomplete_expression_is_unresolved (test_layout.OperatorLayoutTests.test_local_incomplete_expression_is_unresolved) ... ok
+test_lowercase_typedef_hints_resolve_pointer_declarations (test_layout.OperatorLayoutTests.test_lowercase_typedef_hints_resolve_pointer_declarations) ... ok
+test_lowercase_typedef_pointer_and_same_named_variable (test_layout.OperatorLayoutTests.test_lowercase_typedef_pointer_and_same_named_variable) ... ok
+test_macro_annotated_pointer_return (test_layout.OperatorLayoutTests.test_macro_annotated_pointer_return) ... ok
+test_macro_calls_are_not_automatically_typedefs (test_layout.OperatorLayoutTests.test_macro_calls_are_not_automatically_typedefs) ... ok
+test_macro_generated_function_name_parameters (test_layout.OperatorLayoutTests.test_macro_generated_function_name_parameters) ... ok
+test_macro_generated_typedef_pointer_declarations (test_layout.OperatorLayoutTests.test_macro_generated_typedef_pointer_declarations) ... ok
+test_multiplication_and_pointer_declarators (test_layout.OperatorLayoutTests.test_multiplication_and_pointer_declarators) ... ok
+test_non_operator_tokens_preserve_operator_diagnostics (test_layout.OperatorLayoutTests.test_non_operator_tokens_preserve_operator_diagnostics) ... ok
+test_noreturn_pointer_return_is_not_multiplication (test_layout.OperatorLayoutTests.test_noreturn_pointer_return_is_not_multiplication) ... ok
+test_parameter_context_distinguishes_pointers_from_array_math (test_layout.OperatorLayoutTests.test_parameter_context_distinguishes_pointers_from_array_math) ... ok
+test_parenthesized_multiplication_is_not_a_pointer_cast (test_layout.OperatorLayoutTests.test_parenthesized_multiplication_is_not_a_pointer_cast) ... ok
+test_pointer_declaration_in_for_initializer (test_layout.OperatorLayoutTests.test_pointer_declaration_in_for_initializer) ... ok
+test_preprocessor_alternatives_and_macro_replacements (test_layout.OperatorLayoutTests.test_preprocessor_alternatives_and_macro_replacements) ... ok
+test_type_arguments_casts_and_initializers (test_layout.OperatorLayoutTests.test_type_arguments_casts_and_initializers) ... ok
+test_type_hints_do_not_turn_expressions_into_declarations (test_layout.OperatorLayoutTests.test_type_hints_do_not_turn_expressions_into_declarations) ... ok
+test_typedef_pointer_after_preprocessor_branch_finishes (test_layout.OperatorLayoutTests.test_typedef_pointer_after_preprocessor_branch_finishes) ... ok
+test_unary_cast_and_binary_ops (test_layout.OperatorLayoutTests.test_unary_cast_and_binary_ops) ... ok
+test_unknown_bare_type_remains_ambiguous (test_layout.OperatorLayoutTests.test_unknown_bare_type_remains_ambiguous) ... ok
+test_unknown_pointer_parameters_and_casts (test_layout.OperatorLayoutTests.test_unknown_pointer_parameters_and_casts) ... ok
+test_unknown_pointer_types_do_not_look_like_multiplication (test_layout.OperatorLayoutTests.test_unknown_pointer_types_do_not_look_like_multiplication) ... ok
+test_literal_concat_parentheses_and_comments (test_length_literal.LengthLiteralTests.test_literal_concat_parentheses_and_comments) ... ok
+test_macro_replacements_and_conditional_branches (test_length_literal.LengthLiteralTests.test_macro_replacements_and_conditional_branches) ... ok
+test_nonliterals_and_approved_wrappers (test_length_literal.LengthLiteralTests.test_nonliterals_and_approved_wrappers) ... ok
+test_rule_exemption (test_length_literal.LengthLiteralTests.test_rule_exemption) ... ok
+test_cbase_implementation_exemption (test_libc_printf.LibcPrintfTests.test_cbase_implementation_exemption) ... ok
+test_libc_families (test_libc_printf.LibcPrintfTests.test_libc_families) ... ok
+test_parenthesized_nested_macros_and_preprocessor (test_libc_printf.LibcPrintfTests.test_parenthesized_nested_macros_and_preprocessor) ... ok
+test_prefixes_and_similarly_named_calls_are_not_libc (test_libc_printf.LibcPrintfTests.test_prefixes_and_similarly_named_calls_are_not_libc) ... ok
+test_valid_wrappers_and_non_calls (test_libc_printf.LibcPrintfTests.test_valid_wrappers_and_non_calls) ... ok
+test_allowed_argument_expressions_and_unrelated_constructs (test_literal_int_cast.LiteralIntCastTests.test_allowed_argument_expressions_and_unrelated_constructs) ... ok
+test_calls_macros_and_integer_forms (test_literal_int_cast.LiteralIntCastTests.test_calls_macros_and_integer_forms) ... ok
+test_skip_noncode_and_distinct_nested_arguments (test_literal_int_cast.LiteralIntCastTests.test_skip_noncode_and_distinct_nested_arguments) ... ok
+test_wrapped_comments_and_preprocessor (test_literal_int_cast.LiteralIntCastTests.test_wrapped_comments_and_preprocessor) ... ok
+test_assert_close_macros_and_preprocessor_branches (test_local_style.LocalStyleTests.test_assert_close_macros_and_preprocessor_branches) ... ok
+test_assert_close_required_for_floating_tolerance (test_local_style.LocalStyleTests.test_assert_close_required_for_floating_tolerance) ... ok
+test_assert_close_unrelated_patterns_use_ordered_rule (test_local_style.LocalStyleTests.test_assert_close_unrelated_patterns_use_ordered_rule) ... ok
+test_capitalized_if_conditions_are_not_casts (test_local_style.LocalStyleTests.test_capitalized_if_conditions_are_not_casts) ... ok
+test_comma_spacing_and_trailing_comma_exception (test_local_style.LocalStyleTests.test_comma_spacing_and_trailing_comma_exception) ... ok
+test_function_call_spacing (test_local_style.LocalStyleTests.test_function_call_spacing) ... ok
+test_increment_decrement_allowed_in_array_index (test_local_style.LocalStyleTests.test_increment_decrement_allowed_in_array_index) ... ok
+test_increment_decrement_policy_and_spacing (test_local_style.LocalStyleTests.test_increment_decrement_policy_and_spacing) ... ok
+test_initializer_trailing_comma_rules (test_local_style.LocalStyleTests.test_initializer_trailing_comma_rules) ... ok
+test_member_access_and_designator_spacing (test_local_style.LocalStyleTests.test_member_access_and_designator_spacing) ... ok
+test_multiline_pointer_return_is_not_unary (test_local_style.LocalStyleTests.test_multiline_pointer_return_is_not_unary) ... ok
+test_pointer_declarator_spacing (test_local_style.LocalStyleTests.test_pointer_declarator_spacing) ... ok
+test_ternary_operator_is_not_checked (test_local_style.LocalStyleTests.test_ternary_operator_is_not_checked) ... ok
+test_unary_and_cast_spacing (test_local_style.LocalStyleTests.test_unary_and_cast_spacing) ... ok
+test_zero_tolerance_uses_equal_assertion (test_local_style.LocalStyleTests.test_zero_tolerance_uses_equal_assertion) ... ok
+test_all_backslashes_aligned (test_macro_backslash_align.MacroBackslashAlignTests.test_all_backslashes_aligned) ... ok
+test_allowed_configuration_exception (test_macro_backslash_align.MacroBackslashAlignTests.test_allowed_configuration_exception) ... ok
+test_crlf_splices_and_indented_hash (test_macro_backslash_align.MacroBackslashAlignTests.test_crlf_splices_and_indented_hash) ... ok
+test_ignored_non_defines_and_ordinary_code (test_macro_backslash_align.MacroBackslashAlignTests.test_ignored_non_defines_and_ordinary_code) ... ok
+test_multiple_macros_have_independent_columns (test_macro_backslash_align.MacroBackslashAlignTests.test_multiple_macros_have_independent_columns) ... ok
+test_only_the_final_physical_backslash_counts (test_macro_backslash_align.MacroBackslashAlignTests.test_only_the_final_physical_backslash_counts) ... ok
+test_requested_staggered_macro (test_macro_backslash_align.MacroBackslashAlignTests.test_requested_staggered_macro) ... ok
+test_short_macros_and_no_continuations (test_macro_backslash_align.MacroBackslashAlignTests.test_short_macros_and_no_continuations) ... ok
+test_additive_orders_parentheses_and_casts (test_manual_2d_index.Manual2DIndexTests.test_additive_orders_parentheses_and_casts) ... ok
+test_conditional_branches_and_macro_continuation (test_manual_2d_index.Manual2DIndexTests.test_conditional_branches_and_macro_continuation) ... ok
+test_declarations_literals_and_linear_subscripts (test_manual_2d_index.Manual2DIndexTests.test_declarations_literals_and_linear_subscripts) ... ok
+test_macro_replacements_and_policy (test_manual_2d_index.Manual2DIndexTests.test_macro_replacements_and_policy) ... ok
+test_multiline_subscript_nested_and_member_access (test_manual_2d_index.Manual2DIndexTests.test_multiline_subscript_nested_and_member_access) ... ok
+test_not_a_subscript_or_additive_cell (test_manual_2d_index.Manual2DIndexTests.test_not_a_subscript_or_additive_cell) ... ok
+test_single_manual_subscript_allowed (test_manual_2d_index.Manual2DIndexTests.test_single_manual_subscript_allowed) ... ok
+test_two_manual_subscripts_report_both (test_manual_2d_index.Manual2DIndexTests.test_two_manual_subscripts_report_both) ... ok
+test_configured_exemption (test_manual_literal_length.ManualLiteralLengthTests.test_configured_exemption) ... ok
+test_first_literal_and_second_literal_both_manual (test_manual_literal_length.ManualLiteralLengthTests.test_first_literal_and_second_literal_both_manual) ... ok
+test_literal_lengths_for_comparisons (test_manual_literal_length.ManualLiteralLengthTests.test_literal_lengths_for_comparisons) ... ok
+test_literals_wrapped_concatenated_and_comments (test_manual_literal_length.ManualLiteralLengthTests.test_literals_wrapped_concatenated_and_comments) ... ok
+test_macro_replacements_and_conditional_branches (test_manual_literal_length.ManualLiteralLengthTests.test_macro_replacements_and_conditional_branches) ... ok
+test_three_arg_forms_and_unrelated_numeric_arguments_allowed (test_manual_literal_length.ManualLiteralLengthTests.test_three_arg_forms_and_unrelated_numeric_arguments_allowed) ... ok
+test_exemptions (test_member_depth.MemberDepthTests.test_exemptions) ... ok
+test_macro_body_and_conditional_branches (test_member_depth.MemberDepthTests.test_macro_body_and_conditional_branches) ... ok
+test_mixed_member_access_with_indexing_calls_and_parentheses (test_member_depth.MemberDepthTests.test_mixed_member_access_with_indexing_calls_and_parentheses) ... ok
+test_parenthesized_dereference_and_macro_argument (test_member_depth.MemberDepthTests.test_parenthesized_dereference_and_macro_argument) ... ok
+test_separate_expressions_and_designators (test_member_depth.MemberDepthTests.test_separate_expressions_and_designators) ... ok
+test_todo_example_and_four_access_boundary (test_member_depth.MemberDepthTests.test_todo_example_and_four_access_boundary) ... ok
+test_designators_and_independent_chains (test_member_name_depth.MemberNameDepthTests.test_designators_and_independent_chains) ... ok
+test_exemptions (test_member_name_depth.MemberNameDepthTests.test_exemptions) ... ok
+test_macros_and_conditional_branches (test_member_name_depth.MemberNameDepthTests.test_macros_and_conditional_branches) ... ok
+test_only_final_member_counts (test_member_name_depth.MemberNameDepthTests.test_only_final_member_counts) ... ok
+test_parentheses_subscripts_and_calls (test_member_name_depth.MemberNameDepthTests.test_parentheses_subscripts_and_calls) ... ok
+test_todo_example_and_boundaries (test_member_name_depth.MemberNameDepthTests.test_todo_example_and_boundaries) ... ok
+test_integer_literals_and_casted_literals (test_minmax_literal.MinmaxLiteralTests.test_integer_literals_and_casted_literals) ... ok
+test_macros_comments_branches_and_nested_calls (test_minmax_literal.MinmaxLiteralTests.test_macros_comments_branches_and_nested_calls) ... ok
+test_no_duplicate_diagnostic_for_cast_literal (test_minmax_literal.MinmaxLiteralTests.test_no_duplicate_diagnostic_for_cast_literal) ... ok
+test_non_literals_and_named_limits_are_valid (test_minmax_literal.MinmaxLiteralTests.test_non_literals_and_named_limits_are_valid) ... ok
+test_compound_literals_and_designated_initializers (test_nested_braces.NestedBracesTests.test_compound_literals_and_designated_initializers) ... ok
+test_macro_replacements_and_alternative_branches (test_nested_braces.NestedBracesTests.test_macro_replacements_and_alternative_branches) ... ok
+test_nested_arrays_and_blocks (test_nested_braces.NestedBracesTests.test_nested_arrays_and_blocks) ... ok
+test_newlines_and_literal_contents_are_exempt (test_nested_braces.NestedBracesTests.test_newlines_and_literal_contents_are_exempt) ... ok
+test_other_brace_sequences_not_flagged (test_nested_braces.NestedBracesTests.test_other_brace_sequences_not_flagged) ... ok
+test_whitespace_and_comments_between_braces (test_nested_braces.NestedBracesTests.test_whitespace_and_comments_between_braces) ... ok
+test_comments_macros_and_conditional_branches (test_opt_strlen32.OptStrlen32Tests.test_comments_macros_and_conditional_branches) ... ok
+test_nullable_length_expressions (test_opt_strlen32.OptStrlen32Tests.test_nullable_length_expressions) ... ok
+test_other_conditional_expressions_are_allowed (test_opt_strlen32.OptStrlen32Tests.test_other_conditional_expressions_are_allowed) ... ok
+test_rule_exemption (test_opt_strlen32.OptStrlen32Tests.test_rule_exemption) ... ok
+test_assertions_and_unrelated_calls_do_not_trigger (test_pointer_guards.PointerGuardTests.test_assertions_and_unrelated_calls_do_not_trigger) ... ok
+test_compound_expressions_and_nested_calls (test_pointer_guards.PointerGuardTests.test_compound_expressions_and_nested_calls) ... ok
+test_for_initializer_shadowing_and_pointer_for_variable (test_pointer_guards.PointerGuardTests.test_for_initializer_shadowing_and_pointer_for_variable) ... ok
+test_grouped_operands_and_member_guards (test_pointer_guards.PointerGuardTests.test_grouped_operands_and_member_guards) ... ok
+test_local_declarations_shadowing_and_typedefs (test_pointer_guards.PointerGuardTests.test_local_declarations_shadowing_and_typedefs) ... ok
+test_parameters_conditions_and_assertions (test_pointer_guards.PointerGuardTests.test_parameters_conditions_and_assertions) ... ok
+test_preprocessor_branches_and_macro_definitions (test_pointer_guards.PointerGuardTests.test_preprocessor_branches_and_macro_definitions) ... ok
+test_redundant_free_guards_and_non_guards (test_pointer_guards.PointerGuardTests.test_redundant_free_guards_and_non_guards) ... ok
+test_rule_exemptions (test_pointer_guards.PointerGuardTests.test_rule_exemptions) ... ok
+test_comments_do_not_count_as_execution (test_postponed_initialization.PostponedInitializationTests.test_comments_do_not_count_as_execution) ... ok
+test_complete_adjacent_group_only (test_postponed_initialization.PostponedInitializationTests.test_complete_adjacent_group_only) ... ok
+test_config_exemption (test_postponed_initialization.PostponedInitializationTests.test_config_exemption) ... ok
+test_disconnected_preprocessor_paths_remain_separate (test_postponed_initialization.PostponedInitializationTests.test_disconnected_preprocessor_paths_remain_separate) ... ok
+test_initialization_only_once_remains_flagged (test_postponed_initialization.PostponedInitializationTests.test_initialization_only_once_remains_flagged) ... ok
+test_initialized_declarations_are_boundaries (test_postponed_initialization.PostponedInitializationTests.test_initialized_declarations_are_boundaries) ... ok
+test_initializer_must_fit_column_limit (test_postponed_initialization.PostponedInitializationTests.test_initializer_must_fit_column_limit) ... ok
+test_later_plain_reassignment_suppresses_rule (test_postponed_initialization.PostponedInitializationTests.test_later_plain_reassignment_suppresses_rule) ... ok
+test_multiline_assignment_suppresses_entire_group (test_postponed_initialization.PostponedInitializationTests.test_multiline_assignment_suppresses_entire_group) ... ok
+test_multiline_declaration_suppresses_entire_group (test_postponed_initialization.PostponedInitializationTests.test_multiline_declaration_suppresses_entire_group) ... ok
+test_nested_reassignment_suppresses_rule (test_postponed_initialization.PostponedInitializationTests.test_nested_reassignment_suppresses_rule) ... ok
+test_no_reordering_or_intervening_work (test_postponed_initialization.PostponedInitializationTests.test_no_reordering_or_intervening_work) ... ok
+test_one_declaration_followed_by_assignment (test_postponed_initialization.PostponedInitializationTests.test_one_declaration_followed_by_assignment) ... ok
+test_other_function_writes_do_not_count (test_postponed_initialization.PostponedInitializationTests.test_other_function_writes_do_not_count) ... ok
+test_other_member_writes_do_not_count (test_postponed_initialization.PostponedInitializationTests.test_other_member_writes_do_not_count) ... ok
+test_parenthesized_writes_suppress_rule (test_postponed_initialization.PostponedInitializationTests.test_parenthesized_writes_suppress_rule) ... ok
+test_reassignment_suppresses_entire_group (test_postponed_initialization.PostponedInitializationTests.test_reassignment_suppresses_entire_group) ... ok
+test_requested_example_inside_loop (test_postponed_initialization.PostponedInitializationTests.test_requested_example_inside_loop) ... ok
+test_unsupported_declaration_blocks_are_not_partially_reported (test_postponed_initialization.PostponedInitializationTests.test_unsupported_declaration_blocks_are_not_partially_reported) ... ok
+test_updates_suppress_rule (test_postponed_initialization.PostponedInitializationTests.test_updates_suppress_rule) ... ok
+test_native_source_regions (test_regions.SourceRegionTests.test_native_source_regions) ... ok
+test_related_arguments (test_related_arguments.RelatedArgumentsTests.test_related_arguments) ... ok
+test_exemption (test_sizeof_first.SizeofFirstTests.test_exemption) ... ok
+test_non_sizeof_mentions_do_not_trigger (test_sizeof_first.SizeofFirstTests.test_non_sizeof_mentions_do_not_trigger) ... ok
+test_preprocessor_macros_and_conditional_branches (test_sizeof_first.SizeofFirstTests.test_preprocessor_macros_and_conditional_branches) ... ok
+test_user_example_and_legal_wrap (test_sizeof_first.SizeofFirstTests.test_user_example_and_legal_wrap) ... ok
+test_whitespace_and_comments (test_sizeof_first.SizeofFirstTests.test_whitespace_and_comments) ... ok
+test_direct_cast_on_either_side_of_sizeof (test_sizeof_int64_cast.SizeofInt64CastTests.test_direct_cast_on_either_side_of_sizeof) ... ok
+test_macro_replacements_branches_and_nested_calls (test_sizeof_int64_cast.SizeofInt64CastTests.test_macro_replacements_branches_and_nested_calls) ... ok
+test_no_cast_or_nontrivial_cast_is_not_reported (test_sizeof_int64_cast.SizeofInt64CastTests.test_no_cast_or_nontrivial_cast_is_not_reported) ... ok
+test_dereferenced_array_macro_replacements_and_branches (test_sizeof_length.SizeofLengthTests.test_dereferenced_array_macro_replacements_and_branches) ... ok
+test_dereferenced_array_nonmatches (test_sizeof_length.SizeofLengthTests.test_dereferenced_array_nonmatches) ... ok
+test_dereferenced_array_pattern (test_sizeof_length.SizeofLengthTests.test_dereferenced_array_pattern) ... ok
+test_exact_pattern_and_spacing (test_sizeof_length.SizeofLengthTests.test_exact_pattern_and_spacing) ... ok
+test_macro_replacements_and_branches (test_sizeof_length.SizeofLengthTests.test_macro_replacements_and_branches) ... ok
+test_rule_exemption (test_sizeof_length.SizeofLengthTests.test_rule_exemption) ... ok
+test_valid_and_dissimilar_expressions (test_sizeof_length.SizeofLengthTests.test_valid_and_dissimilar_expressions) ... ok
+test_concatenated_and_parenthesized_literals (test_sizeof_literal.SizeofLiteralTests.test_concatenated_and_parenthesized_literals) ... ok
+test_literal_and_nonliteral_arguments (test_sizeof_literal.SizeofLiteralTests.test_literal_and_nonliteral_arguments) ... ok
+test_macro_replacements_and_branches (test_sizeof_literal.SizeofLiteralTests.test_macro_replacements_and_branches) ... ok
+test_rule_exemption (test_sizeof_literal.SizeofLiteralTests.test_rule_exemption) ... ok
+test_crlf_newlines_and_mixed_endings (test_source_newlines.SourceNewlinesTests.test_crlf_newlines_and_mixed_endings) ... ok
+test_escaped_newlines_and_spaces_are_not_consecutive (test_source_newlines.SourceNewlinesTests.test_escaped_newlines_and_spaces_are_not_consecutive) ... ok
+test_longer_runs_report_each_extra_newline (test_source_newlines.SourceNewlinesTests.test_longer_runs_report_each_extra_newline) ... ok
+test_policy_exemption (test_source_newlines.SourceNewlinesTests.test_policy_exemption) ... ok
+test_three_newlines_at_start_middle_and_end (test_source_newlines.SourceNewlinesTests.test_three_newlines_at_start_middle_and_end) ... ok
+test_zero_one_and_two_newlines_allowed (test_source_newlines.SourceNewlinesTests.test_zero_one_and_two_newlines_allowed) ... ok
+test_cecup_config_column_override_takes_precedence (test_source_policy.SourcePolicyTests.test_cecup_config_column_override_takes_precedence) ... ok
+test_cecup_project_relative_sources_use_100_columns (test_source_policy.SourcePolicyTests.test_cecup_project_relative_sources_use_100_columns) ... ok
+test_empty_no_column_limit_is_ignored (test_source_policy.SourcePolicyTests.test_empty_no_column_limit_is_ignored) ... ok
+test_non_cecup_relative_sources_keep_80_columns (test_source_policy.SourcePolicyTests.test_non_cecup_relative_sources_keep_80_columns) ... ok
+test_project_configuration_can_be_skipped (test_source_policy.SourcePolicyTests.test_project_configuration_can_be_skipped) ... ok
+test_root_discovery_skips_generated_headers_and_stc (test_source_policy.SourcePolicyTests.test_root_discovery_skips_generated_headers_and_stc) ... ok
+test_format_argument_mapping (test_sp_soa.SpanOfArraysTests.test_format_argument_mapping) ... ok
+test_declarators_and_wrapping (test_sprintf_array.SprintfArrayTests.test_declarators_and_wrapping) ... ok
+test_global_array_in_conditional_function (test_sprintf_array.SprintfArrayTests.test_global_array_in_conditional_function) ... ok
+test_local_and_file_scope_arrays (test_sprintf_array.SprintfArrayTests.test_local_and_file_scope_arrays) ... ok
+test_local_scope_and_shadowing (test_sprintf_array.SprintfArrayTests.test_local_scope_and_shadowing) ... ok
+test_parameters_shadow_global_arrays (test_sprintf_array.SprintfArrayTests.test_parameters_shadow_global_arrays) ... ok
+test_pointer_and_unrelated_capacity (test_sprintf_array.SprintfArrayTests.test_pointer_and_unrelated_capacity) ... ok
+test_rule_exemption (test_sprintf_array.SprintfArrayTests.test_rule_exemption) ... ok
+test_angle_bracket_c_include_is_unresolved (test_static_include_graph.IncludeGraphTests.test_angle_bracket_c_include_is_unresolved) ... ok
+test_conditional_and_unconditional_paths (test_static_include_graph.IncludeGraphTests.test_conditional_and_unconditional_paths) ... ok
+test_direct_include_and_physical_file_identity (test_static_include_graph.IncludeGraphTests.test_direct_include_and_physical_file_identity) ... ok
+test_include_cycles_terminate (test_static_include_graph.IncludeGraphTests.test_include_cycles_terminate) ... ok
+test_macro_include_is_uncertain (test_static_include_graph.IncludeGraphTests.test_macro_include_is_uncertain) ... ok
+test_missing_header_records_uncertainty (test_static_include_graph.IncludeGraphTests.test_missing_header_records_uncertainty) ... ok
+test_missing_quoted_c_include_is_unresolved (test_static_include_graph.IncludeGraphTests.test_missing_quoted_c_include_is_unresolved) ... ok
+test_multiple_paths_include_one_unconditional (test_static_include_graph.IncludeGraphTests.test_multiple_paths_include_one_unconditional) ... ok
+test_nested_conditional_path (test_static_include_graph.IncludeGraphTests.test_nested_conditional_path) ... ok
+test_regular_angle_bracket_header_is_not_c_inclusion (test_static_include_graph.IncludeGraphTests.test_regular_angle_bracket_header_is_not_c_inclusion) ... ok
+test_symlink_aliases_are_same_physical_source (test_static_include_graph.IncludeGraphTests.test_symlink_aliases_are_same_physical_source) ... ok
+test_transitive_includes_through_header (test_static_include_graph.IncludeGraphTests.test_transitive_includes_through_header) ... ok
+test_unrelated_string_or_comment_is_not_an_include (test_static_include_graph.IncludeGraphTests.test_unrelated_string_or_comment_is_not_an_include) ... ok
+test_unrelated_translation_units_do_not_merge (test_static_include_graph.IncludeGraphTests.test_unrelated_translation_units_do_not_merge) ... ok
+test_address_escape_suppresses (test_static_null_guard.StaticNullGuardTests.test_address_escape_suppresses) ... ok
+test_any_uncertain_address_form_suppresses (test_static_null_guard.StaticNullGuardTests.test_any_uncertain_address_form_suppresses) ... ok
+test_conditional_duplicate_definition_suppresses (test_static_null_guard.StaticNullGuardTests.test_conditional_duplicate_definition_suppresses) ... ok
+test_experimental_fit_regression (test_static_null_guard.StaticNullGuardTests.test_experimental_fit_regression) ... ok
+test_function_prototype_and_unrelated_member (test_static_null_guard.StaticNullGuardTests.test_function_prototype_and_unrelated_member) ... ok
+test_guard_not_first_suppresses (test_static_null_guard.StaticNullGuardTests.test_guard_not_first_suppresses) ... ok
+test_guard_with_else_suppresses (test_static_null_guard.StaticNullGuardTests.test_guard_with_else_suppresses) ... ok
+test_included_c_file_call_suppresses (test_static_null_guard.StaticNullGuardTests.test_included_c_file_call_suppresses) ... ok
+test_macro_reference_suppresses (test_static_null_guard.StaticNullGuardTests.test_macro_reference_suppresses) ... ok
+test_missing_c_include_suppresses (test_static_null_guard.StaticNullGuardTests.test_missing_c_include_suppresses) ... ok
+test_multiple_pointer_parameters (test_static_null_guard.StaticNullGuardTests.test_multiple_pointer_parameters) ... ok
+test_no_early_return_suppresses (test_static_null_guard.StaticNullGuardTests.test_no_early_return_suppresses) ... ok
+test_not_static_or_not_c_file (test_static_null_guard.StaticNullGuardTests.test_not_static_or_not_c_file) ... ok
+test_pointer_parameter_with_restrict (test_static_null_guard.StaticNullGuardTests.test_pointer_parameter_with_restrict) ... ok
+test_pointer_value_at_one_call_suppresses (test_static_null_guard.StaticNullGuardTests.test_pointer_value_at_one_call_suppresses) ... ok
+test_reverse_comparison_and_bare_return (test_static_null_guard.StaticNullGuardTests.test_reverse_comparison_and_bare_return) ... ok
+test_rule_exemption (test_static_null_guard.StaticNullGuardTests.test_rule_exemption) ... ok
+test_unused_function_has_no_verified_calls (test_static_null_guard.StaticNullGuardTests.test_unused_function_has_no_verified_calls) ... ok
+test_aggregate_initializer_reference_is_not_ignored (test_static_single_use.StaticSingleUseTests.test_aggregate_initializer_reference_is_not_ignored) ... ok
+test_bare_callback_argument_is_not_an_unused_function (test_static_single_use.StaticSingleUseTests.test_bare_callback_argument_is_not_an_unused_function) ... ok
+test_callback_in_conditional_expression_is_uncertain (test_static_single_use.StaticSingleUseTests.test_callback_in_conditional_expression_is_uncertain) ... ok
+test_comments_and_strings_do_not_count_as_calls (test_static_single_use.StaticSingleUseTests.test_comments_and_strings_do_not_count_as_calls) ... ok
+test_conditional_cross_file_include_is_conservative (test_static_single_use.StaticSingleUseTests.test_conditional_cross_file_include_is_conservative) ... ok
+test_conditional_definitions_are_not_safely_unique (test_static_single_use.StaticSingleUseTests.test_conditional_definitions_are_not_safely_unique) ... ok
+test_configuration_only_exempts_cbase (test_static_single_use.StaticSingleUseTests.test_configuration_only_exempts_cbase) ... ok
+test_cross_file_cache_is_invalidated (test_static_single_use.StaticSingleUseTests.test_cross_file_cache_is_invalidated) ... ok
+test_cross_file_call_in_header_suppresses_finding (test_static_single_use.StaticSingleUseTests.test_cross_file_call_in_header_suppresses_finding) ... ok
+test_cross_file_call_suppresses_local_single_use (test_static_single_use.StaticSingleUseTests.test_cross_file_call_suppresses_local_single_use) ... ok
+test_cross_file_only_call_suppresses_unused_diagnostic (test_static_single_use.StaticSingleUseTests.test_cross_file_only_call_suppresses_unused_diagnostic) ... ok
+test_declaration_initializer_still_counts_as_call (test_static_single_use.StaticSingleUseTests.test_declaration_initializer_still_counts_as_call) ... ok
+test_deep_call_inside_testing_guard_is_still_exempt (test_static_single_use.StaticSingleUseTests.test_deep_call_inside_testing_guard_is_still_exempt) ... ok
+test_deep_static_call_at_five_levels_is_exempt (test_static_single_use.StaticSingleUseTests.test_deep_static_call_at_five_levels_is_exempt) ... ok
+test_depth_three_call_is_exempt (test_static_single_use.StaticSingleUseTests.test_depth_three_call_is_exempt) ... ok
+test_diagnostic_identifies_function (test_static_single_use.StaticSingleUseTests.test_diagnostic_identifies_function) ... ok
+test_explicit_address_of_is_not_a_direct_call (test_static_single_use.StaticSingleUseTests.test_explicit_address_of_is_not_a_direct_call) ... ok
+test_foreign_function_pointer_reference_prevents_finding (test_static_single_use.StaticSingleUseTests.test_foreign_function_pointer_reference_prevents_finding) ... ok
+test_foreign_member_call_does_not_refer_to_static_function (test_static_single_use.StaticSingleUseTests.test_foreign_member_call_does_not_refer_to_static_function) ... ok
+test_goto_and_label_do_not_count (test_static_single_use.StaticSingleUseTests.test_goto_and_label_do_not_count) ... ok
+test_header_functions_are_excluded (test_static_single_use.StaticSingleUseTests.test_header_functions_are_excluded) ... ok
+test_header_pointer_reference_suppresses_unused_finding (test_static_single_use.StaticSingleUseTests.test_header_pointer_reference_suppresses_unused_finding) ... ok
+test_included_source_need_not_be_explicit_cli_input (test_static_single_use.StaticSingleUseTests.test_included_source_need_not_be_explicit_cli_input) ... ok
+test_independent_translation_units_keep_distinct_statics (test_static_single_use.StaticSingleUseTests.test_independent_translation_units_keep_distinct_statics) ... ok
+test_indirect_call_syntax_remains_uncertain (test_static_single_use.StaticSingleUseTests.test_indirect_call_syntax_remains_uncertain) ... ok
+test_indirect_reference_without_direct_call_is_not_unused (test_static_single_use.StaticSingleUseTests.test_indirect_reference_without_direct_call_is_not_unused) ... ok
+test_indirect_references_prevent_finding (test_static_single_use.StaticSingleUseTests.test_indirect_references_prevent_finding) ... ok
+test_local_prototype_does_not_count_as_call (test_static_single_use.StaticSingleUseTests.test_local_prototype_does_not_count_as_call) ... ok
+test_local_prototype_without_call_is_still_unused (test_static_single_use.StaticSingleUseTests.test_local_prototype_without_call_is_still_unused) ... ok
+test_macro_reference_prevents_finding_but_conditional_call_counts (test_static_single_use.StaticSingleUseTests.test_macro_reference_prevents_finding_but_conditional_call_counts) ... ok
+test_member_accesses_do_not_count_as_calls (test_static_single_use.StaticSingleUseTests.test_member_accesses_do_not_count_as_calls) ... ok
+test_member_calls_do_not_count_as_static_calls (test_static_single_use.StaticSingleUseTests.test_member_calls_do_not_count_as_static_calls) ... ok
+test_member_declaration_does_not_hide_unused_function (test_static_single_use.StaticSingleUseTests.test_member_declaration_does_not_hide_unused_function) ... ok
+test_member_names_in_union_do_not_count (test_static_single_use.StaticSingleUseTests.test_member_names_in_union_do_not_count) ... ok
+test_missing_c_include_suppresses_unsafe_finding (test_static_single_use.StaticSingleUseTests.test_missing_c_include_suppresses_unsafe_finding) ... ok
+test_multiple_calls_are_not_reported (test_static_single_use.StaticSingleUseTests.test_multiple_calls_are_not_reported) ... ok
+test_negated_group_with_testing_is_not_exempt (test_static_single_use.StaticSingleUseTests.test_negated_group_with_testing_is_not_exempt) ... ok
+test_negated_testing_guard_is_not_exempt (test_static_single_use.StaticSingleUseTests.test_negated_testing_guard_is_not_exempt) ... ok
+test_nested_testing_blocks_are_exempt (test_static_single_use.StaticSingleUseTests.test_nested_testing_blocks_are_exempt) ... ok
+test_non_testing_conditional_guard_does_not_exempt (test_static_single_use.StaticSingleUseTests.test_non_testing_conditional_guard_does_not_exempt) ... ok
+test_non_testing_else_branch_does_not_exempt (test_static_single_use.StaticSingleUseTests.test_non_testing_else_branch_does_not_exempt) ... ok
+test_non_testing_ifdef_guard_does_not_exempt (test_static_single_use.StaticSingleUseTests.test_non_testing_ifdef_guard_does_not_exempt) ... ok
+test_non_testing_static_function_still_reported (test_static_single_use.StaticSingleUseTests.test_non_testing_static_function_still_reported) ... ok
+test_one_call_and_forward_declaration (test_static_single_use.StaticSingleUseTests.test_one_call_and_forward_declaration) ... ok
+test_or_between_testing_macros_is_exempt (test_static_single_use.StaticSingleUseTests.test_or_between_testing_macros_is_exempt) ... ok
+test_recursive_function_prevents_finding (test_static_single_use.StaticSingleUseTests.test_recursive_function_prevents_finding) ... ok
+test_recursive_only_finding_recommends_removal (test_static_single_use.StaticSingleUseTests.test_recursive_only_finding_recommends_removal) ... ok
+test_self_recursive_without_external_calls_is_reported (test_static_single_use.StaticSingleUseTests.test_self_recursive_without_external_calls_is_reported) ... ok
+test_shadowing_function_pointer_remains_uncertain (test_static_single_use.StaticSingleUseTests.test_shadowing_function_pointer_remains_uncertain) ... ok
+test_shared_header_does_not_merge_unrelated_translation_units (test_static_single_use.StaticSingleUseTests.test_shared_header_does_not_merge_unrelated_translation_units) ... ok
+test_sibling_source_includes_share_one_translation_unit (test_static_single_use.StaticSingleUseTests.test_sibling_source_includes_share_one_translation_unit) ... ok
+test_struct_and_union_tags_do_not_count (test_static_single_use.StaticSingleUseTests.test_struct_and_union_tags_do_not_count) ... ok
+test_testing_and_feature_guard_is_exempt (test_static_single_use.StaticSingleUseTests.test_testing_and_feature_guard_is_exempt) ... ok
+test_testing_and_production_calls_count_together (test_static_single_use.StaticSingleUseTests.test_testing_and_production_calls_count_together) ... ok
+test_testing_conjunct_with_unrelated_or_is_exempt (test_static_single_use.StaticSingleUseTests.test_testing_conjunct_with_unrelated_or_is_exempt) ... ok
+test_testing_elif_branch_is_exempt (test_static_single_use.StaticSingleUseTests.test_testing_elif_branch_is_exempt) ... ok
+test_testing_else_branch_is_not_exempt (test_static_single_use.StaticSingleUseTests.test_testing_else_branch_is_not_exempt) ... ok
+test_testing_helpers_are_exempt_but_production_helpers_are_not (test_static_single_use.StaticSingleUseTests.test_testing_helpers_are_exempt_but_production_helpers_are_not) ... ok
+test_testing_macro_after_feature_exempts_definitions (test_static_single_use.StaticSingleUseTests.test_testing_macro_after_feature_exempts_definitions) ... ok
+test_testing_macro_in_or_guard_is_not_exempt (test_static_single_use.StaticSingleUseTests.test_testing_macro_in_or_guard_is_not_exempt) ... ok
+test_testing_nested_inside_feature_exempts_definitions (test_static_single_use.StaticSingleUseTests.test_testing_nested_inside_feature_exempts_definitions) ... ok
+test_testing_only_call_counts_for_production_definition (test_static_single_use.StaticSingleUseTests.test_testing_only_call_counts_for_production_definition) ... ok
+test_testing_with_alternative_non_testing_guard_is_not_exempt (test_static_single_use.StaticSingleUseTests.test_testing_with_alternative_non_testing_guard_is_not_exempt) ... ok
+test_transitive_cross_file_call_suppresses_finding (test_static_single_use.StaticSingleUseTests.test_transitive_cross_file_call_suppresses_finding) ... ok
+test_unused_function_is_reported (test_static_single_use.StaticSingleUseTests.test_unused_function_is_reported) ... ok
+test_unused_testing_definition_is_exempt (test_static_single_use.StaticSingleUseTests.test_unused_testing_definition_is_exempt) ... ok
+test_unused_with_forward_declaration (test_static_single_use.StaticSingleUseTests.test_unused_with_forward_declaration) ... ok
+test_whole_file_include_guard_is_allowed (test_static_single_use.StaticSingleUseTests.test_whole_file_include_guard_is_allowed) ... ok
+test_wrapped_call_uses_statement_indentation (test_static_single_use.StaticSingleUseTests.test_wrapped_call_uses_statement_indentation) ... ok
+test_basic_and_multiple_pairs_match (test_status_compat.StatusLegacyCompatibilityTests.test_basic_and_multiple_pairs_match) ... ok
+test_blank_line_between_assignment_and_use_matches (test_status_compat.StatusLegacyCompatibilityTests.test_blank_line_between_assignment_and_use_matches) ... ok
+test_comment_handling_matches (test_status_compat.StatusLegacyCompatibilityTests.test_comment_handling_matches) ... ok
+test_conditional_branches_match (test_status_compat.StatusLegacyCompatibilityTests.test_conditional_branches_match) ... ok
+test_early_return_use_matches (test_status_compat.StatusLegacyCompatibilityTests.test_early_return_use_matches) ... ok
+test_extra_statement_after_assignment_is_intentionally_safer (test_status_compat.StatusLegacyCompatibilityTests.test_extra_statement_after_assignment_is_intentionally_safer) ... ok
+test_initialized_and_shadowed_status_match (test_status_compat.StatusLegacyCompatibilityTests.test_initialized_and_shadowed_status_match) ... ok
+test_macro_use_and_directive_references_match (test_status_compat.StatusLegacyCompatibilityTests.test_macro_use_and_directive_references_match) ... ok
+test_nested_block_matches (test_status_compat.StatusLegacyCompatibilityTests.test_nested_block_matches) ... ok
+test_repeated_and_unpaired_uses_match (test_status_compat.StatusLegacyCompatibilityTests.test_repeated_and_unpaired_uses_match) ... ok
+test_statement_before_assignment_on_same_line_matches (test_status_compat.StatusLegacyCompatibilityTests.test_statement_before_assignment_on_same_line_matches) ... ok
+test_conditional_branch_pair_and_nonstatement_usage (test_status_if.StatusIfTests.test_conditional_branch_pair_and_nonstatement_usage) ... ok
+test_exact_case_and_reused_status (test_status_if.StatusIfTests.test_exact_case_and_reused_status) ... ok
+test_intervening_actions_and_different_scopes_not_flagged (test_status_if.StatusIfTests.test_intervening_actions_and_different_scopes_not_flagged) ... ok
+test_multiline_calls_comments_and_nested_blocks (test_status_if.StatusIfTests.test_multiline_calls_comments_and_nested_blocks) ... ok
+test_other_variables_and_conditions_are_not_flagged (test_status_if.StatusIfTests.test_other_variables_and_conditions_are_not_flagged) ... ok
+test_conditions_and_inline_assignment_are_forbidden (test_strcmp_context.StrcmpContextTests.test_conditions_and_inline_assignment_are_forbidden) ... ok
+test_direct_return_and_variable_assignment_are_allowed (test_strcmp_context.StrcmpContextTests.test_direct_return_and_variable_assignment_are_allowed) ... ok
+test_identifiers_comments_and_declarations_are_not_calls (test_strcmp_context.StrcmpContextTests.test_identifiers_comments_and_declarations_are_not_calls) ... ok
+test_other_expression_contexts_are_forbidden (test_strcmp_context.StrcmpContextTests.test_other_expression_contexts_are_forbidden) ... ok
+test_parenthesized_function_designator (test_strcmp_context.StrcmpContextTests.test_parenthesized_function_designator) ... ok
+test_preprocessor_branches_and_macros (test_strcmp_context.StrcmpContextTests.test_preprocessor_branches_and_macros) ... ok
+test_guards_and_both_macros (test_string_length_guard.StringLengthGuardTests.test_guards_and_both_macros) ... ok
+test_rule_exemption (test_string_length_guard.StringLengthGuardTests.test_rule_exemption) ... ok
+test_unrelated_conditions_not_reported (test_string_length_guard.StringLengthGuardTests.test_unrelated_conditions_not_reported) ... ok
+test_string_literal_pair_layout (test_string_literal_pairs.StringLiteralPairTests.test_string_literal_pair_layout) ... ok
+test_color_formatters_and_complete_expression (test_string_literal_split.StringLiteralSplitTests.test_color_formatters_and_complete_expression) ... ok
+test_column_limit_and_allow_rule (test_string_literal_split.StringLiteralSplitTests.test_column_limit_and_allow_rule) ... ok
+test_count_entire_resulting_line (test_string_literal_split.StringLiteralSplitTests.test_count_entire_resulting_line) ... ok
+test_encoding_prefixes (test_string_literal_split.StringLiteralSplitTests.test_encoding_prefixes) ... ok
+test_escape_safety (test_string_literal_split.StringLiteralSplitTests.test_escape_safety) ... ok
+test_escaped_backslash_n_is_not_a_newline (test_string_literal_split.StringLiteralSplitTests.test_escaped_backslash_n_is_not_a_newline) ... ok
+test_exact_column_boundary (test_string_literal_split.StringLiteralSplitTests.test_exact_column_boundary) ... ok
+test_formatter_before_literal_pair (test_string_literal_split.StringLiteralSplitTests.test_formatter_before_literal_pair) ... ok
+test_formatter_continuation_after_macro (test_string_literal_split.StringLiteralSplitTests.test_formatter_continuation_after_macro) ... ok
+test_long_combined_line_is_allowed (test_string_literal_split.StringLiteralSplitTests.test_long_combined_line_is_allowed) ... ok
+test_newline_splits_only_exempt_their_own_boundary (test_string_literal_split.StringLiteralSplitTests.test_newline_splits_only_exempt_their_own_boundary) ... ok
+test_newline_terminated_fragments_and_sl (test_string_literal_split.StringLiteralSplitTests.test_newline_terminated_fragments_and_sl) ... ok
+test_one_diagnostic_per_group (test_string_literal_split.StringLiteralSplitTests.test_one_diagnostic_per_group) ... ok
+test_preprocessor_directives_and_comments (test_string_literal_split.StringLiteralSplitTests.test_preprocessor_directives_and_comments) ... ok
+test_simple_literal_and_sl_macro (test_string_literal_split.StringLiteralSplitTests.test_simple_literal_and_sl_macro) ... ok
+test_single_line_and_nonadjacent_literals (test_string_literal_split.StringLiteralSplitTests.test_single_line_and_nonadjacent_literals) ... ok
+test_trigraph_boundary_is_not_rewritten (test_string_literal_split.StringLiteralSplitTests.test_trigraph_boundary_is_not_rewritten) ... ok
+test_unrelated_macro_does_not_mask_splits (test_string_literal_split.StringLiteralSplitTests.test_unrelated_macro_does_not_mask_splits) ... ok
+test_direct_literals_and_parentheses (test_strlen32_literal.Strlen32LiteralTests.test_direct_literals_and_parentheses) ... ok
+test_macro_replacements_and_conditional_branches (test_strlen32_literal.Strlen32LiteralTests.test_macro_replacements_and_conditional_branches) ... ok
+test_other_expressions_and_declarations_are_not_rejected (test_strlen32_literal.Strlen32LiteralTests.test_other_expressions_and_declarations_are_not_rejected) ... ok
+test_rule_exemption (test_strlen32_literal.Strlen32LiteralTests.test_rule_exemption) ... ok
+test_array_item_always_and_no_duplicates_in_strequal (test_strlen32_struct_member.Strlen32StructMemberTests.test_array_item_always_and_no_duplicates_in_strequal) ... ok
+test_macro_replacements_and_preprocessor_branches (test_strlen32_struct_member.Strlen32StructMemberTests.test_macro_replacements_and_preprocessor_branches) ... ok
+test_malformed_arguments_are_not_diagnosed (test_strlen32_struct_member.Strlen32StructMemberTests.test_malformed_arguments_are_not_diagnosed) ... ok
+test_nested_members_and_whitespace (test_strlen32_struct_member.Strlen32StructMemberTests.test_nested_members_and_whitespace) ... ok
+test_no_false_positive_on_variables_calls_or_other_expressions (test_strlen32_struct_member.Strlen32StructMemberTests.test_no_false_positive_on_variables_calls_or_other_expressions) ... ok
+test_parallel_array_exception_requires_matching_assignment (test_strlen32_struct_member.Strlen32StructMemberTests.test_parallel_array_exception_requires_matching_assignment) ... ok
+test_parallel_array_length_in_macro (test_strlen32_struct_member.Strlen32StructMemberTests.test_parallel_array_length_in_macro) ... ok
+test_parallel_array_length_initialization_is_allowed (test_strlen32_struct_member.Strlen32StructMemberTests.test_parallel_array_length_initialization_is_allowed) ... ok
+test_rule_exemption (test_strlen32_struct_member.Strlen32StructMemberTests.test_rule_exemption) ... ok
+test_struct_member_in_strequal_only (test_strlen32_struct_member.Strlen32StructMemberTests.test_struct_member_in_strequal_only) ... ok
+test_literal_forms (test_strlit_len_literal.StrlitLenLiteralTests.test_literal_forms) ... ok
+test_nonliteral_and_approved_wrapper (test_strlit_len_literal.StrlitLenLiteralTests.test_nonliteral_and_approved_wrapper) ... ok
+test_all_lengths_follow_all_pointers (test_struct_array_length_order.StructArrayLengthOrderTests.test_all_lengths_follow_all_pointers) ... ok
+test_cecup_style_declared_fields (test_struct_array_length_order.StructArrayLengthOrderTests.test_cecup_style_declared_fields) ... ok
+test_comments_and_directive_tokens (test_struct_array_length_order.StructArrayLengthOrderTests.test_comments_and_directive_tokens) ... ok
+test_complete_cecup_layout_is_not_flagged (test_struct_array_length_order.StructArrayLengthOrderTests.test_complete_cecup_layout_is_not_flagged) ... ok
+test_different_conditional_alternatives_not_combined (test_struct_array_length_order.StructArrayLengthOrderTests.test_different_conditional_alternatives_not_combined) ... ok
+test_function_pointer_and_fixed_array_not_counted (test_struct_array_length_order.StructArrayLengthOrderTests.test_function_pointer_and_fixed_array_not_counted) ... ok
+test_independent_conditional_groups_can_coexist (test_struct_array_length_order.StructArrayLengthOrderTests.test_independent_conditional_groups_can_coexist) ... ok
+test_interleaved_pairs_in_original_example (test_struct_array_length_order.StructArrayLengthOrderTests.test_interleaved_pairs_in_original_example) ... ok
+test_nested_structs_are_independent (test_struct_array_length_order.StructArrayLengthOrderTests.test_nested_structs_are_independent) ... ok
+test_only_consecutive_groups_report (test_struct_array_length_order.StructArrayLengthOrderTests.test_only_consecutive_groups_report) ... ok
+test_pointer_qualifiers_and_other_fields (test_struct_array_length_order.StructArrayLengthOrderTests.test_pointer_qualifiers_and_other_fields) ... ok
+test_repeated_interleaving_reports_each_early_length (test_struct_array_length_order.StructArrayLengthOrderTests.test_repeated_interleaving_reports_each_early_length) ... ok
+test_rule_can_be_suppressed (test_struct_array_length_order.StructArrayLengthOrderTests.test_rule_can_be_suppressed) ... ok
+test_second_pair_must_also_be_adjacent (test_struct_array_length_order.StructArrayLengthOrderTests.test_second_pair_must_also_be_adjacent) ... ok
+test_single_pair_among_unrelated_struct_members (test_struct_array_length_order.StructArrayLengthOrderTests.test_single_pair_among_unrelated_struct_members) ... ok
+test_unpaired_fields_and_unrelated_lengths_are_not_flagged (test_struct_array_length_order.StructArrayLengthOrderTests.test_unpaired_fields_and_unrelated_lengths_are_not_flagged) ... ok
+test_unrecognized_member_breaks_consecutive_pairs (test_struct_array_length_order.StructArrayLengthOrderTests.test_unrecognized_member_breaks_consecutive_pairs) ... ok
+test_unrelated_member_breaks_consecutive_pairs (test_struct_array_length_order.StructArrayLengthOrderTests.test_unrelated_member_breaks_consecutive_pairs) ... ok
+test_compound_literals_and_nested_designators (test_struct_initializer.StructInitializerTests.test_compound_literals_and_nested_designators) ... ok
+test_designated_compound_literals_in_expressions (test_struct_initializer.StructInitializerTests.test_designated_compound_literals_in_expressions) ... ok
+test_members_must_not_share_brace_lines (test_struct_initializer.StructInitializerTests.test_members_must_not_share_brace_lines) ... ok
+test_mixed_positional_and_designated_initializers (test_struct_initializer.StructInitializerTests.test_mixed_positional_and_designated_initializers) ... ok
+test_nested_literals_and_array_designators (test_struct_initializer.StructInitializerTests.test_nested_literals_and_array_designators) ... ok
+test_only_designated_struct_initializers (test_struct_initializer.StructInitializerTests.test_only_designated_struct_initializers) ... ok
+test_ordered_struct_initializers_and_literals_are_exempt (test_struct_initializer.StructInitializerTests.test_ordered_struct_initializers_and_literals_are_exempt) ... ok
+test_preprocessor_and_macro_body_are_separate (test_struct_initializer.StructInitializerTests.test_preprocessor_and_macro_body_are_separate) ... ok
+test_similar_expressions_are_not_initializers (test_struct_initializer.StructInitializerTests.test_similar_expressions_are_not_initializers) ... ok
+test_single_field_multiline_still_requires_separate_brace_lines (test_struct_initializer.StructInitializerTests.test_single_field_multiline_still_requires_separate_brace_lines) ... ok
+test_single_field_with_nested_commas_and_trailing_comma (test_struct_initializer.StructInitializerTests.test_single_field_with_nested_commas_and_trailing_comma) ... ok
+test_valid_zero_multiline_arrays_and_non_struct (test_struct_initializer.StructInitializerTests.test_valid_zero_multiline_arrays_and_non_struct) ... ok
+test_conditional_body_diagnostics_in_all_branches (test_structure.StructureTests.test_conditional_body_diagnostics_in_all_branches) ... ok
+test_conditional_path_structure_gaps_are_recovered (test_structure.StructureTests.test_conditional_path_structure_gaps_are_recovered) ... ok
+test_construct_spanning_branches_is_recovered (test_structure.StructureTests.test_construct_spanning_branches_is_recovered) ... ok
+test_guarded_member_rules_remain_active (test_structure.StructureTests.test_guarded_member_rules_remain_active) ... ok
+test_guarded_type_and_parameter_regions (test_structure.StructureTests.test_guarded_type_and_parameter_regions) ... ok
+test_hash_guards_no_longer_create_top_level_opaque (test_structure.StructureTests.test_hash_guards_no_longer_create_top_level_opaque) ... ok
+test_incomplete_type_fragment_remains_unresolved (test_structure.StructureTests.test_incomplete_type_fragment_remains_unresolved) ... ok
+test_macro_fragments_are_structurally_handled (test_structure.StructureTests.test_macro_fragments_are_structurally_handled) ... ok
+test_macro_headers_in_repository (test_structure.StructureTests.test_macro_headers_in_repository) ... ok
+test_native_structure_scanning (test_structure.StructureTests.test_native_structure_scanning) ... ok
+test_require_coverage_reports_conditional_structure_reason (test_structure.StructureTests.test_require_coverage_reports_conditional_structure_reason) ... ok
+test_structural_coverage_reports_locations_and_stable_order (test_structure.StructureTests.test_structural_coverage_reports_locations_and_stable_order) ... ok
+test_time_source_guards_have_no_artificial_externals (test_structure.StructureTests.test_time_source_guards_have_no_artificial_externals) ... ok
+test_unmatched_cpp_wrapper_reports_incomplete_coverage (test_structure.StructureTests.test_unmatched_cpp_wrapper_reports_incomplete_coverage) ... ok
+test_unrelated_malformed_syntax_remains_opaque (test_structure.StructureTests.test_unrelated_malformed_syntax_remains_opaque) ... ok
+test_native_bounded_token_utilities (test_token_utils.TokenUtilitiesTests.test_native_bounded_token_utilities) ... ok
+test_configured_exemption (test_var_name_depth.VarNameDepthTests.test_configured_exemption) ... ok
+test_globals_locals_arrays_and_for_initializers (test_var_name_depth.VarNameDepthTests.test_globals_locals_arrays_and_for_initializers) ... ok
+test_nested_declarations_and_preprocessor (test_var_name_depth.VarNameDepthTests.test_nested_declarations_and_preprocessor) ... ok
+test_not_functions_macros_types_references_or_uppercase (test_var_name_depth.VarNameDepthTests.test_not_functions_macros_types_references_or_uppercase) ... ok
+test_parameters_function_pointers_and_members (test_var_name_depth.VarNameDepthTests.test_parameters_function_pointers_and_members) ... ok
+
+======================================================================
+FAIL: test_no_new_unresolved_coverage (test_full_tree_coverage.FullTreeCoverageTests.test_no_new_unresolved_coverage)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/lucas/.local/src/000mine/cmeta/csanecheck/tests/test_full_tree_coverage.py", line 118, in test_no_new_unresolved_coverage
+    self.assertFalse(
+    ~~~~~~~~~~~~~~~~^
+        unexpected,
+        ^^^^^^^^^^^
+        "new or increased unresolved coverage:\n"
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        + format_records(unexpected),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+AssertionError: Counter({('csanecheck/csck_calls.c', 'RULE:LAYOUT', 'ambiguous-operator-context', 'StrFlex *rule;'): 1}) is not false : new or increased unresolved coverage:
+csanecheck/csck_calls.c	RULE:LAYOUT	ambiguous-operator-context	StrFlex *rule;	1
+
+----------------------------------------------------------------------
+Ran 731 tests in 34.905s
+
+FAILED (failures=1)
