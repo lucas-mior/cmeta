@@ -1,36 +1,13 @@
 + find . -type f -iname tags -delete
-+ + find .xargs -iname *.[ch] -print0
- -0 ctags --kinds-C=+l+d
++ + xargs -0 ctags --kinds-C=+l+d
+find . -iname *.[ch] -print0
 + vtags.sed tags
-+ uniq
 + sort
++ uniq
 
 build.sh [01;38;2;255;000;000mtest[0m
 + tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -o bin/csanecheck csanecheck/main.c -lm
 + cp -f bin/csanecheck cbase/csanecheck
-+ + tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_rapidhash=0 -c cbase/rapidhash.c -o bin/obj/test-cbase/tcc/rapidhash.o
-+ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_array=0 -c cbase/array.c -o bin/obj/test-cbase/tcc/array.o
-+ + + tcc -I. -Icbasetcc -DDEBUGGING=1 -std=c11 -I. -g3 -Icbase -DTESTING=1 -DDEBUGGING=1 -DTESTING_strtonum=0 -std=c11 -c -g3 cbase/strtonum.c -DTESTING=1tcc -o -I. -DTESTING_ascii_normalization=0 -Icbase bin/obj/test-cbase/tcc/strtonum.o -DDEBUGGING=1
- -c -std=c11 cbase/ascii_normalization.c -g3 -o -DTESTING=1 bin/obj/test-cbase/tcc/ascii_normalization.o
- -DTESTING_assertions=0 -c cbase/assertions.c -o bin/obj/test-cbase/tcc/assertions.o
-+ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_numtostr=0 -c cbase/numtostr.c -o bin/obj/test-cbase/tcc/numtostr.o
-+ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_utf8=0 -c cbase/utf8.c -o bin/obj/test-cbase/tcc/utf8.o
-+ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_ryu=0 -c cbase/ryu.c -o bin/obj/test-cbase/tcc/ryu.o
-tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_generic=0 -c cbase/generic.c -o bin/obj/test-cbase/tcc/generic.o
-+ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_arena=0 -c cbase/arena.c -o bin/obj/test-cbase/tcc/arena.o
-+ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_allocator=0 -c cbase/allocator.c -o bin/obj/test-cbase/tcc/allocator.o
-+ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_memory=0 -c cbase/memory.c -o bin/obj/test-cbase/tcc/memory.o
-+ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_fs=0 -c cbase/fs.c -o bin/obj/test-cbase/tcc/fs.o
-+ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_util=0 -c cbase/util.c -o bin/obj/test-cbase/tcc/util.o
-+ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_string=0 -c cbase/string.c -o bin/obj/test-cbase/tcc/string.o
-+ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_time=0 -c cbase/time.c -o bin/obj/test-cbase/tcc/time.o
-+ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_directory=0 -c cbase/directory.c -o bin/obj/test-cbase/tcc/directory.o
-+ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_some_math=0 -c cbase/some_math.c -o bin/obj/test-cbase/tcc/some_math.o
-+ + tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_threads=0 -c cbase/threads.c -o bin/obj/test-cbase/tcc/threads.o
-+ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_fmt=0 -c cbase/fmt.c -o bin/obj/test-cbase/tcc/fmt.o
-+ tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_command=0 -c cbase/command.c -o bin/obj/test-cbase/tcc/command.o
-tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING=1 -DTESTING_windows=0 -c cbase/windows.c -o bin/obj/test-cbase/tcc/windows.o
-+ ar rcs bin/obj/test-cbase/tcc/libcbase.a bin/obj/test-cbase/tcc/arena.o bin/obj/test-cbase/tcc/allocator.o bin/obj/test-cbase/tcc/memory.o bin/obj/test-cbase/tcc/rapidhash.o bin/obj/test-cbase/tcc/generic.o bin/obj/test-cbase/tcc/assertions.o bin/obj/test-cbase/tcc/array.o bin/obj/test-cbase/tcc/utf8.o bin/obj/test-cbase/tcc/ascii_normalization.o bin/obj/test-cbase/tcc/util.o bin/obj/test-cbase/tcc/strtonum.o bin/obj/test-cbase/tcc/numtostr.o bin/obj/test-cbase/tcc/string.o bin/obj/test-cbase/tcc/time.o bin/obj/test-cbase/tcc/fs.o bin/obj/test-cbase/tcc/ryu.o bin/obj/test-cbase/tcc/windows.o bin/obj/test-cbase/tcc/directory.o bin/obj/test-cbase/tcc/threads.o bin/obj/test-cbase/tcc/some_math.o bin/obj/test-cbase/tcc/fmt.o bin/obj/test-cbase/tcc/command.o
 
 Testing [01;38;2;255;000;000m./meta_common.c[0m ...
 + tcc -I. -Icbase -DDEBUGGING=1 -std=c11 -g3 -DTESTING_meta_common=1 -DTESTING=1 -DCBASE_SEPARATE_COMPILATION=1 -o /tmp/meta_common_test ./meta_common.c bin/obj/test-cbase/tcc/libcbase.a -lm
@@ -822,6 +799,6 @@ AssertionError: Counter({('csanecheck/csck_calls.c', 'RULE:LAYOUT', 'ambiguous-o
 csanecheck/csck_calls.c	RULE:LAYOUT	ambiguous-operator-context	StrFlex *rule;	1
 
 ----------------------------------------------------------------------
-Ran 731 tests in 34.905s
+Ran 731 tests in 29.388s
 
 FAILED (failures=1)
