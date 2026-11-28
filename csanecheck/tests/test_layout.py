@@ -269,6 +269,15 @@ int32 f(int32 local_type, int32 value) {
 }
 """, ["FMT-MULTIPLY"])
 
+    def test_explicit_struct_tag_from_header_is_unambiguous(self):
+        self.check("""#include "cbase.h"
+void f(void) {
+    struct StrFlex *rule;
+    rule = SFLIT("FMT-CALL-FIRST");
+    use(rule);
+}
+""", [])
+
     def test_unknown_bare_type_remains_ambiguous(self):
         self.check("""void f(void) {
     int32 known = 1 + 2;
