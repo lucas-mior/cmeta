@@ -172,7 +172,7 @@ csane_include_graph_scan(CsaneIncludeGraph *graph, int32 index) {
             edge.target = csane_include_graph_add(graph, path);
             ARRAY_PUSH(graph->nodes[index].edges, edge);
         }
-        free2(path, (int64)strlen32(path) + 1);
+        free2(path, opt_strlen32(path) + 1);
     }
     /* References can also be physically written in a included header.
      * Retain original source text to compare names without hash collisions. */

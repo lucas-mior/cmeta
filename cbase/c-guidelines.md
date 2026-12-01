@@ -484,6 +484,18 @@ In general, we must always know the lengths of our strings:
   // good
   int32 len = opt_strlen32(color);
   ```
+- Never cast the result of `strlen32` directly to `int64`.
+  Assignment to an `int64` or passing the length to an `int64` parameter
+  already widens the result. If arithmetic must be evaluated in `int64`,
+  first assign the length to an `int64` variable. `csanecheck` reports
+  `STYLE-STRLEN32-INT64-CAST`.
+  ```c
+  // bad
+  int64 length = (int64)strlen32(color) + 1;
+
+  // good
+  int64 length = strlen32(color) + 1;
+  ```
 - Never call `strlen32("literal")`, `SIZEOF("literal")`,
   `LENGTH("literal")`, or `STRLIT_LEN("literal")` directly. This also applies
   to concatenated and parenthesized literals. All four spellings are forbidden

@@ -895,14 +895,28 @@ csane_style_literal_cast_arguments(CsaneFile *file, CsaneTokenView *view,
     }
 }
 
-/* A cast immediately before a rounding call discards the checked
- * conversion provided by the project's int64 rounding wrappers. */
+/* Match an int64 cast on a call, allowing parentheses around the entire
+ * strlen32 result but not around a larger expression. */
 static void
-csane_style_round64(CsaneFile *file, CsaneTokenView *view, int32 name) {
+csane_style_int64_cast(CsaneFile *file, CsaneTokenView *view,
+                       int32 name, int32 close) {
     Tokenization *tokens = file->tokens;
     int32 cast_close = csane_tokens_previous(view, name);
     int32 type;
     int32 cast_open;
+
+    if (TOKEN_IS(&tokens->tokens[name], "strlen32")) {
+        while (cast_close >= view->range.first
+               && TOKEN_IS(&tokens->tokens[cast_close], "(")) {
+            int32 next = csane_tokens_next(view, close);
+            if (next >= view->range.end
+                || csane_tokens_match(view, cast_close) != next) {
+                break;
+            }
+            close = next;
+            cast_close = csane_tokens_previous(view, cast_close);
+        }
+    }
 
     if (cast_close < view->range.first
         || !TOKEN_IS(&tokens->tokens[cast_close], ")")) {
@@ -919,7 +933,11 @@ csane_style_round64(CsaneFile *file, CsaneTokenView *view, int32 name) {
         || csane_tokens_match(view, cast_open) != cast_close) {
         return;
     }
-    if (TOKEN_IS(&tokens->tokens[name], "floor")) {
+    if (TOKEN_IS(&tokens->tokens[name], "strlen32")) {
+        csane_rule_issue(file, tokens->tokens[cast_open].offset,
+                         SL("STYLE-STRLEN32-INT64-CAST"),
+                         "do not cast strlen32 results to int64");
+    } else if (TOKEN_IS(&tokens->tokens[name], "floor")) {
         csane_rule_issue(file, tokens->tokens[cast_open].offset,
                          SL("STYLE-ROUND64"),
                          "use floor64(x) instead of (int64)floor(x)");
@@ -2092,6 +2110,7 @@ csane_expression_style_check(CsaneFile *file) {
             }
             if (TOKEN_IS(token, "strlen32")) {
                 bool indexed = false;
+                csane_style_int64_cast(file, &local, i, close);
                 if (csane_style_strlen32_member(file, &local, next,
                                                 &indexed) && indexed) {
                     bool initializing =
@@ -2111,7 +2130,7 @@ csane_expression_style_check(CsaneFile *file) {
             }
             if (TOKEN_IS(token, "floor") || TOKEN_IS(token, "ceil")
                 || TOKEN_IS(token, "round")) {
-                csane_style_round64(file, &local, i);
+                csane_style_int64_cast(file, &local, i, close);
             } else if (TOKEN_IS(token, "ASSERT")
                        || TOKEN_IS(token, "ASSERT_CLOSE")
                        || TOKEN_IS(token, "SIZEOF")
