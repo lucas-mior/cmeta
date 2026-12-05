@@ -121,9 +121,9 @@ csane_rule_source(CsaneFile *file) {
     return;
 }
 
-/* A physical line counts once if it contains a real comment token.
- * Blank lines do not lower the density, and tokens distinguish comments
- * from comment-like characters in literals.
+/* A physical line counts once if it contains a real comment token after the
+ * first comment in the file. Blank lines do not lower the density, and tokens
+ * distinguish comments from comment-like characters in literals.
  */
 static void
 csane_rule_comment_ratio(CsaneFile *file) {
@@ -135,6 +135,7 @@ csane_rule_comment_ratio(CsaneFile *file) {
     int32 lines = 0;
     int32 comments = 0;
     int32 cursor = 0;
+    bool first_comment = true;
 
     if (!ENDS_WITH(file->path, file->path_len, ".h")
         && !ENDS_WITH(file->path, file->path_len, ".c")) {
@@ -154,7 +155,18 @@ csane_rule_comment_ratio(CsaneFile *file) {
         while (cursor < ARRAY_LEN(tokens->tokens)
                && tokens->tokens[cursor].offset < end) {
             if (tokens->tokens[cursor].kind == TOKEN_COMMENT) {
-                commented = true;
+                Token *token = &tokens->tokens[cursor];
+                if (first_comment) {
+                    if ((token->len >= 2 && token->text[0] == '/'
+                         && token->text[1] == '/')
+                        || (token->len >= 2
+                            && token->text[token->len - 2] == '*'
+                            && token->text[token->len - 1] == '/')) {
+                        first_comment = false;
+                    }
+                } else {
+                    commented = true;
+                }
             }
             cursor += 1;
         }

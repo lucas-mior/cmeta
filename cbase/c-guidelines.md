@@ -51,7 +51,9 @@ For comment density, count
 a line once when it contains any actual `//` or `/* ... */` comment, including
 comments after code and lines inside block comments. Ignore empty or
 whitespace-only lines in both the density numerator and denominator; do not
-count comment markers inside string or character literals. A file exactly at
+count comment markers inside string or character literals. Exclude the first
+comment in the file, including every line of a block comment, from the comment
+count; its nonblank lines still count in the denominator. A file exactly at
 its limit is allowed. `csanecheck` reports `SRC-COMMENT-RATIO` when the limit
 is exceeded. Prefer removing redundant comments instead of padding files with
 blank lines.
