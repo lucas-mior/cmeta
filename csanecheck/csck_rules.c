@@ -174,9 +174,9 @@ csane_rule_comment_ratio(CsaneFile *file) {
     } else if (physical_lines < 1000) {
         limit = 15;
     } else if (physical_lines < 5000) {
-        limit = 5;
+        limit = 8;
     } else {
-        limit = 3;
+        limit = 4;
     }
     if (lines > 0 && (int64)comments*100 > (int64)limit*lines) {
         char message[160];

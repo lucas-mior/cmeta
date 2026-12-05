@@ -43,8 +43,8 @@ containing comments depends on file size:
 | --- | ---: | ---: |
 | Fewer than 100 | 50% | 50% |
 | 100 to 999 | 15% | 45% |
-| 1000 to 4999 | 5% | 35% |
-| 5000 or more | 3% | 35% |
+| 1000 to 4999 | 8% | 35% |
+| 5000 or more | 4% | 35% |
 
 For all file size thresholds, count all physical lines, including blank lines.
 For comment density, count
