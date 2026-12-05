@@ -167,7 +167,9 @@ csane_rule_comment_ratio(CsaneFile *file) {
         }
         start = end + (end < len);
     }
-    if (ENDS_WITH(file->path, file->path_len, ".h")) {
+    if (physical_lines < 100) {
+        limit = 50;
+    } else if (ENDS_WITH(file->path, file->path_len, ".h")) {
         limit = (physical_lines < 1000) ? 45 : 35;
     } else if (physical_lines < 1000) {
         limit = 15;

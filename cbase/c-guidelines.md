@@ -41,12 +41,13 @@ containing comments depends on file size:
 
 | Physical lines | `.c` files | `.h` files |
 | --- | ---: | ---: |
-| Fewer than 1000 | 15% | 45% |
+| Fewer than 100 | 50% | 50% |
+| 100 to 999 | 15% | 45% |
 | 1000 to 4999 | 5% | 35% |
 | 5000 or more | 3% | 35% |
 
-For the 1000- and 5000-line thresholds, count all physical lines, including
-blank lines. For comment density, count
+For all file size thresholds, count all physical lines, including blank lines.
+For comment density, count
 a line once when it contains any actual `//` or `/* ... */` comment, including
 comments after code and lines inside block comments. Ignore empty or
 whitespace-only lines in both the density numerator and denominator; do not
