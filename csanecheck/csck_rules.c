@@ -168,12 +168,13 @@ csane_rule_comment_ratio(CsaneFile *file) {
         start = end + (end < len);
     }
     if (ENDS_WITH(file->path, file->path_len, ".h")) {
-        limit = 40;
+        limit = (physical_lines < 1000) ? 45 : 35;
+    } else if (physical_lines < 1000) {
+        limit = 15;
+    } else if (physical_lines < 5000) {
+        limit = 5;
     } else {
-        limit = 10;
-    }
-    if (physical_lines < 1000) {
-        limit += 10;
+        limit = 3;
     }
     if (lines > 0 && (int64)comments*100 > (int64)limit*lines) {
         char message[160];

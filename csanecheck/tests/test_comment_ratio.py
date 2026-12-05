@@ -35,70 +35,99 @@ class CommentRatioTests(unittest.TestCase):
                          result.stdout + result.stderr)
 
     def test_c_limit_is_inclusive(self):
-        source = "// explanation\n" + "int x;\n" * 9
-        self.check(source, ".c", [])
-        self.check("// one\n// two\n" + "int x;\n" * 8, ".c", [])
-        self.check("// one\n// two\n// three\n" + "int x;\n" * 7,
-                   ".c", [
-            "3 of 10 nonblank lines contain comments; exceeds 20% limit",
+        self.check("// comment\n" * 2 + "int x;\n" * 18, ".c", [])
+        self.check("// comment\n" * 3 + "int x;\n" * 17, ".c", [])
+        self.check("// comment\n" * 4 + "int x;\n" * 16, ".c", [
+            "4 of 20 nonblank lines contain comments; exceeds 15% limit",
         ])
 
     def test_h_limit_is_inclusive(self):
-        self.check("// one\n/* two */\nint a;\nint b;\nint c;\n",
-                   ".h", [])
-        self.check("// one\n/* two */\nint a;\nint b;\n",
-                   ".h", [])
-        self.check("// one\n/* two */\n// three\nint a;\nint b;\n",
-                   ".h", [
-            "3 of 5 nonblank lines contain comments; exceeds 50% limit",
+        self.check("// comment\n" * 8 + "int x;\n" * 12, ".h", [])
+        self.check("// comment\n" * 9 + "int x;\n" * 11, ".h", [])
+        self.check("// comment\n" * 10 + "int x;\n" * 10, ".h", [
+            "10 of 20 nonblank lines contain comments; exceeds 45% limit",
         ])
 
-    def test_c_large_file_uses_ten_percent(self):
-        self.check("// comment\n" * 100 + "int x;\n" * 900, ".c", [])
-        self.check("// comment\n" * 101 + "int x;\n" * 899, ".c", [
-            "101 of 1000 nonblank lines contain comments; exceeds 10% limit",
+    def test_c_large_file_uses_five_percent(self):
+        self.check("// comment\n" * 50 + "int x;\n" * 950, ".c", [])
+        self.check("// comment\n" * 51 + "int x;\n" * 949, ".c", [
+            "51 of 1000 nonblank lines contain comments; exceeds 5% limit",
         ])
-        self.check("// comment\n" * 101 + "int x;\n" * 898, ".c", [])
+        self.check("// comment\n" * 51 + "int x;\n" * 948, ".c", [])
 
-    def test_h_large_file_uses_forty_percent(self):
-        self.check("// comment\n" * 400 + "int x;\n" * 600, ".h", [])
-        self.check("// comment\n" * 401 + "int x;\n" * 599, ".h", [
-            "401 of 1000 nonblank lines contain comments; exceeds 40% limit",
+    def test_h_large_file_uses_thirty_five_percent(self):
+        self.check("// comment\n" * 350 + "int x;\n" * 650, ".h", [])
+        self.check("// comment\n" * 351 + "int x;\n" * 649, ".h", [
+            "351 of 1000 nonblank lines contain comments; exceeds 35% limit",
         ])
-        self.check("// comment\n" * 401 + "int x;\n" * 598, ".h", [])
+        self.check("// comment\n" * 351 + "int x;\n" * 648, ".h", [])
 
     def test_999_lines_respects_small_file_limit(self):
-        self.check("// comment\n" * 199 + "int x;\n" * 800, ".c", [])
-        self.check("// comment\n" * 201 + "int x;\n" * 798, ".c", [
-            "201 of 999 nonblank lines contain comments; exceeds 20% limit",
+        self.check("// comment\n" * 149 + "int x;\n" * 850, ".c", [])
+        self.check("// comment\n" * 150 + "int x;\n" * 849, ".c", [
+            "150 of 999 nonblank lines contain comments; exceeds 15% limit",
         ])
-        self.check("// comment\n" * 499 + "int x;\n" * 500, ".h", [])
-        self.check("// comment\n" * 500 + "int x;\n" * 499, ".h", [
-            "500 of 999 nonblank lines contain comments; exceeds 50% limit",
+        self.check("// comment\n" * 449 + "int x;\n" * 550, ".h", [])
+        self.check("// comment\n" * 450 + "int x;\n" * 549, ".h", [
+            "450 of 999 nonblank lines contain comments; exceeds 45% limit",
+        ])
+
+    def test_4999_lines_respects_middle_file_limit(self):
+        self.check("// comment\n" * 249 + "int x;\n" * 4750, ".c", [])
+        self.check("// comment\n" * 250 + "int x;\n" * 4749, ".c", [
+            "250 of 4999 nonblank lines contain comments; exceeds 5% limit",
+        ])
+        self.check("// comment\n" * 1749 + "int x;\n" * 3250, ".h", [])
+        self.check("// comment\n" * 1750 + "int x;\n" * 3249, ".h", [
+            "1750 of 4999 nonblank lines contain comments; exceeds 35% limit",
+        ])
+
+    def test_c_very_large_file_uses_three_percent(self):
+        self.check("// comment\n" * 150 + "int x;\n" * 4850, ".c", [])
+        self.check("// comment\n" * 151 + "int x;\n" * 4849, ".c", [
+            "151 of 5000 nonblank lines contain comments; exceeds 3% limit",
+        ])
+        self.check("// comment\n" * 151 + "int x;\n" * 4848, ".c", [])
+        self.check("// comment\n" * 151 + "int x;\n" * 4850, ".c", [
+            "151 of 5001 nonblank lines contain comments; exceeds 3% limit",
+        ])
+
+    def test_h_very_large_file_keeps_thirty_five_percent(self):
+        self.check("// comment\n" * 1750 + "int x;\n" * 3250, ".h", [])
+        self.check("// comment\n" * 1751 + "int x;\n" * 3249, ".h", [
+            "1751 of 5000 nonblank lines contain comments; exceeds 35% limit",
+        ])
+        self.check("// comment\n" * 1751 + "int x;\n" * 3250, ".h", [
+            "1751 of 5001 nonblank lines contain comments; exceeds 35% limit",
         ])
 
     def test_blank_lines_count_for_file_size_only(self):
-        source = "// comment\n" + "int x;\n" * 4
-        self.check(source + "\n" * 994, ".c", [])
-        self.check(source + "\n" * 995, ".c", [
-            "1 of 5 nonblank lines contain comments; exceeds 10% limit",
+        source = "// comment\n" + "int x;\n" * 9
+        self.check(source + "\n" * 989, ".c", [])
+        self.check(source + "\n" * 990, ".c", [
+            "1 of 10 nonblank lines contain comments; exceeds 5% limit",
         ])
-        source = "// comment\nint x;\n"
-        self.check(source + "\n" * 997, ".h", [])
-        self.check(source + "\n" * 998, ".h", [
-            "1 of 2 nonblank lines contain comments; exceeds 40% limit",
+        source = "// comment\n" * 2 + "int x;\n" * 3
+        self.check(source + "\n" * 994, ".h", [])
+        self.check(source + "\n" * 995, ".h", [
+            "2 of 5 nonblank lines contain comments; exceeds 35% limit",
+        ])
+        source = "// comment\n" + "int x;\n" * 24
+        self.check(source + "\n" * 4974, ".c", [])
+        self.check(source + "\n" * 4975, ".c", [
+            "1 of 25 nonblank lines contain comments; exceeds 3% limit",
         ])
 
     def test_multiple_comments_on_a_single_line_count_once(self):
         self.check("int x; /* one */ /* two */\n"
                    "int y; // inline\nint z;\n", ".c", [
-            "2 of 3 nonblank lines contain comments; exceeds 20% limit",
+            "2 of 3 nonblank lines contain comments; exceeds 15% limit",
         ])
 
     def test_multiline_block_comment_counts_each_nonblank_line(self):
         self.check("/* opening\n * body\n */\nint x;\nint y;\n",
                    ".h", [
-            "3 of 5 nonblank lines contain comments; exceeds 50% limit",
+            "3 of 5 nonblank lines contain comments; exceeds 45% limit",
         ])
 
     def test_literals_do_not_count_as_comments(self):
@@ -108,12 +137,12 @@ class CommentRatioTests(unittest.TestCase):
 
     def test_blank_lines_do_not_dilute_ratio(self):
         self.check("// one\n\n    \nint x;\n", ".c", [
-            "1 of 2 nonblank lines contain comments; exceeds 20% limit",
+            "1 of 2 nonblank lines contain comments; exceeds 15% limit",
         ])
 
     def test_crlf_and_missing_final_newline(self):
         self.check("/* first */\r\nint x;\r\n// last", ".h", [
-            "2 of 3 nonblank lines contain comments; exceeds 50% limit",
+            "2 of 3 nonblank lines contain comments; exceeds 45% limit",
         ])
 
     def test_empty_file(self):

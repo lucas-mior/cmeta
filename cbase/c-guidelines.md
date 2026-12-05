@@ -39,11 +39,14 @@ before any other includes.
 Avoid overcommenting. The maximum proportion of nonblank physical lines
 containing comments depends on file size:
 
-- `.c` files: **20%** when smaller than 1000 physical lines, otherwise **10%**.
-- `.h` files: **50%** when smaller than 1000 physical lines, otherwise **40%**.
+| Physical lines | `.c` files | `.h` files |
+| --- | ---: | ---: |
+| Fewer than 1000 | 15% | 45% |
+| 1000 to 4999 | 5% | 35% |
+| 5000 or more | 3% | 35% |
 
-For the 1000-line threshold, count all physical lines, including blank lines;
-a file with exactly 1000 lines uses the lower limit. For comment density, count
+For the 1000- and 5000-line thresholds, count all physical lines, including
+blank lines. For comment density, count
 a line once when it contains any actual `//` or `/* ... */` comment, including
 comments after code and lines inside block comments. Ignore empty or
 whitespace-only lines in both the density numerator and denominator; do not
