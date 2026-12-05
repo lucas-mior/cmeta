@@ -27,6 +27,7 @@ typedef struct CsaneTokenView {
     CsaneTokenPath *path;
 } CsaneTokenView;
 
+void csane_tokens_fold_stringify(Tokenization *);
 bool csane_token_macro_name(Token *);
 bool csane_token_path_init(CsaneTokenPath *, Tokenization *, TokenRange);
 bool csane_token_path_append(CsaneTokenPath *, TokenRange);

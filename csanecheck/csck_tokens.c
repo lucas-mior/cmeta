@@ -7,6 +7,53 @@
 #include "cbase.h"
 #include "csck_tokens.h"
 
+/* S(...) stringifies preprocessing tokens, not C expressions. Only
+ * parentheses delimit its argument; braces and brackets need not balance. */
+void
+csane_tokens_fold_stringify(Tokenization *tokens) {
+    int32 count = ARRAY_LEN(tokens->tokens);
+    Token *folded = NULL;
+
+    for (int32 i = 0; i < count; i += 1) {
+        Token token = tokens->tokens[i];
+
+        if (token.kind == TOKEN_IDENT && TOKEN_IS(&token, "S")) {
+            int32 open = tokenization_next_significant(tokens, i);
+            CPreprocessorDirective directive;
+
+            if (open < count && TOKEN_IS(&tokens->tokens[open], "(")
+                && !c_preprocessor_directive_containing(tokens, i,
+                                                        &directive)) {
+                int32 close = tokenization_find_matching(tokens, open);
+
+                if (close >= 0) {
+                    Token *last = &tokens->tokens[close];
+                    if (folded == NULL) {
+                        ARRAY_INIT_COUNT(folded, i);
+                        memcpy64(folded, tokens->tokens, i*SIZEOF(*folded));
+                    }
+                    token.kind = TOKEN_LITERAL;
+                    token.len = last->offset + last->len - token.offset;
+                    i = close;
+                }
+            }
+        }
+        if (folded) {
+            ARRAY_PUSH(folded, token);
+        }
+    }
+    if (folded) {
+        ARRAY_FREE(tokens->tokens);
+        tokens->tokens = folded;
+        ARRAY_FREE(tokens->next_significant);
+        ARRAY_FREE(tokens->previous_significant);
+        ARRAY_FREE(tokens->matching_delimiter);
+        tokenization_build_significant_index(tokens);
+        tokenization_build_delimiter_index(tokens);
+    }
+    return;
+}
+
 bool
 csane_token_macro_name(Token *token) {
     bool has_upper = false;

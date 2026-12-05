@@ -454,6 +454,7 @@ csane_run(int32 argc, char **argv) {
             /* Source checks are independent of preprocessing and syntax
              * parsing. */
             csane_rules_run(&file, CSANE_PASS_SOURCE);
+            csane_tokens_fold_stringify(&tokens);
             pp_ok = c_preprocessor_analysis_init(&pp, &tokens);
             if (!csane_regions_init(&regions, &tokens, &pp)) {
                 error2("%.*s: unable to initialize source regions\n",
