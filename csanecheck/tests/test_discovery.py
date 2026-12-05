@@ -45,6 +45,7 @@ class DiscoveryTests(unittest.TestCase):
             self.write_source("cbase/base.c"),
             self.write_source("csanecheck/checker.c"),
             self.write_source("tools/tool.c"),
+            self.write_source("web/nested/page.c"),
         ]
         found = self.discovered()
         for path in visible:

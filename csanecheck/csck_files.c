@@ -127,7 +127,7 @@ bool
 csane_discovery_defaults(CsanePaths *roots, CsanePaths *skip_dirs) {
     StrFlex *default_roots[] = {
         SFLIT("cbase"), SFLIT("src"), SFLIT("test"), SFLIT("tests"),
-        SFLIT("examples"), SFLIT("cyblocks"), SFLIT("tools"),
+        SFLIT("examples"), SFLIT("cyblocks"), SFLIT("tools"), SFLIT("web"),
         SFLIT("csanecheck"),
     };
     StrFlex *default_skips[] = {
