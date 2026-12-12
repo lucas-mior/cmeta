@@ -31,6 +31,27 @@ class LocalStyleTests(unittest.TestCase):
                  or rule.startswith("STYLE-")]
         self.assertEqual(found, expected, result.stdout + result.stderr)
 
+    def test_nonfinite_shortcuts(self):
+        self.check("""bool32 bad_negative(double value) {
+    return !isfinite(value);
+}
+bool32 bad_positive(double value) {
+    return isfinite(value);
+}
+bool32 good_calculation(double value) {
+    return isfinite(value + 1.0);
+}
+bool32 comparisons(double value, double other) {
+    bool32 a = (value - value) != 0.0;
+    bool32 b = 0.0 != ((value - value));
+    bool32 c = (value - other) != 0.0;
+    bool32 d = (value - value) == 0.0;
+    bool32 e = (value - value)*other != 0.0;
+    return a || b || c || d || e;
+}
+""", ["STYLE-FINITE-WRAPPER", "STYLE-FINITE-WRAPPER",
+       "STYLE-SELF-SUBTRACT-FINITE", "STYLE-SELF-SUBTRACT-FINITE"])
+
     def test_comma_spacing_and_trailing_comma_exception(self):
         self.check("""int32 f(int32 a,int32 b) {
     int32 array[] = {a, b,};

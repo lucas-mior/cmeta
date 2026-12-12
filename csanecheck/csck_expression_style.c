@@ -2173,6 +2173,152 @@ csane_expression_style_check(CsaneFile *file) {
             csane_rule_issue(file, token->offset, SL("STYLE-BITWISE-NONZERO"),
                              "omit != 0 after a parenthesized bitwise AND");
         }
+        for (int32 side = 0; side < 2; side += 1) {
+            int32 zero = side ? csane_tokens_previous(&view, i)
+                              : csane_tokens_next(&view, i);
+            int32 group = side ? csane_tokens_next(&view, i)
+                               : csane_tokens_previous(&view, i);
+            int32 open;
+            int32 close;
+            int32 edge;
+            int32 left;
+            int32 minus;
+            int32 right;
+            TokenRange range;
+            CsaneTokenView local;
+
+            if (zero < 0 || zero >= view.range.end
+                || !TOKEN_IS(&tokens->tokens[zero], "0.0")
+                || tokens->tokens[zero].kind != TOKEN_LITERAL
+                || group < 0 || group >= view.range.end) {
+                continue;
+            }
+            if (side) {
+                if (!TOKEN_IS(&tokens->tokens[group], "(")) {
+                    continue;
+                }
+                open = group;
+                close = csane_tokens_match(&view, open);
+            } else {
+                if (!TOKEN_IS(&tokens->tokens[group], ")")) {
+                    continue;
+                }
+                close = group;
+                open = csane_tokens_match(&view, close);
+            }
+            if (open < 0 || close < 0) {
+                continue;
+            }
+            edge = side ? csane_tokens_next(&view, close)
+                        : csane_tokens_previous(&view, open);
+            if (edge >= 0 && edge < view.range.end
+                && !TOKEN_IS(&tokens->tokens[edge], ")")
+                && !TOKEN_IS(&tokens->tokens[edge], "(")
+                && !TOKEN_IS(&tokens->tokens[edge], ";")
+                && !TOKEN_IS(&tokens->tokens[edge], ",")
+                && !TOKEN_IS(&tokens->tokens[edge], "=")
+                && !TOKEN_IS(&tokens->tokens[edge], "return")
+                && !TOKEN_IS(&tokens->tokens[edge], "&&")
+                && !TOKEN_IS(&tokens->tokens[edge], "||")) {
+                continue;
+            }
+            range = csane_tokens_unwrap(&view,
+                                        (TokenRange){open, close + 1});
+            if (!csane_tokens_subview(&local, &view, range)) {
+                continue;
+            }
+            left = csane_tokens_next(&local, range.first - 1);
+            minus = csane_tokens_next(&local, left);
+            right = csane_tokens_next(&local, minus);
+            if (left < range.end && minus < range.end && right < range.end
+                && tokens->tokens[left].kind == TOKEN_IDENT
+                && TOKEN_IS(&tokens->tokens[minus], "-")
+                && tokens->tokens[right].kind == TOKEN_IDENT
+                && tokens->tokens[left].len == tokens->tokens[right].len
+                && !memcmp64(tokens->tokens[left].text,
+                             tokens->tokens[right].text,
+                             tokens->tokens[left].len)
+                && csane_tokens_next(&local, right) >= range.end) {
+                csane_rule_issue(file, token->offset,
+                                 SL("STYLE-SELF-SUBTRACT-FINITE"),
+                                 "use !isfinite(value) instead of comparing "
+                                 "(value - value) with 0.0");
+                break;
+            }
+        }
+    }
+    for (int32 i = 0; i < ARRAY_LEN(file->toplevel->items); i += 1) {
+        CsaneTopItem *item = &file->toplevel->items[i];
+        CsaneTokenView header;
+        CsaneTokenView body;
+        TokenRange args[1];
+        int32 params;
+        int32 param;
+        int32 ret;
+        int32 call;
+        int32 open;
+        int32 argument;
+        int32 close;
+        int32 semicolon;
+        int32 end;
+        bool negated = false;
+
+        if (item->kind != CSANE_TOP_FUNCTION_DEFINITION
+            || item->name_token < 0
+            || !csane_tokens_subview(&header, &view, item->header)
+            || !csane_tokens_subview(&body, &view, item->body)) {
+            continue;
+        }
+        params = csane_tokens_next(&header, item->name_token);
+        if (params >= item->header.end
+            || !TOKEN_IS(&tokens->tokens[params], "(")
+            || csane_tokens_arguments(&header, params, args, 1) != 1) {
+            continue;
+        }
+        param = csane_tokens_previous(&header, args[0].end);
+        if (param < args[0].first
+            || tokens->tokens[param].kind != TOKEN_IDENT) {
+            continue;
+        }
+        ret = csane_tokens_next(&body, item->body.first);
+        if (ret >= item->body.end
+            || !TOKEN_IS(&tokens->tokens[ret], "return")) {
+            continue;
+        }
+        call = csane_tokens_next(&body, ret);
+        if (call < item->body.end && TOKEN_IS(&tokens->tokens[call], "!")) {
+            negated = true;
+            call = csane_tokens_next(&body, call);
+        }
+        if (call >= item->body.end
+            || !TOKEN_IS(&tokens->tokens[call], "isfinite")) {
+            continue;
+        }
+        open = csane_tokens_next(&body, call);
+        argument = csane_tokens_next(&body, open);
+        close = csane_tokens_next(&body, argument);
+        semicolon = csane_tokens_next(&body, close);
+        end = csane_tokens_next(&body, semicolon);
+        if (open >= item->body.end || argument >= item->body.end
+            || close >= item->body.end || semicolon >= item->body.end
+            || end >= item->body.end
+            || !TOKEN_IS(&tokens->tokens[open], "(")
+            || tokens->tokens[argument].kind != TOKEN_IDENT
+            || tokens->tokens[argument].len != tokens->tokens[param].len
+            || memcmp64(tokens->tokens[argument].text,
+                        tokens->tokens[param].text,
+                        tokens->tokens[param].len)
+            || !TOKEN_IS(&tokens->tokens[close], ")")
+            || !TOKEN_IS(&tokens->tokens[semicolon], ";")
+            || !TOKEN_IS(&tokens->tokens[end], "}")) {
+            continue;
+        }
+        csane_rule_issue(file, tokens->tokens[item->name_token].offset,
+                         SL("STYLE-FINITE-WRAPPER"),
+                         negated ? "use !isfinite(value) directly instead of "
+                                   "this wrapper"
+                                 : "use isfinite(value) directly instead of "
+                                   "this wrapper");
     }
     /* Only consecutive sibling statements in the same source stream may
      * be combined. Ignore comments and whitespace, but not directives. */
