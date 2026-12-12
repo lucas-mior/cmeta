@@ -15,7 +15,7 @@ common_build_parse_args "$@"
 common_build_tags
 
 case "$mode" in
-build|callgrind|check|debug|debug-fast|fast_feedback|install|test)
+build|callgrind|check|debug|debug-fast|fast_feedback|install|perf|test)
     ;;
 *)
     common_build_unknown_mode
@@ -23,6 +23,17 @@ build|callgrind|check|debug|debug-fast|fast_feedback|install|test)
 esac
 
 common_build_print_invocation "$script"
+
+if [ "$mode" = perf ]; then
+    if [ "$(uname -s)" != Linux ]; then
+        error "perf mode requires Linux.\n"
+        exit 1
+    fi
+    if ! common_command_exists perf; then
+        error "perf is required for perf mode.\n"
+        exit 1
+    fi
+fi
 
 if [ "$mode" = install ]; then
     PREFIX="${PREFIX:-/usr/local}"
@@ -63,9 +74,12 @@ debug-fast)
     CFLAGS="$CFLAGS -fsanitize-trap=undefined"
     CPPFLAGS="$CPPFLAGS -DDEBUGGING=1"
     ;;
-build)
+build|perf)
     LDFLAGS="$LDFLAGS -static"
     CFLAGS="$CFLAGS -g3 -O2 -flto"
+    if [ "$mode" = perf ]; then
+        CFLAGS="$CFLAGS -fno-omit-frame-pointer"
+    fi
     CPPFLAGS="$CPPFLAGS -DDEBUGGING=0"
     ;;
 install)
@@ -83,7 +97,7 @@ mkdir -p bin
 # shellcheck disable=SC2086
 
 case "$mode" in
-build|callgrind|debug|fast_feedback|debug-fast)
+build|callgrind|debug|fast_feedback|debug-fast|perf)
     trace_on
     if [ "$mode" = build ] && [ "${CC##*/}" = tcc ]; then
         tcc_libdir=$($CC -print-search-dirs | sed -n 's/^install: //p')
@@ -94,7 +108,9 @@ build|callgrind|debug|fast_feedback|debug-fast)
     else
         $CC $CPPFLAGS $CFLAGS -o bin/csanecheck csanecheck/main.c $LDFLAGS
     fi
-    cp -f bin/csanecheck cbase/csanecheck
+    if [ "$mode" != perf ]; then
+        cp -f bin/csanecheck cbase/csanecheck
+    fi
     trace_off
     ;;
 *)
@@ -153,5 +169,56 @@ if [ "$mode" = test ]; then
     TEST_MAXDEPTH=1 common_test "$target" .
     if [ -z "$target" ] || [ "$target" = csanecheck ]; then
         python3 -m unittest discover -s csanecheck/tests -p 'test_*.py' -v
+    fi
+fi
+
+if [ "$mode" = perf ]; then
+    perf_exe="bin/csanecheck"
+    perf_base=${perf_exe##*/}
+    shift
+    perf_out=${PERF_OUT:-${perf_base}.perf}
+    perf_flags=${PERF_FLAGS:--F 999 -e cycles:u --call-graph fp}
+    perf_stat_flags=${PERF_STAT_FLAGS:--r 2 -d -d}
+    mkdir -p "$(dirname "$perf_out")"
+    rm -f "$perf_out.data" "$perf_out.flat.txt" \
+        "$perf_out.inclusive.txt" "$perf_out.callgraph.txt"
+
+    trace_on
+    perf record $perf_flags -o "$perf_out.data" \
+        -- "$perf_exe" $PERF_ARGS "$@"
+    perf report --stdio -i "$perf_out.data" --no-children \
+        --sort=dso,symbol --percent-limit=0.1 -g none \
+        > "$perf_out.flat.txt"
+    perf report --stdio -i "$perf_out.data" --children \
+        --sort=dso,symbol --percent-limit=0.5 -g none \
+        > "$perf_out.inclusive.txt"
+    perf report --stdio -i "$perf_out.data" --children \
+        --percent-limit=1 -g graph,0.5,caller \
+        > "$perf_out.callgraph.txt"
+    trace_off
+    printf '%s\n' "$perf_out.data" "$perf_out.flat.txt" \
+        "$perf_out.inclusive.txt" "$perf_out.callgraph.txt"
+    symbols=$(awk -v dso="$perf_base" '
+        $1 ~ /^[0-9]+(\.[0-9]+)?%$/ && $2 == dso && \
+                $3 == "[.]" && \
+                $4 ~ /^[[:alpha:]_][[:alnum:]_.]*$/ {
+            print $4
+            if (++count == 10) exit
+        }
+    ' "$perf_out.flat.txt")
+    for symbol in $symbols; do
+        annotation="$perf_out.$symbol.annotate.txt"
+        perf annotate --stdio --source -i "$perf_out.data" \
+            "$symbol" > "$annotation"
+        printf '%s\n' "$annotation"
+    done
+
+    if [ "${PERF_STAT:-1}" != 0 ]; then
+        rm -f "$perf_out.stat.txt"
+        trace_on
+        perf stat $perf_stat_flags -o "$perf_out.stat.txt" \
+            -- "$perf_exe" $PERF_ARGS "$@"
+        trace_off
+        echo "$perf_out.stat.txt"
     fi
 fi
