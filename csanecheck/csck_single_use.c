@@ -7,6 +7,11 @@
 #include "cbase.h"
 #include "csck.h"
 
+#define HASH_KEY_TYPE char
+#define HASH_VALUE_TYPE int32
+#define HASH_TYPE single_use_names
+#include "hash.c"
+
 /* Conditional branches are code, including calls in testing branches.
  * Only testing-only function definitions receive the exemption. */
 static bool
@@ -209,6 +214,13 @@ csane_single_use_local_prototype(CsaneFile *file, int32 statement, int32 name) {
 void
 csane_single_use_check(CsaneFile *file) {
     Tokenization *tokens = file->tokens;
+    int32 *candidates = NULL;
+    struct Hash_single_use_names names;
+    int32 *heads;
+    int32 *occurrences;
+    int64 heads_size;
+    int64 occurrences_size;
+
     if (!ENDS_WITH(file->path, file->path_len, ".c") || file->is_ryu
         || !file->preprocessor_ok) {
         return;
@@ -216,12 +228,7 @@ csane_single_use_check(CsaneFile *file) {
 
     for (int32 i = 0; i < ARRAY_LEN(file->toplevel->items); i += 1) {
         CsaneTopItem *item = &file->toplevel->items[i];
-        Token *name = NULL;
         bool is_static = false;
-        bool uncertain = false;
-        bool deep_call = false;
-        bool self_recursive = false;
-        int32 count = 0;
 
         if (item->kind != CSANE_TOP_FUNCTION_DEFINITION
             || item->name_token < 0
@@ -235,21 +242,62 @@ csane_single_use_check(CsaneFile *file) {
                 break;
             }
         }
-        if (!is_static) {
+        if (is_static) {
+            ARRAY_PUSH(candidates, i);
+        }
+    }
+    if (ARRAY_LEN(candidates) == 0) {
+        return;
+    }
+
+    hash_init_single_use_names(&names, (uint32)ARRAY_LEN(candidates),
+                               "single_use_names");
+    heads_size = ARRAY_LEN(candidates)*SIZEOF(*heads);
+    occurrences_size = ARRAY_LEN(tokens->tokens)*SIZEOF(*occurrences);
+    heads = malloc2(heads_size);
+    occurrences = malloc2(occurrences_size);
+    for (int32 i = 0; i < ARRAY_LEN(candidates); i += 1) {
+        CsaneTopItem *item = &file->toplevel->items[candidates[i]];
+        Token *name = &tokens->tokens[item->name_token];
+
+        heads[i] = -1;
+        (void)hash_insert_single_use_names(&names, name->text, name->len, i);
+    }
+    /* Index all matching identifiers, including directives and other
+     * non-code regions. Walking backwards preserves source order in each
+     * occurrence list; duplicate definitions share the same list. */
+    for (int32 j = ARRAY_LEN(tokens->tokens) - 1; j >= 0; j -= 1) {
+        Token *token = &tokens->tokens[j];
+        int32 index;
+
+        if (token->kind == TOKEN_IDENT
+            && hash_lookup_single_use_names(&names, token->text, token->len,
+                                            &index)) {
+            occurrences[j] = heads[index];
+            heads[index] = j;
+        }
+    }
+    for (int32 i = 0; i < ARRAY_LEN(candidates); i += 1) {
+        CsaneTopItem *item = &file->toplevel->items[candidates[i]];
+        Token *name = &tokens->tokens[item->name_token];
+        bool uncertain = false;
+        bool deep_call = false;
+        bool self_recursive = false;
+        int32 count = 0;
+        int32 index;
+
+        if (!hash_lookup_single_use_names(&names, name->text, name->len,
+                                          &index)) {
             continue;
         }
-        name = &tokens->tokens[item->name_token];
-        for (int32 j = 0; j < ARRAY_LEN(tokens->tokens); j += 1) {
-            Token *token = &tokens->tokens[j];
+        for (int32 j = heads[index]; j >= 0; j = occurrences[j]) {
             bool prototype = false;
             bool direct = false;
             bool member = false;
             int32 previous;
             int32 next;
 
-            if (j == item->name_token || token->kind != TOKEN_IDENT
-                || token->len != name->len
-                || memcmp64(token->text, name->text, name->len)) {
+            if (j == item->name_token) {
                 continue;
             }
             previous = tokenization_previous_significant(tokens, j);
@@ -388,6 +436,10 @@ csane_single_use_check(CsaneFile *file) {
             free2(message, capacity);
         }
     }
+    free2(occurrences, occurrences_size);
+    free2(heads, heads_size);
+    hash_deinit_single_use_names(&names);
+    ARRAY_FREE(candidates);
     return;
 }
 

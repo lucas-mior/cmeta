@@ -11,4 +11,5 @@ cbase/csanecheck
 *.bin
 *.bin
 .cache
+*.perf.*
 cbase/CuSb9Ofs
