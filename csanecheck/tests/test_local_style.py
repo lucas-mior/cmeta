@@ -49,8 +49,8 @@ bool32 comparisons(double value, double other) {
     bool32 e = (value - value)*other != 0.0;
     return a || b || c || d || e;
 }
-""", ["STYLE-FINITE-WRAPPER", "STYLE-FINITE-WRAPPER",
-       "STYLE-SELF-SUBTRACT-FINITE", "STYLE-SELF-SUBTRACT-FINITE"])
+""", ["STYLE-SELF-SUBTRACT-FINITE", "STYLE-SELF-SUBTRACT-FINITE",
+       "STYLE-FINITE-WRAPPER", "STYLE-FINITE-WRAPPER"])
 
     def test_comma_spacing_and_trailing_comma_exception(self):
         self.check("""int32 f(int32 a,int32 b) {
