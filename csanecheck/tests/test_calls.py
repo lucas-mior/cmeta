@@ -172,6 +172,40 @@ class CallLayoutTests(unittest.TestCase):
                          result.stdout + result.stderr)
         self.assertIn("error[FMT-CALL-WRAP]", result.stdout)
 
+    def test_cy_run_requires_call(self):
+        path = self.root / "cy_run.c"
+        path.write_text(
+            "#define CY_RUN(...) check(__VA_ARGS__)\n"
+            "#define BAD(status) CY_RUN(status)\n"
+            "#define GOOD() CY_RUN(operation())\n"
+            "void test(void) {\n"
+            "    CY_RUN(status);\n"
+            "    CY_RUN((status));\n"
+            "    CY_RUN(0);\n"
+            "    CY_RUN(status < 0);\n"
+            "    CY_RUN(status = other_status);\n"
+            "    CY_RUN((int32)(status));\n"
+            "    CY_RUN(SIZEOF(status));\n"
+            "    CY_RUN(sizeof(status));\n"
+            "    CY_RUN();\n"
+            "    CY_RUN(operation());\n"
+            "    CY_RUN(status = operation());\n"
+            "    CY_RUN((operation()));\n"
+            "    CY_RUN(CY_SET_INPUT_NAMES(sys, names));\n"
+            "    CY_RUN(sys->operation());\n"
+            "    CY_RUN((*operation)());\n"
+            "    CY_RUN(operations[i]());\n"
+            "    CY_RUN(operation(/* comment */));\n"
+            "    CY_RUN_INTERRUPTIBLE(status);\n"
+            "}\n", encoding="utf-8")
+        result = subprocess.run(
+            [str(CSANE), "--no-project-config", "--file", str(path)],
+            cwd=self.root, text=True, capture_output=True, check=False)
+        findings = re.findall(r":(\d+):\d+: error\[STYLE-CY-RUN-CALL\]",
+                              result.stdout)
+        self.assertEqual(findings, ["2", *map(str, range(5, 14))],
+                         result.stdout + result.stderr)
+
     def test_forbidden_api_only_direct_calls(self):
         path = self.root / "src/api_calls.c"
         path.parent.mkdir(parents=True, exist_ok=True)

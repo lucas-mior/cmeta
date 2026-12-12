@@ -852,6 +852,55 @@ csane_calls_token_check(CsaneFile *file) {
         if (close < 0) {
             continue;
         }
+        if (TOKEN_IS(&tokens->tokens[name], "CY_RUN")
+            && (before < 0
+                || (!TOKEN_IS(&tokens->tokens[before], ".")
+                    && !TOKEN_IS(&tokens->tokens[before], "->")))) {
+            TokenRange content = {call_i + 1, close};
+            CsaneTokenView argument;
+            bool found = false;
+
+            if (csane_tokens_subview(&argument, &local, content)) {
+                for (int32 i = csane_call_next(file, content, call_i);
+                     i < close; i = csane_call_next(file, content, i)) {
+                    Token *part = &tokens->tokens[i];
+                    int32 callee;
+                    bool keyword = false;
+
+                    if (!TOKEN_IS(part, "(") || !csane_calls_code(file, i)) {
+                        continue;
+                    }
+                    callee = csane_call_previous(file, content, i);
+                    if (callee < content.first) {
+                        continue;
+                    }
+                    part = &tokens->tokens[callee];
+                    if (TOKEN_IS(part, "]")
+                        || (TOKEN_IS(part, ")")
+                            && !csane_layout_cast(file, &argument, callee))) {
+                        found = true;
+                        break;
+                    }
+                    for (int32 j = 0; j < LENGTH(csane_call_keywords); j += 1) {
+                        StrFlex *word = csane_call_keywords[j];
+                        keyword |= TOKEN_IS(part, word->data, word->len);
+                    }
+                    if (!keyword && !TOKEN_IS(part, "SIZEOF")
+                        && !TOKEN_IS(part, "typeof")
+                        && !TOKEN_IS(part, "__typeof__")
+                        && csane_classify_invocation(tokens, content, callee)
+                           != CSANE_LOCAL_UNKNOWN) {
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) {
+                    csane_rule_issue(file, tokens->tokens[name].offset,
+                                     SL("STYLE-CY-RUN-CALL"),
+                                     "CY_RUN requires a function call");
+                }
+            }
+        }
         if (TOKEN_IS(&tokens->tokens[name], "strlen32")
             && (before < 0
                 || (!TOKEN_IS(&tokens->tokens[before], ".")

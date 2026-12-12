@@ -281,6 +281,7 @@ enum CsaneApiUse {
 };
 enum CsaneApiUse csane_api_classify(CsaneFile *, int32);
 enum CsaneLayoutOperator csane_layout_classify(CsaneFile *, int32);
+bool csane_layout_cast(CsaneFile *, CsaneTokenView *, int32);
 void csane_layout_index_init(CsaneFile *);
 void csane_layout_index_free(CsaneFile *);
 void csane_layout_check(CsaneFile *);

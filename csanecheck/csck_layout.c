@@ -179,7 +179,7 @@ csane_layout_qualifier(Token *token) {
 
 /* A token immediately after a closing cast parenthesis begins a unary
  * expression. Do not mistake (Type)-x or (int32*)*p for binary operators. */
-static bool
+bool
 csane_layout_cast(CsaneFile *file, CsaneTokenView *view, int32 close) {
     Tokenization *tokens = view->tokens;
     int32 open;
