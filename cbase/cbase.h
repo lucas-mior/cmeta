@@ -929,8 +929,8 @@ void cmd_cwd_set(Command *command, char *cwd);
 void cmd_env_clear(Command *);
 void cmd_env_printf(Command *command, char *fmt, ...);
 void cmd_env_push(Command *command, char *assignment);
-void cmd_env_push_length(Command *command, char *assignment,
-                         int32 assignment_len);
+void cmd_env_push_length(Command *command,
+                         char *assignment, int32 assignment_len);
 void cmd_error_set(Command *command, int32 error_status);
 bool cmd_flags_capture(enum CommandFlag);
 enum CommandFlag cmd_flags_normalized(enum CommandFlag);
