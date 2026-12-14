@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standalone regressions for FMT-RELATED-ARGS naming conventions."""
+"""Standalone regressions for FMT-RELATED-ARGS conventions."""
 
 from pathlib import Path
 import re
@@ -159,6 +159,59 @@ class RelatedArgumentsTests(unittest.TestCase):
             "strlen32_other_string": (
                 "    work(prefix, string,\n"
                 "         strlen32(other));\n", []),
+            "integer_then_floats": (
+                "    work(0, 1.0,\n"
+                "         2.0f);\n", [3]),
+            "null_then_floats": (
+                "    work(NULL,\n"
+                "         1e-3,\n"
+                "         -2.0);\n", [4]),
+            "float_pair_followed_by_integer": (
+                "    work(0,\n"
+                "         1.0,\n"
+                "         2.0, 3);\n", [4]),
+            "float_then_integers": (
+                "    work(0.0f, 0xdead,\n"
+                "         -2UL);\n", [3]),
+            "null_then_integers": (
+                "    work(NULL,\n"
+                "         1,\n"
+                "         2);\n", [4]),
+            "integer_pair_followed_by_noninteger": (
+                "    work(.5,\n"
+                "         1,\n"
+                "         2, tail);\n", [4]),
+            "hexadecimal_floats": (
+                "    work(0xFE, 0x1.fp-2,\n"
+                "         0X2P1F);\n", [3]),
+            "parenthesized_literals": (
+                "    work((NULL), (+1.0),\n"
+                "         (-2.0));\n", [3]),
+            "numeric_pair_joined": (
+                "    work(0,\n"
+                "         1.0, 2.0);\n", []),
+            "numeric_pair_too_wide": (
+                "    work_with_a_very_long_function_name_for_a_boundary(NULL,\n"
+                "                                                       1234567890123.0,\n"
+                "                                                       1234567890123.0);\n", []),
+            "three_floats": (
+                "    work(0, 1.0,\n"
+                "         2.0, 3.0);\n", []),
+            "three_integers": (
+                "    work(NULL, 1,\n"
+                "         2, 3);\n", []),
+            "float_pair_without_predecessor": (
+                "    work(1.0,\n"
+                "         2.0);\n", []),
+            "nonliteral_predecessor": (
+                "    work(prefix, 1.0,\n"
+                "         2.0);\n", []),
+            "numeric_expression_not_literal": (
+                "    work(NULL, 1.0 + x,\n"
+                "         2.0);\n", []),
+            "mixed_numeric_kinds": (
+                "    work(NULL, 1,\n"
+                "         2.0);\n", []),
             "unrelated_names": (
                 "    work(prefix, properties,\n"
                 "         notproperties, tail);\n", []),

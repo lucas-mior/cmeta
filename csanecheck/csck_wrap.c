@@ -566,7 +566,9 @@ csane_wrap_call_fewer_lines(CsaneFile *file, CsaneWrapSpan *span) {
             if (!related[i]) {
                 related[i] = csane_call_matching_length(file, &inside,
                                                         &call_args[i],
-                                                        &call_args[i + 1]);
+                                                        &call_args[i + 1])
+                             || csane_call_numeric_pair(file, &inside,
+                                                        call_args, count, i);
             }
         }
     }

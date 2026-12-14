@@ -277,6 +277,81 @@ csane_call_arguments(CsaneFile *file, CsaneTokenView *view,
     return count;
 }
 
+enum CsaneCallLiteralKind {
+    CSANE_CALL_LITERAL_OTHER = 1,
+    CSANE_CALL_LITERAL_NULL,
+    CSANE_CALL_LITERAL_INTEGER,
+    CSANE_CALL_LITERAL_FLOAT,
+};
+
+static enum CsaneCallLiteralKind
+csane_call_literal_kind(CsaneFile *file, CsaneTokenView *view,
+                        CsaneCallArgument *arg) {
+    TokenRange range = {arg->first, arg->last + 1};
+    int32 first;
+    bool hex;
+
+    range = csane_tokens_unwrap(view, range);
+    first = csane_call_next(file, range, range.first - 1);
+    if (first >= range.end) {
+        return CSANE_CALL_LITERAL_OTHER;
+    }
+    Token *token = &file->tokens->tokens[first];
+    if (TOKEN_IS(token, "NULL")
+        && csane_call_next(file, range, first) == range.end) {
+        return CSANE_CALL_LITERAL_NULL;
+    }
+    if (TOKEN_IS(token, "+") || TOKEN_IS(token, "-")) {
+        first = csane_call_next(file, range, first);
+        if (first >= range.end) {
+            return CSANE_CALL_LITERAL_OTHER;
+        }
+        token = &file->tokens->tokens[first];
+    }
+    if (!token_is_number(token)
+        || csane_call_next(file, range, first) != range.end) {
+        return CSANE_CALL_LITERAL_OTHER;
+    }
+    /* Hexadecimal digits can contain e/E, but hex floats use p/P. */
+    hex = token->len >= 2 && token->text[0] == '0'
+          && (token->text[1] == 'x' || token->text[1] == 'X');
+    for (int32 i = 0; i < token->len; i += 1) {
+        char c = token->text[i];
+        if (c == '.' || (hex && (c == 'p' || c == 'P'))
+            || (!hex && (c == 'e' || c == 'E'))) {
+            return CSANE_CALL_LITERAL_FLOAT;
+        }
+    }
+    return CSANE_CALL_LITERAL_INTEGER;
+}
+
+/* Infer a pair only from an isolated run of two literals of the same kind,
+ * preceded by NULL or a numeric literal of the opposite kind. */
+static bool
+csane_call_numeric_pair(CsaneFile *file, CsaneTokenView *view,
+                        CsaneCallArgument *args, int32 count,
+                        int32 index) {
+    enum CsaneCallLiteralKind kind;
+    enum CsaneCallLiteralKind previous;
+
+    if (index == 0 || index + 1 >= count) {
+        return false;
+    }
+    kind = csane_call_literal_kind(file, view, &args[index]);
+    if (kind != CSANE_CALL_LITERAL_INTEGER
+        && kind != CSANE_CALL_LITERAL_FLOAT) {
+        return false;
+    }
+    previous = csane_call_literal_kind(file, view, &args[index - 1]);
+    if (previous == kind || previous == CSANE_CALL_LITERAL_OTHER) {
+        return false;
+    }
+    return csane_call_literal_kind(file, view, &args[index + 1]) == kind
+           && (index + 2 == count
+               || csane_call_literal_kind(file, view, &args[index + 2])
+                  != kind);
+}
+
 /* A value and LENGTH(value), opt_strlen32(value), or strlen32(value) are
  * related only when the complete expression is identical on both sides.
  * Ignore whitespace and comments, but not extra operations or arguments to
@@ -550,7 +625,8 @@ csane_calls_check_related(CsaneFile *file, CsaneTokenView *view,
         }
         if (!related && !declaration) {
             related = csane_call_matching_length(file, view, &args[i],
-                                                 &args[i + 1]);
+                                                 &args[i + 1])
+                      || csane_call_numeric_pair(file, view, args, count, i);
         }
         if (!related) {
             continue;
