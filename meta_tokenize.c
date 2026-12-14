@@ -1136,8 +1136,8 @@ token_at_depth_matches(Token *token, bool match_text, enum TokenKind kind,
 static int32
 token_range_next_at_depth(Tokenization *tokenization, TokenRange range,
                           int32 token_index, TokenDelimiterDepth target,
-                          bool match_text, enum TokenKind kind, char *text,
-                          int32 text_len) {
+                          bool match_text, enum TokenKind kind,
+                          char *text, int32 text_len) {
     TokenDelimiterStack stack;
     TokenDelimiterDepth depth = {0};
     int32 start;
