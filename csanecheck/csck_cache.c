@@ -52,8 +52,9 @@ csane_cache_fingerprint(int32 argc, char **argv, CsanePolicy *policy) {
                          "cbase/functions_allowed_cbase_only.txt",
                          "functions_never_use.txt",
                          "functions_allowed_cbase_only.txt",
-                         "cbase/csanecheck.conf", "csanecheck.conf",};
-        for (int32 j = 0; j < 6; j += 1) {
+                         "cbase/csanecheck.conf", "csanecheck.conf",
+                         "src/cy_public.h",};
+        for (int32 j = 0; j < LENGTH(names); j += 1) {
             int32 n = SNPRINTF(buffer, "%.*s/%s",
                                        root->len, root->data, names[j]);
             if (n > 0 && n < SIZEOF(buffer)) {

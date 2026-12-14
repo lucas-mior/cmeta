@@ -57,9 +57,28 @@ csane_status_declaration(CsaneFile *file, int32 token, TokenRange body) {
 void
 csane_status_check(CsaneFile *file) {
     CsaneTokenView view = csane_tokens_full(file->tokens);
+    char resolved[PATH_MAX];
+    bool cystemas = false;
 
     if (file->toplevel == NULL || file->regions == NULL) {
         return;
+    }
+    if (!file->in_cbase && realpath(file->path, resolved) != NULL) {
+        int32 resolved_len = strlen32(resolved);
+        int32 longest = -1;
+        for (int32 i = 0;
+             i < ARRAY_LEN(file->policy->project_roots.strings.items); i += 1) {
+            StrFlex *root = file->policy->project_roots.strings.items[i];
+            if (root->len > longest && resolved_len > root->len
+                && BEGINS_WITH(resolved, resolved_len, root->data, root->len)
+                && resolved[root->len] == '/') {
+                char header[PATH_MAX];
+                int32 len = SNPRINTF(header, "%s/src/cy_public.h", root->data);
+                cystemas = len > 0 && len < SIZEOF(header)
+                           && util_file_exists(header);
+                longest = root->len;
+            }
+        }
     }
     for (int32 top_i =
         0; top_i < ARRAY_LEN(file->toplevel->items); top_i += 1) {
@@ -161,6 +180,8 @@ csane_status_check(CsaneFile *file) {
             int32 zero;
             int32 region;
             TokenRange condition;
+            bool initialized;
+            bool assert_check;
 
             if (!csane_status_is(file, j, SL("status"))) {
                 continue;
@@ -171,6 +192,11 @@ csane_status_check(CsaneFile *file) {
                 continue;
             }
             previous = tokenization_previous_significant(file->tokens, j);
+            initialized = csane_status_is(file, previous, SL("int32"));
+            if (initialized) {
+                previous = tokenization_previous_significant(file->tokens,
+                                                             previous);
+            }
             if (!csane_status_is(file, previous, SL(";"))
                 && !csane_status_is(file, previous, SL("{"))
                 && !csane_status_is(file, previous, SL("}"))
@@ -199,7 +225,9 @@ csane_status_check(CsaneFile *file) {
                 continue;
             }
             check = tokenization_next_significant(file->tokens, semicolon);
-            if (!csane_status_is(file, check, SL("if"))
+            assert_check = csane_status_is(file, check, SL("ASSERT_EQ"));
+            if ((!assert_check
+                 && (initialized || !csane_status_is(file, check, SL("if"))))
                 || csane_regions_at_token(file->regions, check) != region) {
                 continue;
             }
@@ -211,20 +239,39 @@ csane_status_check(CsaneFile *file) {
             if (close < 0 || close >= body.end) {
                 continue;
             }
-            condition = csane_tokens_unwrap(&view,
-                                            (TokenRange){open + 1, close});
+            condition = (TokenRange){open + 1, close};
+            if (!assert_check) {
+                condition = csane_tokens_unwrap(&view, condition);
+            }
             name = token_range_first_significant(file->tokens, condition);
             compare = tokenization_next_significant(file->tokens, name);
             zero = tokenization_next_significant(file->tokens, compare);
             if (csane_status_is(file, name, SL("status"))
-                && csane_status_is(file, compare, SL("<"))
+                && csane_status_is(file, compare,
+                                   assert_check ? "," : "<", 1)
                 && csane_status_is(file, zero, SL("0"))
                 && tokenization_next_significant(file->tokens, zero)
                    >= condition.end) {
-                csane_rule_issue(file, file->tokens->tokens[j].offset,
-                                 SL("STYLE-STATUS-IF"),
-                                 "combine status assignment with the following "
-                                 "if (status < 0) check");
+                if (assert_check) {
+                    semicolon = tokenization_next_significant(file->tokens,
+                                                              close);
+                    if (csane_status_is(file, semicolon, SL(";"))
+                        && csane_regions_at_token(file->regions, semicolon)
+                           == region) {
+                        char *message = cystemas
+                            ? "use CY_RUN(function_call()) instead of "
+                              "ASSERT_EQ(status, 0)"
+                            : "use RUN(function_call()) instead of "
+                              "ASSERT_EQ(status, 0)";
+                        csane_rule_issue(file, file->tokens->tokens[j].offset,
+                                         SL("STYLE-STATUS-RUN"), message);
+                    }
+                } else {
+                    csane_rule_issue(file, file->tokens->tokens[j].offset,
+                                     SL("STYLE-STATUS-IF"),
+                                     "combine status assignment with the "
+                                     "following if (status < 0) check");
+                }
             }
         }
     }

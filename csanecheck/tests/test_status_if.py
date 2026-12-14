@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression cases for status assignment followed by a negative check."""
+"""Regression cases for status assignment followed by a check."""
 
 from pathlib import Path
 import re
@@ -17,8 +17,10 @@ class StatusIfTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
 
-    def check_findings(self, source, expected):
-        path = self.root / "sample.c"
+    def check_findings(self, source, expected, rule="STYLE-STATUS-IF",
+                       macro=None, path=None):
+        if path is None:
+            path = self.root / "sample.c"
         path.write_text(source, encoding="utf-8")
         result = subprocess.run(
             [str(CSANE), "--no-project-config", "--file", str(path)],
@@ -26,9 +28,13 @@ class StatusIfTests(unittest.TestCase):
         )
         self.assertIn(result.returncode, (0, 1), result.stderr)
         lines = [int(number) for number in re.findall(
-            r":(\d+):\d+: error\[STYLE-STATUS-IF\]", result.stdout,
+            rf":(\d+):\d+: error\[{rule}\]", result.stdout,
         )]
         self.assertEqual(lines, expected, result.stdout + result.stderr)
+        if macro is not None:
+            self.assertEqual(re.findall(
+                r"error\[STYLE-STATUS-RUN\]: use (\w+)\(", result.stdout,
+            ), [macro] * len(expected), result.stdout)
 
     def test_exact_case_and_reused_status(self):
         self.check_findings(
@@ -116,6 +122,58 @@ class StatusIfTests(unittest.TestCase):
             "    if (status < 0) { return; }\n"
             "}\n",
             [4],
+        )
+
+    def test_run_status_pairs(self):
+        source = (
+            "void example(void) {\n"
+            "    int32 status;\n"
+            "    status = operation();\n"
+            "    ASSERT_EQ(status, 0);\n"
+            "    status = operation(\n"
+            "        first, second); // retain note\n"
+            "    ASSERT_EQ(status, 0);\n"
+            "    {\n"
+            "        int32 status = operation();\n"
+            "        ASSERT_EQ(status, 0);\n"
+            "    }\n"
+            "}\n"
+        )
+        self.check_findings(source, [3, 5, 9], "STYLE-STATUS-RUN", "RUN")
+        # The repository marker, not the checkout name or callee, selects CY_RUN.
+        src = self.root / "src"
+        src.mkdir()
+        (src / "cy_public.h").touch()
+        self.check_findings(source, [3, 5, 9], "STYLE-STATUS-RUN", "CY_RUN",
+                            src / "example.c")
+        cbase = self.root / "cbase"
+        cbase.mkdir()
+        self.check_findings(source, [3, 5, 9], "STYLE-STATUS-RUN", "RUN",
+                            cbase / "sample.c")
+
+    def test_run_ignores_nonadjacent_and_other_checks(self):
+        self.check_findings(
+            "void example(void) {\n"
+            "    int32 status;\n"
+            "    status = operation();\n"
+            "    ASSERT_EQ(status, -1);\n"
+            "    status = operation();\n"
+            "    ASSERT_EQ(status, 0, other);\n"
+            "    status = operation();\n"
+            "    use(status);\n"
+            "    ASSERT_EQ(status, 0);\n"
+            "    status = 0;\n"
+            "    ASSERT_EQ(status, 0);\n"
+            "    object.status = operation();\n"
+            "    ASSERT_EQ(status, 0);\n"
+            "    status = operation();\n"
+            "#if defined(FEATURE)\n"
+            "    ASSERT_EQ(status, 0);\n"
+            "#endif\n"
+            "    RUN(operation());\n"
+            "    ASSERT_EQ(operation(), 0);\n"
+            "}\n",
+            [], "STYLE-STATUS-RUN",
         )
 
 
