@@ -38,19 +38,31 @@ class RelatedArgumentsTests(unittest.TestCase):
             "n_prefix_one_argument_per_line": (
                 "    work(prefix,\n"
                 "         properties,\n"
-                "         nproperties);\n", []),
+                "         nproperties);\n", [4]),
             "address_of_one_argument_per_line": (
                 "    work(prefix,\n"
                 "         &properties,\n"
-                "         &nproperties);\n", []),
+                "         &nproperties);\n", [4]),
             "two_arguments": (
                 "    work(properties,\n"
-                "         nproperties);\n", []),
+                "         nproperties);\n", [3]),
             "cystemas_example": (
                 "    status = cy_fit_declaration_property_schema(kind, &prefix,\n"
                 "                                                &properties,\n"
                 "                                                &nproperties);\n",
-                []),
+                [4]),
+            "pair_80_columns": (
+                "    work_with_a_very_long_function_name_for_a_boundary(prefix,\n"
+                "                                                       properties,\n"
+                "                                                       nproperties);\n", [4]),
+            "pair_81_columns": (
+                "    work_with_a_very_long_function_name_for_a_boundaryx(prefix,\n"
+                "                                                        properties,\n"
+                "                                                        nproperties);\n", []),
+            "pair_with_comment_between": (
+                "    work(prefix,\n"
+                "         properties, // explanatory comment\n"
+                "         nproperties);\n", []),
             "existing_len_pair": (
                 "    work(prefix, properties,\n"
                 "         properties_len);\n", [3]),
@@ -75,10 +87,10 @@ class RelatedArgumentsTests(unittest.TestCase):
             "length_separate_lines": (
                 "    work(prefix,\n"
                 "         items,\n"
-                "         LENGTH(items));\n", []),
+                "         LENGTH(items));\n", [4]),
             "length_two_arguments": (
                 "    work(items,\n"
-                "         LENGTH(items));\n", []),
+                "         LENGTH(items));\n", [3]),
             "length_member_access": (
                 "    work(prefix, holder->items,\n"
                 "         LENGTH(holder->items));\n", [3]),
@@ -121,7 +133,7 @@ class RelatedArgumentsTests(unittest.TestCase):
             "opt_strlen32_separate_lines": (
                 "    work(prefix,\n"
                 "         string,\n"
-                "         opt_strlen32(string));\n", []),
+                "         opt_strlen32(string));\n", [4]),
             "opt_strlen32_member_access": (
                 "    work(prefix, holder->string,\n"
                 "         opt_strlen32(holder->string));\n", [3]),
@@ -143,7 +155,7 @@ class RelatedArgumentsTests(unittest.TestCase):
             "strlen32_separate_lines": (
                 "    work(prefix,\n"
                 "         string,\n"
-                "         strlen32(string));\n", []),
+                "         strlen32(string));\n", [4]),
             "strlen32_other_string": (
                 "    work(prefix, string,\n"
                 "         strlen32(other));\n", []),
@@ -194,7 +206,24 @@ class RelatedArgumentsTests(unittest.TestCase):
                 "declaration_separate_lines": (
                     "void work(int32 prefix,\n"
                     "          char *string,\n"
-                    "          int32 string_len);\n", []),
+                    "          int32 string_len);\n", [3]),
+                "header_pair_before_other_parameter": (
+                    "CY_PUBLIC int32\n"
+                    "cy_fit_stage_set_initial_state_active_wlen(CyFitProblem *fit,\n"
+                    "                                           int32 stage_idx,\n"
+                    "                                           char *name,\n"
+                    "                                           int32 name_len,\n"
+                    "                                           bool active) {\n"
+                    "    return 0;\n"
+                    "}\n", [5]),
+                "header_pair_joined": (
+                    "CY_PUBLIC int32\n"
+                    "cy_fit_stage_set_initial_state_active_wlen(CyFitProblem *fit,\n"
+                    "                                           int32 stage_idx,\n"
+                    "                                           char *name, int32 name_len,\n"
+                    "                                           bool active) {\n"
+                    "    return 0;\n"
+                    "}\n", []),
                 "header_same_line": (
                     "void work(int32 prefix, char *string, "
                     "int32 string_len) {}\n", []),

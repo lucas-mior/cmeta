@@ -881,7 +881,7 @@ csane_decl_signature_check(CsaneFile *file, TokenRange range) {
             count = csane_call_arguments(file, &parameters_view, parameters,
                                          256);
 
-            if (count >= 3) {
+            if (count >= 2) {
                 csane_calls_check_related(file, &parameters_view, parameters,
                                           count, true);
             }

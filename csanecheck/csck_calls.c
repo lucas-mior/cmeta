@@ -537,6 +537,9 @@ csane_calls_check_related(CsaneFile *file, CsaneTokenView *view,
         int32 b = args[i + 1].last;
         int32 line_a;
         int32 line_b;
+        SourceLocation first;
+        int32 end;
+        int32 width;
         bool related = false;
 
         if ((declaration || (args[i].identifier && args[i + 1].identifier))
@@ -554,13 +557,34 @@ csane_calls_check_related(CsaneFile *file, CsaneTokenView *view,
         }
         line_a = csane_calls_location(file, a).line;
         line_b = csane_calls_location(file, b).line;
-        if (line_a != line_b
-            && (csane_call_count_on_line(file, args, count, line_a) != 1
-                || csane_call_count_on_line(file, args, count, line_b) != 1)) {
+        if (line_a == line_b) {
+            continue;
+        }
+        if (csane_call_count_on_line(file, args, count, line_a) != 1
+            || csane_call_count_on_line(file, args, count, line_b) != 1) {
             csane_rule_issue(file, tokens->tokens[b].offset,
                              SL("FMT-RELATED-ARGS"),
                              "related arguments must be the only "
                              "arguments on their lines");
+            break;
+        }
+        if (file->column_limit <= 0
+            || !csane_wrap_safe(file, args[i].first, b, false)) {
+            continue;
+        }
+        first = csane_calls_location(file, args[i].first);
+        end = tokenization_physical_line_end_offset(tokens, line_b);
+        if (tokens->text[end - 1] == '\n') {
+            end -= 1;
+        }
+        width = csane_wrap_flat_length(tokens->text,
+                                       first.offset - first.column, end,
+                                       file->column_limit);
+        if (width >= 0 && width <= file->column_limit) {
+            csane_rule_issue(file, tokens->tokens[b].offset,
+                             SL("FMT-RELATED-ARGS"),
+                             "related arguments fit on one line but are "
+                             "split across multiple lines");
             break;
         }
     }
@@ -1320,6 +1344,7 @@ csane_calls_token_check(CsaneFile *file) {
                     csane_calls_check_format_wrap(file, _i7_view, args,
                                                   count, fmt_i, on_line);
                 }
+                csane_calls_check_related(file, _i7_view, args, count, false);
                 if (count < 3) {
                     goto _i7_done;
                 }
@@ -1341,10 +1366,8 @@ csane_calls_token_check(CsaneFile *file) {
                         second_string = i;
                     }
                 }
-                csane_calls_check_string_pair(file, args, count,
-                                              string_count, first_string,
-                                              second_string);
-                csane_calls_check_related(file, _i7_view, args, count, false);
+                csane_calls_check_string_pair(file, args, count, string_count,
+                                              first_string, second_string);
                 _i7_done: ;
             } while (false);
             anchor = first;

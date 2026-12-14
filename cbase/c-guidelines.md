@@ -1252,8 +1252,8 @@ result encodes an error number.
           symbols_equal = src_name == dst_name;
           break;
       }
-      symbols_equal = STREQUAL(src_name, strlen32(src_name), dst_name,
-                               strlen32(dst_name));
+      symbols_equal = STREQUAL(src_name, strlen32(src_name),
+                               dst_name, strlen32(dst_name));
   } while (0);
   if (symbols_equal) {
       return;
@@ -1267,8 +1267,8 @@ result encodes an error number.
       if (src_name == dst_name) {
           return;
       }
-  } else if (STREQUAL(src_name, strlen32(src_name), dst_name,
-                      strlen32(dst_name))) {
+  } else if (STREQUAL(src_name, strlen32(src_name),
+                      dst_name, strlen32(dst_name))) {
       return;
   }
   ```
