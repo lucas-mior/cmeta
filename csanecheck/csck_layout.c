@@ -1340,8 +1340,8 @@ typedef struct CsaneArithParser {
 } CsaneArithParser;
 
 static bool
-csane_layout_arith_consume(CsaneArithParser *parser, char *text,
-                           int32 text_len) {
+csane_layout_arith_consume(CsaneArithParser *parser,
+                           char *text, int32 text_len) {
     if (parser->current >= parser->end
         || !csane_layout_is(parser->view.tokens, parser->current,
                             text, text_len)) {
