@@ -1242,8 +1242,8 @@ token_range_previous_kind_at_depth(Tokenization *tokenization,
 int32
 token_range_previous_text_at_depth(Tokenization *tokenization,
                                    TokenRange range, int32 token_index,
-                                   TokenDelimiterDepth depth, char *text,
-                                   int32 text_len) {
+                                   TokenDelimiterDepth depth,
+                                   char *text, int32 text_len) {
     return token_range_previous_at_depth(tokenization, range, token_index,
                                          depth, true, TOKEN_UNKNOWN,
                                          text, text_len);
