@@ -971,8 +971,8 @@ csane_policy_config(CsanePolicy *policy, char *filename, int32 filename_len) {
 }
 
 bool
-csane_policy_filter(char *path, int32 path_len, char *filter,
-                    int32 filter_len) {
+csane_policy_filter(char *path, int32 path_len,
+                    char *filter, int32 filter_len) {
                         bool _i14_result;
                         bool _i14_predicate;
     char *basename = path;
