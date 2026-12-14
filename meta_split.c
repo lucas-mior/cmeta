@@ -282,8 +282,8 @@ test_split_literals_comments_and_flags(void) {
 
                 ASSERT(t.tokens[first].kind == TOKEN_IDENT);
             }
-            test_split_assert_text(&t, trimmed, expected[count],
-                                   strlen32(expected[count]));
+            test_split_assert_text(&t, trimmed,
+                                   expected[count], strlen32(expected[count]));
             count += 1;
         }
         ASSERT_EQ(count, 3);

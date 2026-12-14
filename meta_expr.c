@@ -48,8 +48,8 @@ expr_next(ExprCursor *c) {
 static bool
 expr_at(ExprCursor *c, int32 token_index, char *text) {
     return (token_index < c->range.end)
-           && TOKEN_IS(&c->ast->tokenization->tokens[token_index], text,
-                       strlen32(text));
+           && TOKEN_IS(&c->ast->tokenization->tokens[token_index],
+                       text, strlen32(text));
 }
 
 static void
