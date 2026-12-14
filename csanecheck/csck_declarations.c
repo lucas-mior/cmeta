@@ -1145,7 +1145,8 @@ csane_decl_scope(CsaneFile *file, TokenRange range, uint8 *lines,
  * including qualifiers and return types preceding an inline function name. */
 
 static void
-csane_decl_header(CsaneFile *file, TokenRange range) {
+csane_decl_header(CsaneFile *file, CsaneTopItem *item) {
+    TokenRange range = item->header;
     int32 open;
     CsaneTokenView view;
     int32 close;
@@ -1156,18 +1157,99 @@ csane_decl_header(CsaneFile *file, TokenRange range) {
     int32 first_column;
     int32 comma;
 
-    open = csane_decl_function_open(file, range);
-    if (open < 0) {
-        return;
-    }
     if (!csane_tokens_view(&view, file->tokens, range)) {
         return;
+    }
+    if (item->kind == CSANE_TOP_FUNCTION_DECLARATION) {
+        open = csane_tokens_next(&view, item->name_token);
+        if (!csane_decl_is(file, open, SL("("))) {
+            return;
+        }
+    } else {
+        open = csane_decl_function_open(file, range);
+        if (open < 0) {
+            return;
+        }
     }
     close = csane_tokens_match(&view, open);
     if (close < 0) {
         return;
     }
     name = csane_tokens_previous(&view, open);
+    if (item->kind == CSANE_TOP_FUNCTION_DECLARATION && !file->is_ryu
+        && name == item->name_token) {
+        Tokenization *tokens = file->tokens;
+        int32 start = csane_tokens_next(&view, range.first - 1);
+        int32 suffix = csane_tokens_next(&view, close);
+        int32 end_token = csane_decl_is(file, suffix, SL(";")) ? suffix : close;
+        int32 line = csane_local_decl_line(file, start);
+        TokenRange params = {open + 1, close};
+        int32 delimiter = csane_decl_comma(file, params);
+
+        /* A generated name such as CAT(...)(...) is not a simple name. */
+        if (csane_decl_is(file, suffix, SL("("))) {
+            return;
+        }
+        if (delimiter >= 0 && csane_local_decl_line(file, delimiter) > line
+            && csane_wrap_safe(file, start, end_token, false)) {
+            int32 offset = tokens->tokens[start].offset;
+            int32 end = tokens->tokens[open].offset + tokens->tokens[open].len;
+            int32 column;
+            bool fits;
+
+            while (offset > 0 && tokens->text[offset - 1] != '\n') {
+                offset -= 1;
+            }
+            column = csane_wrap_flat_length(tokens->text, offset, end, 0);
+            fits = column >= 0;
+            if (fits) {
+                int32 before = csane_tokens_previous(&view, name);
+                if (csane_decl_is(file, before, SL("*"))
+                    && csane_local_decl_line(file, before)
+                       < csane_local_decl_line(file, name)) {
+                    column -= 1;
+                }
+                if (csane_local_decl_line(file, name)
+                    < csane_local_decl_line(file, open)) {
+                    column -= 1;
+                }
+            }
+            /* Every parameter must fit at the proposed alignment, including
+             * its comma or the final closing parenthesis and semicolon. */
+            while (fits) {
+                int32 next = csane_decl_comma(file, params);
+                int32 begin = csane_decl_next(file, params, params.first - 1);
+                int32 last = next < close ? next : end_token;
+                int32 width;
+
+                if (next < 0) {
+                    fits = false;
+                    break;
+                }
+                if (begin >= close) {
+                    begin = close;
+                }
+                int32 param_start = tokens->tokens[begin].offset;
+                int32 param_end = tokens->tokens[last].offset
+                                  + tokens->tokens[last].len;
+                width = csane_wrap_flat_length(tokens->text, param_start,
+                                               param_end, file->column_limit);
+                fits = width >= 0 && (file->column_limit <= 0
+                                      || column + width <= file->column_limit);
+                if (next >= close) {
+                    break;
+                }
+                params.first = next + 1;
+            }
+            if (fits) {
+                csane_rule_issue(file, tokens->tokens[name].offset,
+                                 SL("FMT-FUNC-DECL-FIRST"),
+                                 "keep the declaration prefix and first "
+                                 "parameter on the same line");
+                return;
+            }
+        }
+    }
     do {
         CsaneFile *in_file = file;
 
@@ -1658,7 +1740,7 @@ csane_declarations_headers(CsaneFile *file) {
             if (name < 0 || !csane_calls_code(file, name)) {
                 continue;
             }
-            csane_decl_header(file, item->header);
+            csane_decl_header(file, item);
         }
     }
 }

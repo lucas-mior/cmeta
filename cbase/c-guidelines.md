@@ -402,6 +402,31 @@ Avoid using `SIZEOF(TypePointedTo)`. Prefer to use `SIZEOF(*pointer)`.
   ```
 
 ## Function declarations
+Keep the function qualifier (such as `CY_PUBLIC`, `CY_SHARED` or `static`),
+return type, function name and at least the first parameter on the same line
+in function declarations (prototypes). Prefer fitting the whole declaration
+on one line. Otherwise, break between parameters and align the continuation
+lines with the first parameter, following the function-call wrapping rules
+in `c-format.md`.
+
+Only break before the first parameter if the preferred layout cannot fit
+within the configured column limit (80 columns normally, 100 in `cecup/src/`),
+including the indentation and alignment of subsequent parameters. This rule
+(`FMT-FUNC-DECL-FIRST`) does not change the separate return-type line used
+in function definitions.
+
+```c
+// bad
+static int32
+cy_simulation_outcome_status(int32 execution_status, CySimulationResult *out,
+                             bool partial_valid);
+
+// good
+static int32 cy_simulation_outcome_status(int32 execution_status,
+                                          CySimulationResult *out,
+                                          bool partial_valid);
+```
+
 Most functions don't need to have an extra declaration, only the definition will
 suffice. Properly order the functions in a file so that extra declarations
 aren't needed. For functions that do need an extra pre declaration, put the

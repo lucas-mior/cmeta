@@ -911,13 +911,9 @@ typedef struct Command {
 
 void cmd_argv0_set(Command *command, char *argument);
 void cmd_child_env_apply(Command *);
-noreturn void cmd_child_exec(
-    Command *command,
-    enum CommandFlag flags,
-    int stdin_pipe[2],
-    int stdout_pipe[2],
-    int stderr_pipe[2]
-);
+noreturn void cmd_child_exec(Command *command, enum CommandFlag flags,
+                             int stdin_pipe[2], int stdout_pipe[2],
+                             int stderr_pipe[2]);
 #if OS_WINDOWS
 void cmd_windows_cmd_line(Command *command, char *cmdline, int64 cmdline_len);
 char *cmd_windows_argv0(Command *command, char *argv0_windows,

@@ -847,15 +847,12 @@ static struct Hash_map_by_value hash_create_map_by_value_value(uint32, char *);
 static struct Hash_map_by_value *hash_create_map_by_value(uint32, char *);
 static void hash_destroy_map_by_value(struct Hash_map_by_value *);
 static uint32 hash_ndeleted_map_by_value(struct Hash_map_by_value *);
-static bool hash_insert_map_by_value(
-    struct Hash_map_by_value *, int64 *, int32
-);
-static bool hash_overwrite_map_by_value(
-    struct Hash_map_by_value *, int64 *, int32
-);
-static bool hash_lookup_map_by_value(
-    struct Hash_map_by_value *, int64 *, int32 *
-);
+static bool hash_insert_map_by_value(struct Hash_map_by_value *, int64 *,
+                                     int32);
+static bool hash_overwrite_map_by_value(struct Hash_map_by_value *, int64 *,
+                                        int32);
+static bool hash_lookup_map_by_value(struct Hash_map_by_value *, int64 *,
+                                     int32 *);
 static bool hash_remove_map_by_value(struct Hash_map_by_value *, int64 *);
 
 #define HASH_KEY_TYPE int64

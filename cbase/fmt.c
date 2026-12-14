@@ -2710,10 +2710,9 @@ fmt_ldouble_generate_exp_body(FormatSpec *spec, ldouble value,
     return status;
 }
 
-static int32
-fmt_ldouble_generate_body(FormatSpec *spec, ldouble value,
-                          char *buffer, int32 capacity,
-                          FormatBigUInt *integer);
+static int32 fmt_ldouble_generate_body(FormatSpec *spec, ldouble value,
+                                       char *buffer, int32 capacity,
+                                       FormatBigUInt *integer);
 
 static int32
 fmt_ldouble_parse_decimal_exponent(char *body, int32 body_len,
@@ -3324,9 +3323,8 @@ fmt_float_generate_hex_body(FormatSpec *spec, double value,
                                          exponent, upper);
 }
 
-static int32
-fmt_float_generate_body(FormatSpec *spec, double value,
-                        char *buffer, int32 capacity);
+static int32 fmt_float_generate_body(FormatSpec *spec, double value,
+                                     char *buffer, int32 capacity);
 
 static int32
 fmt_float_parse_exponent(char *body, int32 body_len, int32 *exponent) {

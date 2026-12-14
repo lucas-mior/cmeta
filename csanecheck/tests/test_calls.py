@@ -42,10 +42,62 @@ class CallLayoutTests(unittest.TestCase):
         result = subprocess.run([str(CSANE), "--no-project-config", "--file", str(path)],
                                 cwd=self.root, text=True,
                                 capture_output=True, check=False)
-        findings = re.findall(r":(\d+):\d+: error\[FMT-FUNC-WRAP\]",
-                              result.stdout)
-        self.assertEqual(findings, ["2", "5"],
+        findings = re.findall(
+            r":(\d+):\d+: error\[(FMT-FUNC-WRAP|FMT-FUNC-DECL-FIRST)\]",
+            result.stdout,
+        )
+        self.assertEqual(findings, [("2", "FMT-FUNC-WRAP"),
+                                    ("5", "FMT-FUNC-DECL-FIRST")],
                          result.stdout + result.stderr)
+
+    def test_declaration_first_parameter_respects_column_limit(self):
+        source = (
+            "static int32\n"
+            "cy_simulation_outcome_status(int32 execution_status,\n"
+            "                             CySimulationResult *out,\n"
+            "                             bool partial_valid);\n"
+            "static int32 cy_simulation_outcome_status(int32 execution_status,\n"
+            "                                          CySimulationResult *out,\n"
+            "                                          bool partial_valid);\n"
+            "CY_PUBLIC void public_function(\n"
+            "    int32 a, int32 b);\n"
+            "CY_SHARED char *\n"
+            "shared_function(void);\n"
+            "static void\n"
+            "callback_function(void (*callback)(int32, int32), int32 a);\n"
+            "void\n"
+            "attributed_function(char *format, ...) ATTR_PRINTF(1, 2);\n"
+            "static int32\n"
+            "definition(int32 a) { return a; }\n"
+            "void comment(/* preserve */\n"
+            "    int32 a);\n"
+            "static void declaration_with_a_long_name_and_parameters(\n"
+            "    int32 first_argument_with_long_name,\n"
+            "    int32 second_argument_with_long_name\n"
+            ");\n"
+            "static void later_parameter_with_a_long_name(\n"
+            "    int32 a,\n"
+            "    int32 second_argument_with_a_long_descriptive_name\n"
+            ");\n"
+        )
+        for directory, expected in (
+            ("src", ["2", "8", "11", "13", "15"]),
+            ("cecup/src", ["2", "8", "11", "13", "15", "20", "24"]),
+        ):
+            with self.subTest(directory=directory):
+                path = self.root / directory / "prototype.c"
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(source, encoding="utf-8")
+                result = subprocess.run(
+                    [str(CSANE), "--no-project-config", "--file", str(path)],
+                    cwd=self.root, text=True, capture_output=True, check=False,
+                )
+                findings = re.findall(
+                    r":(\d+):\d+: error\[FMT-FUNC-DECL-FIRST\]",
+                    result.stdout,
+                )
+                self.assertEqual(findings, expected,
+                                 result.stdout + result.stderr)
 
     def test_inline_function_header_parameter_alignment(self):
         path = self.root / "src" / "inline_headers.c"
