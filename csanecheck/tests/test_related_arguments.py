@@ -131,6 +131,22 @@ class RelatedArgumentsTests(unittest.TestCase):
             "opt_strlen32_extra_argument": (
                 "    work(prefix, string,\n"
                 "         opt_strlen32(string, extra));\n", []),
+            "strlen32_shared_first_line": (
+                "    work(prefix, string,\n"
+                "         strlen32(string));\n", [3]),
+            "strlen32_shared_second_line": (
+                "    work(prefix,\n"
+                "         string,\n"
+                "         strlen32(string), tail);\n", [4]),
+            "strlen32_same_line": (
+                "    work(prefix, string, strlen32(string));\n", []),
+            "strlen32_separate_lines": (
+                "    work(prefix,\n"
+                "         string,\n"
+                "         strlen32(string));\n", []),
+            "strlen32_other_string": (
+                "    work(prefix, string,\n"
+                "         strlen32(other));\n", []),
             "unrelated_names": (
                 "    work(prefix, properties,\n"
                 "         notproperties, tail);\n", []),

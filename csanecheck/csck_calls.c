@@ -277,9 +277,10 @@ csane_call_arguments(CsaneFile *file, CsaneTokenView *view,
     return count;
 }
 
-/* A value and LENGTH(value) or opt_strlen32(value) are related only when
- * the complete expression is identical on both sides. Ignore whitespace and
- * comments, but not extra operations or arguments to the length call. */
+/* A value and LENGTH(value), opt_strlen32(value), or strlen32(value) are
+ * related only when the complete expression is identical on both sides.
+ * Ignore whitespace and comments, but not extra operations or arguments to
+ * the length call. */
 static bool
 csane_call_matching_length(CsaneFile *file, CsaneTokenView *view,
                            CsaneCallArgument *array,
@@ -294,7 +295,8 @@ csane_call_matching_length(CsaneFile *file, CsaneTokenView *view,
 
     if (tokens->tokens[array->first].kind != TOKEN_IDENT
         || (!TOKEN_IS(&tokens->tokens[length->first], "LENGTH")
-            && !TOKEN_IS(&tokens->tokens[length->first], "opt_strlen32"))) {
+            && !TOKEN_IS(&tokens->tokens[length->first], "opt_strlen32")
+            && !TOKEN_IS(&tokens->tokens[length->first], "strlen32"))) {
         return false;
     }
     open = csane_call_next(file, length_range, length->first);

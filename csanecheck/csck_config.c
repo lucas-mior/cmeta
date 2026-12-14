@@ -42,9 +42,11 @@ csane_number(char *text, int32 text_len, int32 *out) {
 }
 
 bool
-csane_policy_add_regex(CsanePatterns *patterns, char *text, int32 text_len,
-                       char *id, int32 id_len, char *function,
-                       int32 function_len, int32 columns) {
+csane_policy_add_regex(CsanePatterns *patterns,
+                       char *text, int32 text_len,
+                       char *id, int32 id_len,
+                       char *function, int32 function_len,
+                       int32 columns) {
     CsanePattern pattern = {0};
 #if OS_UNIX
     int result;
