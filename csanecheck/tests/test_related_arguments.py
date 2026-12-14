@@ -109,6 +109,28 @@ class RelatedArgumentsTests(unittest.TestCase):
             "length_not_first_argument": (
                 "    work(prefix, &items,\n"
                 "         LENGTH(items));\n", []),
+            "opt_strlen32_shared_first_line": (
+                "    work(prefix, string,\n"
+                "         opt_strlen32(string));\n", [3]),
+            "opt_strlen32_shared_second_line": (
+                "    work(prefix,\n"
+                "         string,\n"
+                "         opt_strlen32(string), tail);\n", [4]),
+            "opt_strlen32_same_line": (
+                "    work(prefix, string, opt_strlen32(string));\n", []),
+            "opt_strlen32_separate_lines": (
+                "    work(prefix,\n"
+                "         string,\n"
+                "         opt_strlen32(string));\n", []),
+            "opt_strlen32_member_access": (
+                "    work(prefix, holder->string,\n"
+                "         opt_strlen32(holder->string));\n", [3]),
+            "opt_strlen32_other_string": (
+                "    work(prefix, string,\n"
+                "         opt_strlen32(other));\n", []),
+            "opt_strlen32_extra_argument": (
+                "    work(prefix, string,\n"
+                "         opt_strlen32(string, extra));\n", []),
             "unrelated_names": (
                 "    work(prefix, properties,\n"
                 "         notproperties, tail);\n", []),
@@ -127,6 +149,43 @@ class RelatedArgumentsTests(unittest.TestCase):
                 with self.subTest(case=name):
                     path.write_text("void f(void) {\n" + body + "}\n",
                                     encoding="utf-8")
+                    result = subprocess.run(
+                        [str(CSANE), "--no-project-config", "--file", str(path)],
+                        cwd=tmp, text=True, capture_output=True,
+                        check=False,
+                    )
+                    self.assertIn(result.returncode, (0, 1), result.stderr)
+                    found = [int(line) for line in re.findall(
+                        r":(\d+):\d+: error\[FMT-RELATED-ARGS\]",
+                        result.stdout,
+                    )]
+                    self.assertEqual(found, expected_lines,
+                                     result.stdout + result.stderr)
+
+            signatures = {
+                "declaration_len_pair": (
+                    "void work(int32 prefix, char *string,\n"
+                    "          int32 string_len);\n", [2]),
+                "header_len_pair": (
+                    "void work(int32 prefix, char *string,\n"
+                    "          int32 string_len) {}\n", [2]),
+                "declaration_n_pair": (
+                    "void work(int32 prefix, char *items,\n"
+                    "          int32 nitems);\n", [2]),
+                "header_xy_pair": (
+                    "void work(int32 prefix, int32 axis_x,\n"
+                    "          int32 axis_y) {}\n", [2]),
+                "declaration_separate_lines": (
+                    "void work(int32 prefix,\n"
+                    "          char *string,\n"
+                    "          int32 string_len);\n", []),
+                "header_same_line": (
+                    "void work(int32 prefix, char *string, "
+                    "int32 string_len) {}\n", []),
+            }
+            for name, (source, expected_lines) in signatures.items():
+                with self.subTest(case=name):
+                    path.write_text(source, encoding="utf-8")
                     result = subprocess.run(
                         [str(CSANE), "--no-project-config", "--file", str(path)],
                         cwd=tmp, text=True, capture_output=True,

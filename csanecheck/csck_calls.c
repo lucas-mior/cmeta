@@ -277,9 +277,9 @@ csane_call_arguments(CsaneFile *file, CsaneTokenView *view,
     return count;
 }
 
-/* An array and LENGTH(array) are related only when the complete array
- * expression is identical on both sides. Ignore whitespace and comments,
- * but not extra operations or arguments to LENGTH. */
+/* A value and LENGTH(value) or opt_strlen32(value) are related only when
+ * the complete expression is identical on both sides. Ignore whitespace and
+ * comments, but not extra operations or arguments to the length call. */
 static bool
 csane_call_matching_length(CsaneFile *file, CsaneTokenView *view,
                            CsaneCallArgument *array,
@@ -293,7 +293,8 @@ csane_call_matching_length(CsaneFile *file, CsaneTokenView *view,
     int32 right;
 
     if (tokens->tokens[array->first].kind != TOKEN_IDENT
-        || !TOKEN_IS(&tokens->tokens[length->first], "LENGTH")) {
+        || (!TOKEN_IS(&tokens->tokens[length->first], "LENGTH")
+            && !TOKEN_IS(&tokens->tokens[length->first], "opt_strlen32"))) {
         return false;
     }
     open = csane_call_next(file, length_range, length->first);
@@ -521,6 +522,46 @@ csane_call_count_on_line(CsaneFile *file, CsaneCallArgument *args,
         }
     }
     return result;
+}
+
+static void
+csane_calls_check_related(CsaneFile *file, CsaneTokenView *view,
+                          CsaneCallArgument *args, int32 count,
+                          bool declaration) {
+    Tokenization *tokens = file->tokens;
+
+    for (int32 i = 0; i + 1 < count; i += 1) {
+        int32 a = args[i].last;
+        int32 b = args[i + 1].last;
+        int32 line_a;
+        int32 line_b;
+        bool related = false;
+
+        if ((declaration || (args[i].identifier && args[i + 1].identifier))
+            && tokens->tokens[a].kind == TOKEN_IDENT
+            && tokens->tokens[b].kind == TOKEN_IDENT) {
+            related = csane_calls_related(&tokens->tokens[a],
+                                          &tokens->tokens[b]);
+        }
+        if (!related && !declaration) {
+            related = csane_call_matching_length(file, view, &args[i],
+                                                 &args[i + 1]);
+        }
+        if (!related) {
+            continue;
+        }
+        line_a = csane_calls_location(file, a).line;
+        line_b = csane_calls_location(file, b).line;
+        if (line_a != line_b
+            && (csane_call_count_on_line(file, args, count, line_a) != 1
+                || csane_call_count_on_line(file, args, count, line_b) != 1)) {
+            csane_rule_issue(file, tokens->tokens[b].offset,
+                             SL("FMT-RELATED-ARGS"),
+                             "related arguments must be the only "
+                             "arguments on their lines");
+            break;
+        }
+    }
 }
 
 /* Recognized file-scope macro invocations have their own first-argument
@@ -1301,41 +1342,7 @@ csane_calls_token_check(CsaneFile *file) {
                 csane_calls_check_string_pair(file, args, count,
                                               string_count, first_string,
                                               second_string);
-                for (int32 i = 0; i + 1 < count; i += 1) {
-                    int32 a;
-                    int32 b;
-                    int32 line_a;
-                    int32 line_b;
-                    bool related = false;
-
-                    a = args[i].last;
-                    b = args[i + 1].last;
-                    if (args[i].identifier && args[i + 1].identifier) {
-                        related = csane_calls_related(&ftokens->tokens[a],
-                                                      &ftokens->tokens[b]);
-                    }
-                    if (!related) {
-                        related = csane_call_matching_length(file,
-                                                             _i7_view, &args[i],
-                                                             &args[i + 1]);
-                    }
-                    if (!related) {
-                        continue;
-                    }
-                    line_a = csane_calls_location(file, a).line;
-                    line_b = csane_calls_location(file, b).line;
-                    if (line_a != line_b
-                        && (csane_call_count_on_line(file, args, count,
-                                                     line_a) != 1
-                            || csane_call_count_on_line(file, args, count,
-                                                        line_b) != 1)) {
-                        csane_rule_issue(file, ftokens->tokens[b].offset,
-                                         SL("FMT-RELATED-ARGS"),
-                                         "related arguments must be the only "
-                                         "arguments on their lines");
-                        break;
-                    }
-                }
+                csane_calls_check_related(file, _i7_view, args, count, false);
                 _i7_done: ;
             } while (false);
             anchor = first;

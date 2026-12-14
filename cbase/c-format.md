@@ -867,8 +867,9 @@ function_with_long_name_and_multiple_arguments(MyStruct *handle,
                                                double a, double b);
 ```
 
-In calls/definitions/headers, keep a variable with its `_len`, or an
-array with `LENGTH(array)`, on the same line whenever possible:
+In calls/definitions/headers, keep a variable with its `_len`, an
+array with `LENGTH(array)`, or a string with `opt_strlen32(string)` on the
+same line whenever possible:
 ```c
 // bad
 static void

@@ -872,6 +872,21 @@ csane_decl_signature_check(CsaneFile *file, TokenRange range) {
     }
     csane_decl_parameter_checks(file, args,
                                 !csane_decl_word(file, name, SL("main")));
+    {
+        CsaneTokenView parameters_view;
+        CsaneCallArgument parameters[256];
+        int32 count;
+
+        if (csane_tokens_view(&parameters_view, file->tokens, args)) {
+            count = csane_call_arguments(file, &parameters_view, parameters,
+                                         256);
+
+            if (count >= 3) {
+                csane_calls_check_related(file, &parameters_view, parameters,
+                                          count, true);
+            }
+        }
+    }
     token = csane_tokens_next(&view, range.first - 1);
     while (token >= range.first && token < close) {
         if (csane_decl_word(file, token, SL("const"))) {
