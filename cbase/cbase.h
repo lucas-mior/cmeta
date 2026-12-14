@@ -31,8 +31,8 @@ noreturn void fatal(int32 status);
 void error_impl(char *file, int32 line, char *func, char *format, ...)
     ATTR_PRINTF(4, 5);
 int memcmp64(void *left, void *right, int64 size);
-void *memmem64(void *haystack, int64 haystack_len, void *needle,
-               int64 needle_len);
+void *memmem64(void *haystack, int64 haystack_len,
+               void *needle, int64 needle_len);
 void *memchr64(void *pointer, int32 value, int64 size);
 void *memrchr64(void *pointer, int32 value, int64 size);
 bool util_glob_match(char *string, int32 string_len,
