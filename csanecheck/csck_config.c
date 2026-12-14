@@ -790,8 +790,9 @@ csane_known_rule(char *id, int32 id_len) {
  * --config portable when the executable is invoked from another directory.
  */
 static char *
-csane_config_path(char *filename, int32 filename_len, char *path,
-                  int32 path_len, int32 *result_len) {
+csane_config_path(char *filename, int32 filename_len,
+                  char *path, int32 path_len,
+                  int32 *result_len) {
     int32 slash = -1;
     char *result;
 
