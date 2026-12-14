@@ -191,8 +191,9 @@ csane_policy_macro_allowed(CsanePolicy *policy, char *path, int32 path_len,
 /* A typedef exception is matched against its alias, not against an
  * enclosing function or every declaration in the same source file. */
 bool
-csane_policy_typedef_allowed(CsanePolicy *policy, char *path,
-                             int32 path_len, char *rule_id, int32 rule_id_len,
+csane_policy_typedef_allowed(CsanePolicy *policy,
+                             char *path, int32 path_len,
+                             char *rule_id, int32 rule_id_len,
                              Token *alias) {
     for (int32 i = 0; i < ARRAY_LEN(policy->typedef_exemptions.items); i += 1) {
         CsanePattern *pattern = &policy->typedef_exemptions.items[i];
