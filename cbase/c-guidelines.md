@@ -418,13 +418,26 @@ in function definitions.
 ```c
 // bad
 static int32
-cy_simulation_outcome_status(int32 execution_status, CySimulationResult *out,
-                             bool partial_valid);
+cy_simulation_outcome_status(int32, CySimulationResult *, bool);
 
 // good
-static int32 cy_simulation_outcome_status(int32 execution_status,
-                                          CySimulationResult *out,
-                                          bool partial_valid);
+static int32 cy_simulation_outcome_status(int32, CySimulationResult *, bool);
+```
+
+In standalone function declarations, omit parameter names for types that occur
+only once in the parameter list. If a type occurs two or more times, name all
+parameters of that type, even when they are not adjacent. Definitions, function
+pointer typedefs and callback parameter lists are not subject to this rule.
+Keep names required by another part of the declaration (such as an array bound).
+`STYLE-DECL-PARAM-NAME` compares the written types, including pointer depth
+and qualifiers, ignoring whitespace, comments and declarator names. It does
+not resolve typedef aliases or expand macros. Declarations that cannot be
+parsed reliably, such as those spanning preprocessor directives, are skipped.
+
+```c
+static void function1(char *, int32);
+static void function2(char *name, char *other);
+static void function3(char *, int32 count, int32 cap);
 ```
 
 Most functions don't need to have an extra declaration, only the definition will

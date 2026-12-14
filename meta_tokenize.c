@@ -436,7 +436,7 @@ tokenization_build_significant_index(Tokenization *tokenization) {
     return;
 }
 
-static void tokenization_build_delimiter_index(Tokenization *tokenization);
+static void tokenization_build_delimiter_index(Tokenization *);
 
 Tokenization
 tokenize_with_flags(char *text, int32 text_len, int32 flags) {

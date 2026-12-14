@@ -398,17 +398,19 @@ bool char_is_number_body(char);
 bool char_is_operator_or_punct(char);
 void free_tokenization(Tokenization *);
 bool line_starts_preprocessor(char *, int32);
-int32 literal_quote_index(char *, int32, int32);
-enum TokenKind operator_or_punct_category(char *, int32, int32, int32 *);
-int32 scan_block_comment(char *, int32, int32, bool *);
-int32 scan_line_comment(char *, int32, int32);
-int32 scan_literal_token(char *, int32, int32);
-int32 scan_number_literal(char *, int32, int32);
+int32 literal_quote_index(char *, int32 text_len, int32 start);
+enum TokenKind operator_or_punct_category(char *, int32 len, int32 start,
+                                          int32 *);
+int32 scan_block_comment(char *, int32 len, int32 start, bool *);
+int32 scan_line_comment(char *, int32 text_len, int32 start);
+int32 scan_literal_token(char *, int32 text_len, int32 start);
+int32 scan_number_literal(char *, int32 text_len, int32 start);
 bool token_is_number(Token *);
 bool token_is_trivia(Token *);
 bool token_is_open_delimiter(Token *);
 bool token_is_close_delimiter(Token *);
-bool token_delimiter_depth_equal(TokenDelimiterDepth, TokenDelimiterDepth);
+bool token_delimiter_depth_equal(TokenDelimiterDepth left,
+                                 TokenDelimiterDepth right);
 bool token_delimiter_depth_is_zero(TokenDelimiterDepth);
 /* Empty token ranges contain no significant tokens after trimming trivia. */
 bool token_range_is_empty(Tokenization *, TokenRange);
@@ -421,12 +423,13 @@ int32 token_range_last_significant(Tokenization *, TokenRange);
  */
 int32 token_range_next_kind(Tokenization *, TokenRange, int32, enum TokenKind);
 int32 token_range_next_significant(Tokenization *, TokenRange, int32);
-int32 token_range_next_text(Tokenization *, TokenRange, int32, char *, int32);
+int32 token_range_next_text(Tokenization *, TokenRange, int32 token_index,
+                            char *, int32 text_len);
 int32 token_range_previous_kind(Tokenization *, TokenRange, int32,
                                 enum TokenKind);
 int32 token_range_previous_significant(Tokenization *, TokenRange, int32);
-int32 token_range_previous_text(Tokenization *, TokenRange, int32,
-                                char *, int32);
+int32 token_range_previous_text(Tokenization *, TokenRange, int32 token_index,
+                                char *, int32 text_len);
 /*
  * Depth is measured before the token at token_index. token_index may equal
  * range.end, which returns the final depth. False means malformed nesting.
@@ -438,22 +441,27 @@ int32 token_range_matching_delimiter_forward(Tokenization *, TokenRange, int32);
 int32 token_range_matching_delimiter_reverse(Tokenization *, TokenRange, int32);
 int32 token_range_next_kind_at_depth(Tokenization *, TokenRange, int32,
                                      TokenDelimiterDepth, enum TokenKind);
-int32 token_range_next_text_at_depth(Tokenization *, TokenRange, int32,
-                                     TokenDelimiterDepth, char *, int32);
+int32 token_range_next_text_at_depth(Tokenization *, TokenRange,
+                                     int32 token_index, TokenDelimiterDepth,
+                                     char *, int32 text_len);
 int32 token_range_previous_kind_at_depth(Tokenization *, TokenRange, int32,
                                          TokenDelimiterDepth, enum TokenKind);
-int32 token_range_previous_text_at_depth(Tokenization *, TokenRange, int32,
-                                         TokenDelimiterDepth, char *, int32);
+int32 token_range_previous_text_at_depth(Tokenization *, TokenRange,
+                                         int32 token_index, TokenDelimiterDepth,
+                                         char *, int32 text_len);
 /* Compares exact token kind/text sequences after ignoring trivia. */
-bool token_range_significant_equal(Tokenization *, TokenRange,
-                                   Tokenization *, TokenRange);
+bool token_range_significant_equal(Tokenization *left, TokenRange left_range,
+                                   Tokenization *right, TokenRange right_range);
 SourceRange token_range_source_range(Tokenization *, TokenRange);
 TokenRange token_range_trim_trivia(Tokenization *, TokenRange);
-bool tokenization_blank_line_between(Tokenization *, int32, int32);
-bool tokenization_comment_between(Tokenization *, int32, int32);
+bool tokenization_blank_line_between(Tokenization *, int32 left_index,
+                                     int32 right_index);
+bool tokenization_comment_between(Tokenization *, int32 left_index,
+                                  int32 right_index);
 int32 tokenization_find_matching(Tokenization *, int32);
 bool tokenization_is_in_preprocessor_define(Tokenization *, int32);
-bool tokenization_line_continuation_between(Tokenization *, int32, int32);
+bool tokenization_line_continuation_between(Tokenization *, int32 left_index,
+                                            int32 right_index);
 
 /*
  * Split at exact separator tokens outside balanced (), [] and {}.
@@ -474,8 +482,9 @@ bool token_range_split_init(TokenRangeSplit *, Tokenization *, TokenRange,
 bool token_range_split_next(TokenRangeSplit *, TokenRange *);
 bool token_range_split_next_spans(TokenRangeSplit *, TokenRange *,
                                   SourceRange *);
-int32 token_range_split_collect(Tokenization *, TokenRange, char *, int32,
-                                TokenRange *, int32);
+int32 token_range_split_collect(Tokenization *, TokenRange, char *,
+                                int32 separator_len, TokenRange *,
+                                int32 capacity);
 
 /*
  * Raw preprocessor structure. No directives are expanded. Directive source
@@ -559,11 +568,12 @@ bool c_preprocessor_analysis_init(CPreprocessorAnalysis *, Tokenization *);
 void c_preprocessor_analysis_free(CPreprocessorAnalysis *);
 /* Invalid token indices produce false and do not modify the outputs. */
 bool c_preprocessor_token_context(CPreprocessorAnalysis *, int32,
-                                  enum CPreprocessorTokenRole *, int32 *,
-                                  int32 *);
+                                  enum CPreprocessorTokenRole *,
+                                  int32 *directive_index, int32 *branch_index);
 
 int32 tokenization_logical_line_start_offset(Tokenization *, int32);
-bool tokenization_newline_between(Tokenization *, int32, int32);
+bool tokenization_newline_between(Tokenization *, int32 left_index,
+                                  int32 right_index);
 int32 tokenization_next_significant(Tokenization *, int32);
 int32 tokenization_physical_line_count(Tokenization *);
 /* Physical line arguments are 1-based; end offsets are exclusive. */
@@ -577,15 +587,18 @@ int32 tokenization_token_at_or_after_offset(Tokenization *, int32);
 SourceLocation tokenization_token_location(Tokenization *, int32);
 Tokenization tokenize(char *, int32);
 /* Unlike tokenize, owns a copy of the text until free_tokenization. */
-Tokenization tokenize_copy(char *, int32, int32);
-Tokenization tokenize_with_flags(char *, int32, int32);
-void c_emit_wrapped_expr(String *, char *, char *, char *, char *);
+Tokenization tokenize_copy(char *, int32 text_len, int32 flags);
+Tokenization tokenize_with_flags(char *, int32 text_len, int32 flags);
+void c_emit_wrapped_expr(String *, char *indent, char *prefix, char *expr,
+                         char *suffix);
 String c_identifier(char *, int32);
 bool c_identifier_is_keyword(char *);
 String c_string_literal(char *, int32);
 void emit_int_array_init(String *, char *, int32 *, int32);
-void emit_lens_init(String *, char *, char **, int32 *, int32, char *);
-void emit_string_array_init(String *, char *, char **, int32 *, int32, char *);
+void emit_lens_init(String *, char *field, char **, int32 *, int32,
+                    char *fallback_prefix);
+void emit_string_array_init(String *, char *field, char **, int32 *, int32,
+                            char *fallback_prefix);
 void emit_u64_array_init(String *, char *, uint64 *, int32);
 
 #define token_is_2(TOKEN, WHAT) \

@@ -24,12 +24,12 @@
 #define HASH_SLOT_FREE     0
 #define HASH_SLOT_DELETED -1
 
-INLINE uint64 hash_function(void *key, int32 key_length);
-INLINE uint32 hash_normal(void *map, uint64 hash);
-INLINE uint32 hash_capacity(void *map);
-INLINE uint32 hash_length(void *map);
+INLINE uint64 hash_function(void *, int32);
+INLINE uint32 hash_normal(void *, uint64);
+INLINE uint32 hash_capacity(void *);
+INLINE uint32 hash_length(void *);
 #if DEBUGGING
-INLINE uint32 hash_expected_collisions(void *map);
+INLINE uint32 hash_expected_collisions(void *);
 #endif
 
 struct CommonBucket;

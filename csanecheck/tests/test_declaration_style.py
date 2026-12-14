@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CHECKER = ROOT / "bin/csanecheck"
 DIAGNOSTIC = re.compile(r"error\[([A-Z][A-Z0-9-]+)\]")
 RULES = frozenset({
+    "STYLE-DECL-PARAM-NAME",
     "TYPE-CONST-SIGNATURE",
     "TYPE-ENUM-TYPEDEF",
     "TYPE-POINTER-TYPEDEF",
@@ -46,12 +47,43 @@ class DeclarationStyleTests(unittest.TestCase):
 
     def test_const_is_forbidden_only_in_function_signatures(self):
         self.check("""static const int32 data = 1;
-int32 declared(const char *text);
+int32 declared(const char *);
 int32 defined(int32 *const pointer) {
     int32 value = *(const int32 *)pointer;
     return value;
 }
 """, ["TYPE-CONST-SIGNATURE", "TYPE-CONST-SIGNATURE"])
+
+    def test_standalone_parameter_names_follow_repeated_types(self):
+        result = self.check("""static void function1(char *, int32);
+static void function2(char *name, char *other);
+static void function3(char *, int32 count, int32 cap);
+void unique(char *name, int32 count);
+void repeated(char *, int32, char *other);
+void repeated_all(int32, int32);
+void pointers(char *, char **, char ***);
+void repeated_pointer(char *, char **, char *);
+void callback(void (*)(int32 named), int32);
+void callbacks(void (*first)(int32 a), void (*second)(int32 b));
+void unnamed_callbacks(void (*)(int32 a), void (*)(int32 b));
+void tags(struct Item *, struct Item *, struct Other *);
+void variadic(char *, ...);
+void attributed(char *, ...) ATTR_PRINTF(1, 2);
+void empty(void);
+void bound(int32 count, double [count]);
+void definition(char *name, int32 count) {}
+typedef void (*Callback)(char *name, int32 count);
+struct Callbacks { void (*callback)(char *name, int32 count); };
+CY_PUBLIC void exported(char *name, int32);
+CY_SHARED int32 shared(int32, int32);
+void attributed_named(char *format, ...) ATTR_PRINTF(1, 2);
+void lowercase_type(example_t, example_t);
+""", ["STYLE-DECL-PARAM-NAME"]*17)
+        lines = re.findall(r":(\d+):\d+: error\[STYLE-DECL-PARAM-NAME\]",
+                           result.stdout)
+        self.assertEqual([int(line) for line in lines],
+                         [4, 4, 5, 6, 6, 8, 8, 11, 11, 12, 12,
+                          20, 21, 21, 22, 23, 23], result.stdout)
 
     def test_external_api_const_exception_is_function_scoped(self):
         policy = self.root / "policy.conf"

@@ -174,7 +174,7 @@ unit_unsupported(UnitCursor *c, int32 first,
     return node;
 }
 
-static void unit_parse_region(UnitCursor *, int32, int32 *, int32 *);
+static void unit_parse_region(UnitCursor *, int32, int32 *head, int32 *tail);
 
 static int32
 unit_preprocessor(UnitCursor *c, int32 first, int32 directive) {

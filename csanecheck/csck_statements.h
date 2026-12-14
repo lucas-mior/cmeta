@@ -49,6 +49,6 @@ typedef struct CsaneStatements {
  */
 bool csane_statements_init(CsaneStatements *, CsaneTopLevels *);
 void csane_statements_free(CsaneStatements *);
-int32 csane_statements_at_token(CsaneStatements *, int32, int32);
+int32 csane_statements_at_token(CsaneStatements *, int32 function, int32 token);
 
 #endif /* CSANECHECK_STATEMENTS_H */

@@ -1351,7 +1351,8 @@ csane_layout_arith_consume(CsaneArithParser *parser,
     return true;
 }
 
-static int32 csane_layout_arith_expression(CsaneArithParser *, int32, int32);
+static int32 csane_layout_arith_expression(CsaneArithParser *, int32 precedence,
+                                           int32 depth);
 
 static int32
 csane_layout_arith_operand(CsaneArithParser *parser, int32 depth) {

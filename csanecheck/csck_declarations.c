@@ -1144,6 +1144,152 @@ csane_decl_scope(CsaneFile *file, TokenRange range, uint8 *lines,
 /* Wrapping depends on the width of the entire physical header line,
  * including qualifiers and return types preceding an inline function name. */
 
+typedef struct CsaneDeclParameter {
+    int32 name;
+    int32 first;
+    int32 *type;
+    bool repeated;
+} CsaneDeclParameter;
+
+static void
+csane_decl_parameter_names(CsaneFile *file, CsaneTopItem *item) {
+    TokenRange range = item->tokens;
+    Tokenization *tokens = file->tokens;
+    CAst ast;
+    CDeclParseResult result;
+    int32 function = -1;
+    CsaneDeclParameter *params = NULL;
+    bool *names = NULL;
+
+    if (csane_policy_rule_allowed(file->policy, file->path, file->path_len,
+                                  SL("STYLE-DECL-PARAM-NAME"),
+                                  &tokens->tokens[item->name_token])) {
+        return;
+    }
+    /* A conditional parameter list cannot be parsed as one declaration. */
+    for (int32 i = range.first; i < range.end; i += 1) {
+        if (file->preprocessor->token_roles
+            && file->preprocessor->token_roles[i] != C_PP_TOKEN_CODE) {
+            return;
+        }
+    }
+    if (!c_ast_init(&ast, tokens)) {
+        return;
+    }
+    ast.infer_type_names = true;
+    ast.infer_external = true;
+    for (int32 i = range.first; i < range.end; i += 1) {
+        if (csane_decl_known_type(file, i)
+            && c_ast_lookup(&ast, i) == C_NAME_UNKNOWN) {
+            c_ast_bind(&ast, i, C_NAME_TYPEDEF);
+        }
+    }
+    result = c_ast_parse_declaration(&ast, range);
+    if (result.status != C_DECL_PARSE_OK || result.next_token != range.end) {
+        goto done;
+    }
+    CDeclaration *decl = &ast.declarations[result.declaration];
+    if (decl->is_typedef || decl->is_function_definition
+        || decl->declarator_count != 1) {
+        goto done;
+    }
+    for (int32 i = decl->first_declarator; i >= 0;
+         i = ast.declarators[i].inner) {
+        CDeclaratorNode *node = &ast.declarators[i];
+        if (node->kind == C_DECL_FUNCTION) {
+            function = i;
+        } else if (node->kind == C_DECL_POINTER || node->kind == C_DECL_ARRAY) {
+            function = -1;
+        } else if (node->kind == C_DECL_NAME
+                   && node->name_token != item->name_token) {
+            goto done;
+        }
+    }
+    if (function < 0) {
+        goto done;
+    }
+    /* Remove declarator names, including names inside callback types, from
+     * the type comparison. Keep all other tokens, including pointer stars. */
+    ARRAY_INIT_COUNT(names, range.end - range.first);
+    memset64(names, 0, ARRAY_LEN(names)*SIZEOF(*names));
+    for (int32 i = 0; i < ARRAY_LEN(ast.declarators); i += 1) {
+        CDeclaratorNode *node = &ast.declarators[i];
+        if (node->kind == C_DECL_NAME) {
+            names[node->name_token - range.first] = true;
+        }
+    }
+    for (int32 i = ast.declarators[function].first_parameter; i >= 0;
+         i = ast.declarations[i].next) {
+        CDeclaration *param = &ast.declarations[i];
+        CsaneDeclParameter current = {
+            .name = -1,
+            .first = param->tokens.first,
+        };
+
+        for (int32 j = param->first_declarator; j >= 0;
+             j = ast.declarators[j].inner) {
+            if (ast.declarators[j].kind == C_DECL_NAME) {
+                current.name = ast.declarators[j].name_token;
+                break;
+            }
+        }
+        for (int32 j = param->tokens.first; j < param->tokens.end; j += 1) {
+            if (!names[j - range.first]
+                && !token_is_trivia(&tokens->tokens[j])) {
+                ARRAY_PUSH(current.type, j);
+            }
+        }
+        for (int32 j = 0; j < ARRAY_LEN(params); j += 1) {
+            bool equal = ARRAY_LEN(current.type) == ARRAY_LEN(params[j].type);
+
+            for (int32 k = 0; equal && k < ARRAY_LEN(current.type); k += 1) {
+                Token *a = &tokens->tokens[current.type[k]];
+                Token *b = &tokens->tokens[params[j].type[k]];
+                equal = a->kind == b->kind && a->len == b->len
+                        && !memcmp64(a->text, b->text, a->len);
+            }
+            if (equal) {
+                params[j].repeated = true;
+                current.repeated = true;
+            }
+        }
+        ARRAY_PUSH(params, current);
+    }
+    for (int32 i = 0; i < ARRAY_LEN(params); i += 1) {
+        CsaneDeclParameter *param = &params[i];
+
+        if (param->repeated && param->name < 0) {
+            csane_rule_issue(file, tokens->tokens[param->first].offset,
+                             SL("STYLE-DECL-PARAM-NAME"),
+                             "name parameters of repeated types");
+        } else if (!param->repeated && param->name >= 0) {
+            Token *name = &tokens->tokens[param->name];
+            bool referenced = false;
+
+            /* A name used in a later array bound is not optional. */
+            for (int32 j = param->name + 1; j < range.end; j += 1) {
+                if (!names[j - range.first]
+                    && TOKEN_IS(&tokens->tokens[j], name->text, name->len)) {
+                    referenced = true;
+                    break;
+                }
+            }
+            if (!referenced) {
+                csane_rule_issue(file, name->offset,
+                                 SL("STYLE-DECL-PARAM-NAME"),
+                                 "omit names of unique parameter types");
+            }
+        }
+    }
+done:
+    for (int32 i = 0; i < ARRAY_LEN(params); i += 1) {
+        ARRAY_FREE(params[i].type);
+    }
+    ARRAY_FREE(params);
+    ARRAY_FREE(names);
+    c_ast_free(&ast);
+}
+
 static void
 csane_decl_header(CsaneFile *file, CsaneTopItem *item) {
     TokenRange range = item->header;
@@ -1739,6 +1885,9 @@ csane_declarations_headers(CsaneFile *file) {
             int32 name = item->name_token;
             if (name < 0 || !csane_calls_code(file, name)) {
                 continue;
+            }
+            if (item->kind == CSANE_TOP_FUNCTION_DECLARATION && !file->is_ryu) {
+                csane_decl_parameter_names(file, item);
             }
             csane_decl_header(file, item);
         }

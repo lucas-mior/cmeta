@@ -925,8 +925,9 @@ if (STREQUAL(string, string_len, other, other_len)) {
 In the pattern above, if it is not possible to put string and string_len side by
 side withtout going over 80 columns, put them in separate lines.
 
-Functions declarations: add parameter names only when there are two or more
-parameters of that type:
+In standalone function declarations, add parameter names only when there are
+two or more parameters of that type (see `STYLE-DECL-PARAM-NAME` in
+`c-guidelines.md`):
 ```c
 // bad
 void my_function(MyStruct *, int32, int32);

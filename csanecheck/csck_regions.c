@@ -201,8 +201,8 @@ csane_regions_group_usable(CsaneRegions *regions, int32 index) {
     return true;
 }
 
-static void csane_regions_content(CsaneRegions *, int32, SourceRange,
-                                  int32 *, int32);
+static void csane_regions_content(CsaneRegions *, int32 parent, SourceRange,
+                                  int32 *, int32 parent_branch);
 
 static void
 csane_regions_group(CsaneRegions *regions, int32 parent,

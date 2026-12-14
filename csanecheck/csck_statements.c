@@ -286,9 +286,8 @@ csane_stmt_recover(CsaneStatementStream *stream, int32 first, int32 limit) {
 
 /* Scan one statement and return its next token. Every failure advances by
  * at least one token; failure is not propagated to unrelated statements. */
-static int32 csane_stmt_parse(CsaneStatementStream *stream, int32 first,
-                              int32 limit, int32 parent, int32 *result,
-                              int32 depth);
+static int32 csane_stmt_parse(CsaneStatementStream *, int32 first, int32 limit,
+                              int32 parent, int32 *, int32 depth);
 
 static void
 csane_stmt_children(CsaneStatementStream *stream, int32 first, int32 end,

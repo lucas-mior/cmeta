@@ -227,23 +227,26 @@ typedef struct CsaneRule {
 bool csane_policy_init(CsanePolicy *);
 void csane_policy_free(CsanePolicy *);
 bool csane_policy_config(CsanePolicy *, char *, int32);
-bool csane_policy_add_regex(CsanePatterns *, char *, int32, char *, int32,
-                            char *, int32, int32);
+bool csane_policy_add_regex(CsanePatterns *, char *text, int32 text_len,
+                            char *id, int32 id_len,
+                            char *function, int32 function_len, int32 columns);
 bool csane_policy_add_root(CsanePolicy *, char *, int32);
 bool csane_policy_project(CsanePolicy *, char *, int32);
 bool csane_policy_source(CsanePolicy *, char *, int32);
 bool csane_policy_in_cbase(CsanePolicy *, char *, int32);
 bool csane_policy_in_ryu(CsanePolicy *, char *, int32);
 bool csane_policy_match(CsanePatterns *, char *, int32);
-bool csane_policy_rule_allowed(CsanePolicy *, char *, int32,
-                               char *, int32, Token *);
-bool csane_policy_macro_allowed(CsanePolicy *, char *, int32, char *,
-                                int32, Token *);
-bool csane_policy_typedef_allowed(CsanePolicy *, char *, int32,
-                                  char *, int32, Token *);
+bool csane_policy_rule_allowed(CsanePolicy *, char *path, int32 path_len,
+                               char *rule_id, int32 rule_id_len, Token *);
+bool csane_policy_macro_allowed(CsanePolicy *, char *path, int32 path_len,
+                                char *rule_id, int32 rule_len, Token *);
+bool csane_policy_typedef_allowed(CsanePolicy *, char *path, int32 path_len,
+                                  char *rule_id, int32 rule_id_len, Token *);
 int32 csane_policy_columns(CsanePolicy *, char *, int32);
-bool csane_policy_filter(char *, int32, char *, int32);
-bool csane_policy_selected(CsanePolicy *, char *, int32, char *, int32);
+bool csane_policy_filter(char *path, int32 path_len,
+                         char *filter, int32 filter_len);
+bool csane_policy_selected(CsanePolicy *, char *path, int32 path_len,
+                           char *filter, int32 filter_len);
 CsaneCoverage csane_coverage_collect(CsaneTopLevels *, CsaneStatements *);
 void csane_coverage_report_structural(char *, int32, Tokenization *,
                                       CsaneTopLevels *, CsaneStatements *);
@@ -294,32 +297,36 @@ SourceLocation csane_calls_location(CsaneFile *, int32);
 void csane_calls_token_check(CsaneFile *);
 void csane_wrap_check(CsaneFile *);
 void csane_wrap_call_check(CsaneFile *);
-int32 csane_wrap_flat_length(char *, int32, int32, int32);
-bool csane_wrap_safe(CsaneFile *, int32, int32, bool);
+int32 csane_wrap_flat_length(char *, int32 start, int32 end, int32 max_width);
+bool csane_wrap_safe(CsaneFile *, int32 first, int32 last, bool);
 void csane_rules_prepare(CsaneFile *);
 void csane_rules_run(CsaneFile *, enum CsanePass);
-int32 csane_rules_incomplete(CsaneFile *, bool, bool, CsaneRuleCounts *);
+int32 csane_rules_incomplete(CsaneFile *, bool report, bool report_unresolved,
+                             CsaneRuleCounts *);
 CsaneRuleCounts csane_coverage_rule(CsaneFile *, enum CsaneTargetKind,
                                     char *, int32, bool);
 bool csane_token_name_in(Token *, CsanePaths *);
-void csane_print_location(char *, int32, int32, int32, bool);
-void csane_rule_issue(CsaneFile *, int32, char *, int32, char *);
+void csane_print_location(char *, int32 path_len, int32 line, int32 column,
+                          bool);
+void csane_rule_issue(CsaneFile *, int32 offset, char *code, int32 code_len,
+                      char *message);
 
 bool csane_include_graph_build(CsaneIncludeGraph *, CsanePaths *);
 void csane_include_graph_free(CsaneIncludeGraph *);
 int32 csane_include_graph_find(CsaneIncludeGraph *, char *);
 CsaneIncludeReachability csane_include_graph_reach(CsaneIncludeGraph *,
-                                                   int32, int32);
-bool csane_include_graph_foreign_reference(CsaneIncludeGraph *, char *,
-                                           char *, int32);
+                                                   int32 from, int32 to);
+bool csane_include_graph_foreign_reference(CsaneIncludeGraph *, char *path,
+                                           char *name, int32);
 
 bool csane_paths_add(CsanePaths *, char *, int32);
 void csane_paths_sort_unique(CsanePaths *);
 void csane_paths_free(CsanePaths *);
 bool csane_source_allowed(char *, int32);
-bool csane_discovery_defaults(CsanePaths *, CsanePaths *);
-bool csane_collect_root(CsanePaths *, char *, int32, int32, CsanePaths *,
-                        CsanePaths *);
+bool csane_discovery_defaults(CsanePaths *roots, CsanePaths *skip_dirs);
+bool csane_collect_root(CsanePaths *paths, char *, int32 root_len,
+                        int32 max_depth, CsanePaths *source_roots,
+                        CsanePaths *skip_dirs);
 bool csane_collect_explicit(CsanePaths *, char *, int32);
 bool csane_collect_file_list(CsanePaths *, char *, int32);
 #if OS_UNIX

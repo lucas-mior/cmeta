@@ -35,7 +35,8 @@ void csane_token_path_free(CsaneTokenPath *);
 bool csane_tokens_path_view(CsaneTokenView *, CsaneTokenPath *);
 bool csane_tokens_view(CsaneTokenView *, Tokenization *, TokenRange);
 /* A child view cannot escape the parent (for example, a macro branch). */
-bool csane_tokens_subview(CsaneTokenView *, CsaneTokenView *, TokenRange);
+bool csane_tokens_subview(CsaneTokenView *child, CsaneTokenView *parent,
+                          TokenRange);
 CsaneTokenView csane_tokens_full(Tokenization *);
 int32 csane_tokens_next(CsaneTokenView *, int32);
 int32 csane_tokens_previous(CsaneTokenView *, int32);
@@ -48,20 +49,22 @@ bool csane_tokens_balanced(CsaneTokenView *);
 /* Finds an exact token at depth zero, skipping balanced nested groups.
  * Returns range.end if absent, -1 if nesting is malformed.
  */
-int32 csane_tokens_top_level(CsaneTokenView *, int32, char *, int32);
+int32 csane_tokens_top_level(CsaneTokenView *, int32 cursor, char *, int32 len);
 /* Separates on depth-zero delimiters. The result is borrowed token ranges.
  * Returns -1 for malformed nesting or invalid arguments.
  */
-int32 csane_tokens_split(CsaneTokenView *, char *, int32, TokenRange *, int32);
+int32 csane_tokens_split(CsaneTokenView *, char *, int32 len, TokenRange *,
+                         int32 capacity);
 /* Split arguments in a bounded parenthesized group. Empty () has zero
  * arguments. Returns -1 for malformed groups/arguments or overflow.
  */
-int32 csane_tokens_arguments(CsaneTokenView *, int32, TokenRange *, int32);
+int32 csane_tokens_arguments(CsaneTokenView *, int32 open, TokenRange *,
+                             int32 capacity);
 /* Recognize an outermost assignment, without building an expression AST.
  * This is purely syntactic: it does not classify declarations or lvalues.
  */
-bool csane_tokens_assignment(CsaneTokenView *, TokenRange *, TokenRange *,
-                             int32 *);
+bool csane_tokens_assignment(CsaneTokenView *, TokenRange *left,
+                             TokenRange *right, int32 *);
 SourceRange csane_tokens_source(CsaneTokenView *);
 
 #endif /* CSANECHECK_TOKENS_H */

@@ -53,6 +53,6 @@ typedef struct CsaneTopLevels {
 bool csane_toplevel_init(CsaneTopLevels *, CsaneRegions *);
 void csane_toplevel_free(CsaneTopLevels *);
 /* Returns the first item with the given owner containing the source token. */
-int32 csane_toplevel_at_token(CsaneTopLevels *, int32, int32);
+int32 csane_toplevel_at_token(CsaneTopLevels *, int32 owner, int32 token);
 
 #endif /* CSANECHECK_TOPLEVEL_H */
