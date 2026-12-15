@@ -290,13 +290,14 @@ csane_call_literal_kind(CsaneFile *file, CsaneTokenView *view,
     TokenRange range = {arg->first, arg->last + 1};
     int32 first;
     bool hex;
+    Token *token = NULL;
 
     range = csane_tokens_unwrap(view, range);
     first = csane_call_next(file, range, range.first - 1);
     if (first >= range.end) {
         return CSANE_CALL_LITERAL_OTHER;
     }
-    Token *token = &file->tokens->tokens[first];
+    token = &file->tokens->tokens[first];
     if (TOKEN_IS(token, "NULL")
         && csane_call_next(file, range, first) == range.end) {
         return CSANE_CALL_LITERAL_NULL;

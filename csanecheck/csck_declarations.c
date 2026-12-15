@@ -1160,6 +1160,7 @@ csane_decl_parameter_names(CsaneFile *file, CsaneTopItem *item) {
     int32 function = -1;
     CsaneDeclParameter *params = NULL;
     bool *names = NULL;
+    CDeclaration *decl = NULL;
 
     if (csane_policy_rule_allowed(file->policy, file->path, file->path_len,
                                   SL("STYLE-DECL-PARAM-NAME"),
@@ -1188,7 +1189,7 @@ csane_decl_parameter_names(CsaneFile *file, CsaneTopItem *item) {
     if (result.status != C_DECL_PARSE_OK || result.next_token != range.end) {
         goto done;
     }
-    CDeclaration *decl = &ast.declarations[result.declaration];
+    decl = &ast.declarations[result.declaration];
     if (decl->is_typedef || decl->is_function_definition
         || decl->declarator_count != 1) {
         goto done;
@@ -1366,6 +1367,8 @@ csane_decl_header(CsaneFile *file, CsaneTopItem *item) {
                 int32 next = csane_decl_comma(file, params);
                 int32 begin = csane_decl_next(file, params, params.first - 1);
                 int32 last = next < close ? next : end_token;
+                int32 param_start;
+                int32 param_end;
                 int32 width;
 
                 if (next < 0) {
@@ -1375,9 +1378,9 @@ csane_decl_header(CsaneFile *file, CsaneTopItem *item) {
                 if (begin >= close) {
                     begin = close;
                 }
-                int32 param_start = tokens->tokens[begin].offset;
-                int32 param_end = tokens->tokens[last].offset
-                                  + tokens->tokens[last].len;
+                param_start = tokens->tokens[begin].offset;
+                param_end = tokens->tokens[last].offset
+                            + tokens->tokens[last].len;
                 width = csane_wrap_flat_length(tokens->text, param_start,
                                                param_end, file->column_limit);
                 fits = width >= 0 && (file->column_limit <= 0
