@@ -511,16 +511,15 @@ csane_run(int32 argc, char **argv) {
             in_stats->opaque_externals += coverage.opaque_externals;
 
             if (in_options->coverage) {
-                fmt_printf("coverage file=%.*s declarations=%d "
-                           "function_decls=%d "
-                           "function_defs=%d statements=%d "
-                           "opaque_statements=%d opaque_externals=%d "
-                           "structural_issues=%d preprocessor_issues=%d\n",
-                           in_path_len, in_path, coverage.declarations,
-                           coverage.function_decls,
-                           coverage.function_defs, coverage.statements,
+                fmt_printf("coverage file=%.*s declarations=%d ",
+                           in_path_len, in_path, coverage.declarations);
+                fmt_printf("function_decls=%d ", coverage.function_decls);
+                fmt_printf("function_defs=%d statements=%d ",
+                           coverage.function_defs, coverage.statements);
+                fmt_printf("opaque_statements=%d opaque_externals=%d ",
                            coverage.opaque_statements,
-                           coverage.opaque_externals,
+                           coverage.opaque_externals);
+                fmt_printf("structural_issues=%d preprocessor_issues=%d\n",
                            structural_issues, ARRAY_LEN(pp.issues));
             }
             if ((in_options->coverage || in_options->require_coverage)

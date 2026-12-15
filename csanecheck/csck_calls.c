@@ -290,7 +290,7 @@ csane_call_literal_kind(CsaneFile *file, CsaneTokenView *view,
     TokenRange range = {arg->first, arg->last + 1};
     int32 first;
     bool hex;
-    Token *token = NULL;
+    Token *token;
 
     range = csane_tokens_unwrap(view, range);
     first = csane_call_next(file, range, range.first - 1);
@@ -1401,6 +1401,18 @@ csane_calls_token_check(CsaneFile *file) {
                                              args[fmt_i].last).line;
                     bool on_line = false;
                     bool off_line = false;
+                    Token *callee = &ftokens->tokens[name];
+                    int32 first_line =
+                        csane_calls_location(file, args[fmt_i].first).line;
+                    if (BEGINS_WITH(callee->text, callee->len, "fmt_")
+                        && count - fmt_i - 1 >= 3
+                        && line - first_line >= 2) {
+                        csane_rule_issue(file, callee->offset,
+                                         SL("FMT-FORMAT-SPLIT"),
+                                         "split long format strings with "
+                                         "three or more arguments into "
+                                         "separate calls");
+                    }
                     for (int32 i = fmt_i + 1; i < count; i += 1) {
                         if (csane_calls_location(file, args[i].first).line
                             == line) {

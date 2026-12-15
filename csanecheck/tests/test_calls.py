@@ -208,6 +208,36 @@ class CallLayoutTests(unittest.TestCase):
                                 capture_output=True, check=False)
         self.assertNotIn("FMT-FORMAT-ARGS-WRAP", result.stdout)
 
+    def test_fmt_format_split_threshold(self):
+        path = self.root / "format_split.c"
+        path.write_text(r'''void f(void) {
+    fmt_printf("first " RED("%d")
+               " second %d"
+               " third %d\n", x, y, z);
+    fmt_fprintf(stderr, "first %d"
+                " second %d"
+                " third %d\n", x, y, nested(z, w));
+    fmt_printf("first %d"
+               " second %d"
+               "\n", x, nested(y, z));
+    fmt_printf("first %d second %d"
+               " third %d\n", x, y, z);
+    fmt_printf("first %d second %d third %d\n",
+               long_argument_one, long_argument_two,
+               long_argument_three);
+    other_printf("first %d"
+                 " second %d"
+                 " third %d\n", x, y, z);
+}
+''', encoding="utf-8")
+        result = subprocess.run(
+            [str(CSANE), "--no-project-config", "--file", str(path)],
+            cwd=self.root, text=True, capture_output=True, check=False,
+        )
+        findings = re.findall(r":(\d+):\d+: error\[FMT-FORMAT-SPLIT\]",
+                              result.stdout)
+        self.assertEqual(findings, ["2", "5"], result.stdout + result.stderr)
+
     def test_format_string_as_last_argument_does_not_crash(self):
         path = self.root / "src" / "format_last.c"
         path.parent.mkdir(parents=True, exist_ok=True)

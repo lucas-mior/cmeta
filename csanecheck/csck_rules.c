@@ -866,11 +866,10 @@ csane_rules_incomplete(CsaneFile *file, bool report, bool report_unresolved,
             incomplete += 1;
         }
         if (report) {
-            fmt_printf("rule_coverage file=%.*s group=%.*s "
-                       "status=%s pass=%d "
-                       "eligible=%d checked=%d excluded=%d unresolved=%d\n",
-                       file->path_len, file->path, rule->id_len,
-                       rule->id, status, (int32)rule->pass,
+            fmt_printf("rule_coverage file=%.*s group=%.*s ",
+                       file->path_len, file->path, rule->id_len, rule->id);
+            fmt_printf("status=%s pass=%d ", status, (int32)rule->pass);
+            fmt_printf("eligible=%d checked=%d excluded=%d unresolved=%d\n",
                        counts.eligible, counts.checked, counts.excluded,
                        counts.unresolved);
         }

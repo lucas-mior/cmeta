@@ -744,6 +744,7 @@ static StrFlex *csane_known_rules[] = {
     SFLIT("FMT-ARG-ALIGN"),
     SFLIT("STYLE-SP-SOA"),
     SFLIT("FMT-FORMAT-LINE"),
+    SFLIT("FMT-FORMAT-SPLIT"),
     SFLIT("FMT-FORMAT-ARGS-WRAP"),
     SFLIT("FMT-RELATED-ARGS"),
     SFLIT("FMT-STRING-PAIR"),
