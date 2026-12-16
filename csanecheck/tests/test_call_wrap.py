@@ -12,6 +12,36 @@ ROOT = Path(__file__).resolve().parents[2]
 CSANE = ROOT / "bin/csanecheck"
 
 RELATED_CASES = {
+    "member_call_forms": (
+        "void f(void) {\n"
+        "    if (eval->checked_cost) {\n"
+        "        callback_status = eval->checked_cost(eval->nx, x, &value,\n"
+        "                                             eval->data);\n"
+        "    }\n"
+        "    object.callback(a,\n"
+        "                    b);\n"
+        "    return object->nested.callback(x,\n"
+        "                                   b);\n}\n",
+        (3, 6, 8)),
+    "same_member_function": (
+        "void f(void) {\n"
+        "    object->callback(a,\n"
+        "                     b);\n"
+        "    object->callback(first_argument_with_a_very_long_name,\n"
+        "                     second_argument_with_a_very_long_name);\n}\n",
+        ()),
+    "different_member_receiver": (
+        "void f(void) {\n"
+        "    first->callback(a,\n"
+        "                    b);\n"
+        "    second->callback(first_argument_with_a_very_long_name,\n"
+        "                     second_argument_with_a_very_long_name);\n}\n",
+        (2,)),
+    "member_comment_retains_wrap": (
+        "void f(void) {\n"
+        "    eval->checked_cost(x, /* keep this comment */\n"
+        "                       data);\n}\n",
+        ()),
     "same_function": (
         "void f(void) {\n    work(a,\n         b);\n"
         "    work(this_argument_makes_the_call_long,\n"

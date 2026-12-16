@@ -82,8 +82,12 @@ void f(void) {
         calculate_with_a_long_name(first, second, third, fourth, fifth);
     outputs[index] =
         calculate_with_a_long_name(first, second, third, fourth, fifth);
+    result =
+        context->nested.callback(first, second, third, fourth, fifth, sixth);
+    result =
+        context.callback(first, second, third, fourth, fifth, sixth, seventh);
 }
-''', [1, 4, 6])
+''', [1, 4, 6, 8, 10])
 
     def test_no_line_count_preserving_layout(self):
         self.check('''void f(void) {

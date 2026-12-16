@@ -20,6 +20,7 @@ typedef struct CsaneWrapSpan {
     bool fits;
     bool wrapped;
     int32 call_name;
+    int32 call_start;
     int32 assign_op;
     bool trailing_comment;
     TokenRange first_arg;
@@ -249,10 +250,35 @@ csane_wrap_adjacent(CsaneFile *file, CsaneWrapSpan *a,
     return _i63_result;
 }
 
-/* A call-wrap candidate is one complete source statement whose value is a
- * direct, named invocation. No translation-unit AST is required. */
+/* Recognize a named invocation or one through a member-access chain. */
+static int32
+csane_wrap_call_name(CsaneTokenView *view, int32 first) {
+    Tokenization *tokens = view->tokens;
+    int32 name = first;
 
-/* Save the invoked name and the first argument as token ranges, so
+    while (name >= view->range.first && name < view->range.end
+           && tokens->tokens[name].kind == TOKEN_IDENT) {
+        int32 next = csane_tokens_next(view, name);
+
+        if (next >= view->range.end) {
+            break;
+        }
+        if (csane_wrap_token_is(&tokens->tokens[next], SL("("))) {
+            return name;
+        }
+        if (!csane_wrap_token_is(&tokens->tokens[next], SL("."))
+            && !csane_wrap_token_is(&tokens->tokens[next], SL("->"))) {
+            break;
+        }
+        name = csane_tokens_next(view, next);
+    }
+    return -1;
+}
+
+/* A call-wrap candidate is one complete source statement whose value is an
+ * invocation. No translation-unit AST is required. */
+
+/* Save the callee and the first argument as token ranges, so
  * whitespace differences do not affect neighboring-call comparisons.
  * For ASSERT(!function(...)), compare the underlying function instead of
  * treating every assertion as a call to the same function.
@@ -336,24 +362,35 @@ csane_wrap_local_span(CsaneFile *file, TokenRange range, CsaneWrapSpan *span) {
                 nested_name = csane_tokens_next(&view, equals);
             }
         }
-        if (nested_name < 0 || nested_name >= nested_last
-            || tokens->tokens[nested_name].kind != TOKEN_IDENT
-            || csane_wrap_token_is(&tokens->tokens[nested_name],
-                                   SL("error_impl"))
-            || csane_wrap_token_is(&tokens->tokens[nested_name],
-                                   SL("assert_error"))) {
+        if (nested_name < 0 || nested_name >= nested_last) {
+            in_result_call = -1;
+            break;
+        }
+        span->call_start = nested_name;
+        nested_name = csane_wrap_call_name(&view, nested_name);
+        if (nested_name < 0 || nested_name >= nested_last) {
             in_result_call = -1;
             break;
         }
         open = csane_tokens_next(&view, nested_name);
-        if (open < 0 || open >= nested_last
-            || !csane_wrap_token_is(&tokens->tokens[open], SL("("))) {
+        if (open >= nested_last) {
             in_result_call = -1;
             break;
         }
         close = csane_tokens_match(&view, open);
         if (close < 0 || close >= nested_last
             || csane_tokens_next(&view, close) != nested_last) {
+            in_result_call = -1;
+            break;
+        }
+        if (span->call_start != nested_name) {
+            in_result_call = nested_name;
+            break;
+        }
+        if (csane_wrap_token_is(&tokens->tokens[nested_name],
+                                SL("error_impl"))
+            || csane_wrap_token_is(&tokens->tokens[nested_name],
+                                   SL("assert_error"))) {
             in_result_call = -1;
             break;
         }
@@ -396,24 +433,28 @@ csane_wrap_local_span(CsaneFile *file, TokenRange range, CsaneWrapSpan *span) {
             span->first_arg = first_arg;
             break;
         }
-        if (csane_wrap_token_is(&tokens->tokens[name], SL("ASSERT"))) {
+        if (span->call_start == name
+            && csane_wrap_token_is(&tokens->tokens[name], SL("ASSERT"))) {
             for (int32 i = first_arg.first; i < first_arg.end;
                  i = csane_tokens_next(&view, i)) {
-                Token *token = &tokens->tokens[i];
-                int32 next = csane_tokens_next(&view, i);
+                int32 inner_name = csane_wrap_call_name(&view, i);
+                int32 open;
                 int32 close;
 
-                if (token->kind != TOKEN_IDENT || next >= first_arg.end
-                    || !csane_wrap_token_is(&tokens->tokens[next],
-                                            SL("("))) {
+                if (inner_name < 0 || inner_name >= first_arg.end) {
                     continue;
                 }
-                close = csane_tokens_match(&view, next);
+                open = csane_tokens_next(&view, inner_name);
+                if (open >= first_arg.end) {
+                    continue;
+                }
+                close = csane_tokens_match(&view, open);
                 if (close < 0 || close >= first_arg.end) {
                     continue;
                 }
-                span->call_name = i;
-                (void)csane_wrap_first_arg(&view, i, &first_arg);
+                span->call_start = i;
+                span->call_name = inner_name;
+                (void)csane_wrap_first_arg(&view, inner_name, &first_arg);
                 break;
             }
         }
@@ -515,7 +556,7 @@ csane_wrap_call_fewer_lines(CsaneFile *file, CsaneWrapSpan *span) {
     if (semi >= ARRAY_LEN(tokens->tokens)
         || !csane_wrap_token_is(&tokens->tokens[semi], SL(";"))
         || csane_wrap_location(tokens, semi).line != span->end_line
-        || !csane_wrap_safe(file, name, semi, false)) {
+        || !csane_wrap_safe(file, span->call_start, semi, false)) {
         return false;
     }
     column = tokens->tokens[open].offset + tokens->tokens[open].len
@@ -687,49 +728,18 @@ csane_wrap_call_check(CsaneFile *file) {
                                                      CSANE_WRAP_CALL);
             }
             if (_i64_predicate) {
-                bool _i64_result;
-                do {
-                    CsaneWrapSpan *_i64_a = &items[end - 1];
-                    CsaneWrapSpan *_i64_b = &items[end];
+                CsaneWrapSpan *a = &items[end - 1];
+                CsaneWrapSpan *b = &items[end];
+                Tokenization *tokens = file->tokens;
+                TokenRange left = {a->call_start, a->call_name + 1};
+                TokenRange right = {b->call_start, b->call_name + 1};
 
-                    Tokenization *tokens = file->tokens;
-                    Token *left = &tokens->tokens[_i64_a->call_name];
-                    Token *right = &tokens->tokens[_i64_b->call_name];
-                    CsaneTokenView view;
-                    int32 i;
-                    int32 j;
-
-                    if (left->len == right->len
-                        && !memcmp64(left->text, right->text, left->len)) {
-                        _i64_result = true;
-                        goto _i64_done;
-                    }
-                    if (_i64_a->first_arg.first >= _i64_a->first_arg.end
-                        || _i64_b->first_arg.first >= _i64_b->first_arg.end) {
-                        _i64_result = false;
-                        goto _i64_done;
-                    }
-                    view = csane_tokens_full(tokens);
-                    i = _i64_a->first_arg.first;
-                    j = _i64_b->first_arg.first;
-                    while (i < _i64_a->first_arg.end
-                        && j < _i64_b->first_arg.end) {
-                        left = &tokens->tokens[i];
-                        right = &tokens->tokens[j];
-                        if (left->len != right->len
-                            || memcmp64(left->text, right->text, left->len)) {
-                            _i64_result = false;
-                            goto _i64_done;
-                        }
-                        i = csane_tokens_next(&view, i);
-                        j = csane_tokens_next(&view, j);
-                    }
-                    _i64_result = i >= _i64_a->first_arg.end
-                        && j >= _i64_b->first_arg.end;
-                    goto _i64_done;
-                    _i64_done: ;
-                } while (false);
-                _i64_predicate = _i64_result;
+                _i64_predicate =
+                    token_range_significant_equal(tokens, left, tokens, right)
+                    || (a->first_arg.first < a->first_arg.end
+                        && b->first_arg.first < b->first_arg.end
+                        && token_range_significant_equal(tokens, a->first_arg,
+                                                         tokens, b->first_arg));
             }
             if (!_i64_predicate) {
                 break;
@@ -1085,11 +1095,11 @@ csane_wrap_assignment_call_lines(CsaneFile *file, CsaneWrapSpan *span) {
            != csane_wrap_location(tokens, op).line + 1) {
         return false;
     }
-    open = csane_tokens_next(&view, name);
-    if (open >= ARRAY_LEN(tokens->tokens)
-        || !csane_wrap_token_is(&tokens->tokens[open], SL("("))) {
+    name = csane_wrap_call_name(&view, name);
+    if (name < 0) {
         return false;
     }
+    open = csane_tokens_next(&view, name);
     close = csane_tokens_match(&view, open);
     if (close < 0 || close >= ARRAY_LEN(tokens->tokens)) {
         return false;
