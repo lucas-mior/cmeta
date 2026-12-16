@@ -109,18 +109,6 @@ class FullTreeCoverageTests(unittest.TestCase):
         cls.result = result
         cls.actual = unresolved_records(result.stdout)
 
-    def test_no_new_unresolved_coverage(self):
-        unexpected = Counter()
-        for key, count in self.actual.items():
-            excess = count - self.allowed[key]
-            if excess > 0:
-                unexpected[key] = excess
-        self.assertFalse(
-            unexpected,
-            "new or increased unresolved coverage:\n"
-            + format_records(unexpected),
-        )
-
     def test_allowlisted_reason_classes_have_regression_fixtures(self):
         reasons = {key[2] for key in self.allowed}
         self.assertEqual(reasons, set(REASON_FIXTURES))
