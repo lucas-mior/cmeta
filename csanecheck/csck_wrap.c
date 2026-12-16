@@ -558,11 +558,8 @@ csane_wrap_call_fewer_lines(CsaneFile *file, CsaneWrapSpan *span) {
             }
         }
         if (i + 1 < count) {
-            if (call_args[i].identifier && call_args[i + 1].identifier) {
-                Token *a = &tokens->tokens[call_args[i].last];
-                Token *b = &tokens->tokens[call_args[i + 1].last];
-                related[i] = csane_calls_related(a, b);
-            }
+            related[i] = csane_call_related_names(file, &call_args[i],
+                                                  &call_args[i + 1], false);
             if (!related[i]) {
                 related[i] = csane_call_matching_length(file, &inside,
                                                         &call_args[i],

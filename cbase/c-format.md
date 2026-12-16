@@ -884,7 +884,9 @@ static void function_with_multiple_arguments(MyStruct *handle,
 
 In calls/definitions/headers, keep a variable with its `_len`, an array with
 `LENGTH(array)`, or a string with `opt_strlen32(string)` or `strlen32(string)`
-on the same line. If the pair spans lines, each argument must be alone on its
+on the same line. The same name-based pairing rules apply to struct and union
+members reached through identical member-access paths, e.g. `spec->name` and
+`spec->name_len`. If the pair spans lines, each argument must be alone on its
 line:
 ```c
 // bad

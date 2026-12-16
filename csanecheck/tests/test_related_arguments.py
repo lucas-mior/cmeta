@@ -69,6 +69,37 @@ class RelatedArgumentsTests(unittest.TestCase):
             "existing_len_pair_with_address_of": (
                 "    work(prefix, &properties,\n"
                 "         &properties_len);\n", [3]),
+            "member_len_pair": (
+                "    work(prefix, spec->name,\n"
+                "         spec->name_len);\n", [3]),
+            "dot_member_pair": (
+                "    work(prefix, spec.name,\n"
+                "         spec.name_len);\n", [3]),
+            "nested_member_count_pair": (
+                "    work(prefix, sys->config.inputs,\n"
+                "         sys->config.ninputs);\n", [3]),
+            "member_address_pair": (
+                "    work(prefix, &spec->name,\n"
+                "         &spec->name_len);\n", [3]),
+            "member_pair_joined": (
+                "    work(prefix, spec->name, spec->name_len);\n", []),
+            "member_pair_different_owners": (
+                "    work(prefix, a->name,\n"
+                "         b->name_len);\n", []),
+            "member_pair_different_paths": (
+                "    work(prefix, a->first.name,\n"
+                "         a->second.name_len);\n", []),
+            "member_pair_different_operators": (
+                "    work(prefix, a->name,\n"
+                "         a.name_len);\n", []),
+            "member_pair_indexed_expression": (
+                "    work(prefix, items[i].name,\n"
+                "         items[i].name_len);\n", []),
+            "member_pair_too_wide": (
+                "    work_with_a_very_long_function_name_for_a_boundary(prefix,\n"
+                "                                                       holder->name,\n"
+                "                                                       holder->name_len);\n",
+                []),
             "existing_xy_pair": (
                 "    work(prefix, axis_x,\n"
                 "         axis_y);\n", [3]),

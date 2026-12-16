@@ -192,8 +192,8 @@ csane_matrix_index_check(CsaneFile *file) {
                                               &pp->directives[directive_index],
                                               &define)) {
                 Token *macro = &tokens->tokens[define.name_token];
-                if (csane_policy_macro_allowed(file->policy, file->path,
-                                               file->path_len,
+                if (csane_policy_macro_allowed(file->policy,
+                                               file->path, file->path_len,
                                                SL("STYLE-MANUAL-2D-INDEX"),
                                                macro)) {
                     continue;

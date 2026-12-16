@@ -239,7 +239,6 @@ typedef struct CsaneCallArgument {
     int32 first;
     int32 last;
     bool format;
-    bool identifier;
 } CsaneCallArgument;
 
 static int32
@@ -266,12 +265,6 @@ csane_call_arguments(CsaneFile *file, CsaneTokenView *view,
         args[count].first = first;
         args[count].last = last;
         args[count].format = csane_call_format(file, range);
-        args[count].identifier =
-            (first == last
-             && file->tokens->tokens[first].kind == TOKEN_IDENT)
-            || (TOKEN_IS(&file->tokens->tokens[first], "&")
-                && file->tokens->tokens[last].kind == TOKEN_IDENT
-                && csane_call_next(file, range, first) == last);
         count += 1;
     }
     return count;
@@ -418,6 +411,50 @@ csane_call_equal_tokens(CsaneFile *file, TokenRange a, TokenRange b) {
         right = csane_call_next(file, b, right);
     }
     return left == a.end && right == b.end;
+}
+
+/* Related member names must share the same owner path. Accept optional
+ * address-of operators as for standalone names, not arbitrary expressions. */
+static bool
+csane_call_related_names(CsaneFile *file, CsaneCallArgument *a,
+                         CsaneCallArgument *b, bool declaration) {
+    Token *tokens = file->tokens->tokens;
+    TokenRange arange = {a->first, a->last + 1};
+    TokenRange brange = {b->first, b->last + 1};
+    int32 left = a->first;
+    int32 right = b->first;
+
+    if (tokens[a->last].kind != TOKEN_IDENT
+        || tokens[b->last].kind != TOKEN_IDENT
+        || !csane_calls_related(&tokens[a->last], &tokens[b->last])) {
+        return false;
+    }
+    if (declaration) {
+        return true;
+    }
+    if (TOKEN_IS(&tokens[left], "&")) {
+        left = csane_call_next(file, arange, left);
+    }
+    if (TOKEN_IS(&tokens[right], "&")) {
+        right = csane_call_next(file, brange, right);
+    }
+    while (left < a->last && right < b->last) {
+        if (tokens[left].kind != TOKEN_IDENT
+            || !csane_calls_equal_token(file->tokens, left, right)) {
+            return false;
+        }
+        left = csane_call_next(file, arange, left);
+        right = csane_call_next(file, brange, right);
+        if (left >= a->last || right >= b->last
+            || (!TOKEN_IS(&tokens[left], ".")
+                && !TOKEN_IS(&tokens[left], "->"))
+            || !csane_calls_equal_token(file->tokens, left, right)) {
+            return false;
+        }
+        left = csane_call_next(file, arange, left);
+        right = csane_call_next(file, brange, right);
+    }
+    return left == a->last && right == b->last;
 }
 
 /* SP(array, index) replaces matching array_lens[index], array[index]
@@ -616,14 +653,9 @@ csane_calls_check_related(CsaneFile *file, CsaneTokenView *view,
         SourceLocation first;
         int32 end;
         int32 width;
-        bool related = false;
+        bool related = csane_call_related_names(file, &args[i], &args[i + 1],
+                                                declaration);
 
-        if ((declaration || (args[i].identifier && args[i + 1].identifier))
-            && tokens->tokens[a].kind == TOKEN_IDENT
-            && tokens->tokens[b].kind == TOKEN_IDENT) {
-            related = csane_calls_related(&tokens->tokens[a],
-                                          &tokens->tokens[b]);
-        }
         if (!related && !declaration) {
             related = csane_call_matching_length(file, view, &args[i],
                                                  &args[i + 1])

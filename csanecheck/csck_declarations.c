@@ -571,8 +571,8 @@ csane_decl_typedef_check(CsaneFile *file, TokenRange range) {
             alias = csane_tokens_previous(&view, end);
         }
         if (alias < range.first
-            || !csane_policy_typedef_allowed(file->policy, file->path,
-                                             file->path_len,
+            || !csane_policy_typedef_allowed(file->policy,
+                                             file->path, file->path_len,
                                              SL("TYPE-POINTER-TYPEDEF"),
                                              &file->tokens->tokens[alias])) {
             csane_rule_issue(file, file->tokens->tokens[first].offset,
@@ -890,8 +890,8 @@ csane_decl_signature_check(CsaneFile *file, TokenRange range) {
     token = csane_tokens_next(&view, range.first - 1);
     while (token >= range.first && token < close) {
         if (csane_decl_word(file, token, SL("const"))) {
-            if (!csane_policy_rule_allowed(file->policy, file->path,
-                                           file->path_len,
+            if (!csane_policy_rule_allowed(file->policy,
+                                           file->path, file->path_len,
                                            SL("TYPE-CONST-SIGNATURE"),
                                            &file->tokens->tokens[name])) {
                 csane_rule_issue(file, file->tokens->tokens[token].offset,
@@ -1160,7 +1160,7 @@ csane_decl_parameter_names(CsaneFile *file, CsaneTopItem *item) {
     int32 function = -1;
     CsaneDeclParameter *params = NULL;
     bool *names = NULL;
-    CDeclaration *decl = NULL;
+    CDeclaration *decl;
 
     if (csane_policy_rule_allowed(file->policy, file->path, file->path_len,
                                   SL("STYLE-DECL-PARAM-NAME"),

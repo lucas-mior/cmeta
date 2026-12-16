@@ -133,6 +133,14 @@ class CallFewerLinesTests(unittest.TestCase):
 }
 ''', [])
 
+        self.check('''void f(void) {
+    work(prefix,
+         holder->long_name,
+         holder->long_name_len,
+         tail);
+}
+''', [], config="columns .* 46\n")
+
     def test_format_string_layout_is_preserved(self):
         self.check('''void f(void) {
     assert_error(file, line, func,

@@ -777,12 +777,12 @@ csane_rules_prepare(CsaneFile *file) {
     ASSERT(file != NULL);
     ASSERT(file->tokens != NULL);
     file->violations = 0;
-    file->in_cbase = csane_policy_in_cbase(file->policy, file->path,
-                                           file->path_len);
-    file->is_ryu = csane_policy_in_ryu(file->policy, file->path,
-                                       file->path_len);
-    file->column_limit = csane_policy_columns(file->policy, file->path,
-                                              file->path_len);
+    file->in_cbase = csane_policy_in_cbase(file->policy,
+                                           file->path, file->path_len);
+    file->is_ryu = csane_policy_in_ryu(file->policy,
+                                       file->path, file->path_len);
+    file->column_limit = csane_policy_columns(file->policy,
+                                              file->path, file->path_len);
 }
 
 void
