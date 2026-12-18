@@ -27,12 +27,15 @@ csane_calls_strlen_check(CsaneFile *file) {
         CsaneTopItem *item = &file->toplevel->items[i];
         CsaneTokenView body;
         struct Hash_strlen_names names;
+        struct Hash_strlen_names formatted;
+        int32 destination = -1;
 
         if (item->kind != CSANE_TOP_FUNCTION_DEFINITION
             || !csane_tokens_view(&body, tokens, item->body)) {
             continue;
         }
         hash_init_strlen_names(&names, 16, "strlen_names");
+        hash_init_strlen_names(&formatted, 16, "snprintf_names");
         for (int32 j = csane_tokens_next(&body, item->body.first);
              j < item->body.end; j = csane_tokens_next(&body, j)) {
             Token *callee = &tokens->tokens[j];
@@ -47,8 +50,10 @@ csane_calls_strlen_check(CsaneFile *file) {
                 continue;
             }
             if (callee->kind == TOKEN_IDENT
-                && hash_lookup_strlen_names(&names,
-                                            callee->text, callee->len)) {
+                && (hash_lookup_strlen_names(&names,
+                                             callee->text, callee->len)
+                    || hash_lookup_strlen_names(&formatted,
+                                                callee->text, callee->len))) {
                 int32 next = csane_tokens_next(&body, j);
                 int32 previous = csane_tokens_previous(&body, j);
                 bool changed = false;
@@ -61,6 +66,15 @@ csane_calls_strlen_check(CsaneFile *file) {
                 while (next < body.range.end
                        && TOKEN_IS(&tokens->tokens[next], ")")) {
                     next = csane_tokens_next(&body, next);
+                }
+                while (next < body.range.end
+                       && TOKEN_IS(&tokens->tokens[next], "[")) {
+                    int32 close = csane_tokens_match(&body, next);
+
+                    if (close < 0) {
+                        break;
+                    }
+                    next = csane_tokens_next(&body, close);
                 }
                 changed = next < body.range.end
                           && (c_token_assign_op(&tokens->tokens[next])
@@ -123,7 +137,42 @@ csane_calls_strlen_check(CsaneFile *file) {
                 if (changed) {
                     (void)hash_remove_strlen_names(&names, callee->text,
                                                    callee->len);
+                    (void)hash_remove_strlen_names(&formatted, callee->text,
+                                                   callee->len);
                 }
+            }
+            if (j == destination) {
+                (void)hash_insert_strlen_names(&formatted, callee->text,
+                                               callee->len);
+                destination = -1;
+            }
+            if (TOKEN_IS(callee, "SNPRINTF")
+                && csane_api_classify(file, j) == CSANE_API_DIRECT_CALL) {
+                TokenRange content;
+                CsaneTokenView arguments;
+                int32 comma;
+
+                open = csane_tokens_next(&body, j);
+                if (!csane_tokens_group(&body, open, &content, NULL)
+                    || !csane_tokens_subview(&arguments, &body, content)) {
+                    continue;
+                }
+                comma = csane_tokens_top_level(&arguments, content.first,
+                                               SL(","));
+                if (comma < 0 || comma >= content.end) {
+                    continue;
+                }
+                argument = (TokenRange){content.first, comma};
+                argument = csane_tokens_unwrap(&body, argument);
+                first = token_range_next_significant(tokens, argument,
+                                                     argument.first - 1);
+                if (first < argument.end
+                    && tokens->tokens[first].kind == TOKEN_IDENT
+                    && token_range_next_significant(tokens, argument, first)
+                       >= argument.end) {
+                    destination = first;
+                }
+                continue;
             }
             if ((!TOKEN_IS(callee, "strlen32")
                  && !TOKEN_IS(callee, "opt_strlen32"))
@@ -144,6 +193,14 @@ csane_calls_strlen_check(CsaneFile *file) {
                 continue;
             }
             name = &tokens->tokens[first];
+            if (TOKEN_IS(callee, "strlen32")
+                && hash_lookup_strlen_names(&formatted,
+                                            name->text, name->len)) {
+                csane_rule_issue(file, callee->offset,
+                                 SL("STYLE-STRLEN32-SNPRINTF"),
+                                 "reuse the length returned by SNPRINTF "
+                                 "instead of calling strlen32 on its buffer");
+            }
             if (!hash_insert_strlen_names(&names, name->text, name->len)) {
                 csane_rule_issue(file, callee->offset,
                                  SL("STYLE-STRLEN32-REPEAT"),
@@ -154,6 +211,7 @@ csane_calls_strlen_check(CsaneFile *file) {
             }
         }
         hash_deinit_strlen_names(&names);
+        hash_deinit_strlen_names(&formatted);
     }
 }
 

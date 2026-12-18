@@ -56,6 +56,34 @@ class CallLayoutTests(unittest.TestCase):
                     result.stdout.count('error[STYLE-STRLEN32-REPEAT]'),
                     expected, result.stdout + result.stderr)
 
+    def test_strlen_after_snprintf(self):
+        path = self.root / "snprintf_length.c"
+        for between, expected in (
+            ('schema.name = name;', 1),
+            ('use(other);', 1),
+            ('SNPRINTF(name, "%d", i);', 1),
+            ('mutate(name);', 0),
+            ('name = replacement;', 0),
+            ("name[0] = '\\0';", 0),
+        ):
+            with self.subTest(between=between):
+                path.write_text(
+                    'void f(int i) {\n'
+                    '    char name[64];\n'
+                    '    SNPRINTF((name), "stage.%d.max_iter", i + 1);\n'
+                    f'    {between}\n'
+                    '    schema.name_len = strlen32((name));\n'
+                    '}\n'
+                    'void g(char *name) { use(strlen32(name)); }\n',
+                    encoding="utf-8")
+                result = subprocess.run(
+                    [str(CSANE), "--no-project-config", "--file", str(path)],
+                    cwd=self.root, text=True, capture_output=True, check=False)
+                self.assertIn(result.returncode, (0, 1), result.stderr)
+                self.assertEqual(
+                    result.stdout.count('error[STYLE-STRLEN32-SNPRINTF]'),
+                    expected, result.stdout + result.stderr)
+
     def test_function_headers_wrap_only_when_needed(self):
         path = self.root / "src" / "header_wrap.c"
         path.parent.mkdir(parents=True, exist_ok=True)
