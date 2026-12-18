@@ -319,7 +319,7 @@ csane_calls_related(Token *a, Token *b) {
         }
     }
     if (a->len == b->len) {
-        int32 word_len = STRLIT_LEN("upper");
+        int32 word_len = SFLIT("upper")->len;
         int32 suffix;
 
         prefix = 0;
