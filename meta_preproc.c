@@ -680,16 +680,17 @@ test_preprocessor_unknown_and_non_directive_hash(void) {
 static void
 test_preprocessor_hash_digraph(void) {
     char *text = "%:define VALUE 3\r\n";
+    int32 text_len = strlen32(text);
     Tokenization tokenization;
     CPreprocessorDirective directive;
     CPreprocessorDefine define;
     int32 hash;
 
-    tokenization = tokenize(text, strlen32(text));
+    tokenization = tokenize(text, text_len);
     hash = test_find_text(&tokenization, SL("%:"));
     ASSERT(c_preprocessor_directive_at(&tokenization, hash, &directive));
     ASSERT(directive.kind == C_PREPROCESSOR_DIRECTIVE_DEFINE);
-    ASSERT_EQ(directive.source.end, strlen32(text));
+    ASSERT_EQ(directive.source.end, text_len);
     ASSERT(c_preprocessor_define_info(&tokenization, &directive, &define));
     ASSERT(TOKEN_IS(&tokenization.tokens[define.name_token], "VALUE"));
     test_assert_range_text(&tokenization, define.replacement, SL("3"));
