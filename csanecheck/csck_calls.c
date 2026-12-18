@@ -9,6 +9,66 @@
 #include "csck_tokens.h"
 #include "csck_regions.h"
 
+#define HASH_KEY_TYPE char
+#define HASH_TYPE strlen_names
+#include "hash.c"
+
+void
+csane_calls_strlen_check(CsaneFile *file) {
+    Tokenization *tokens = file->tokens;
+
+    for (int32 i = 0; i < ARRAY_LEN(file->toplevel->items); i += 1) {
+        CsaneTopItem *item = &file->toplevel->items[i];
+        CsaneTokenView body;
+        struct Hash_strlen_names names;
+
+        if (item->kind != CSANE_TOP_FUNCTION_DEFINITION
+            || !csane_tokens_view(&body, tokens, item->body)) {
+            continue;
+        }
+        hash_init_strlen_names(&names, 16, "strlen_names");
+        for (int32 j = csane_tokens_next(&body, item->body.first);
+             j < item->body.end; j = csane_tokens_next(&body, j)) {
+            Token *callee = &tokens->tokens[j];
+            TokenRange args[1];
+            TokenRange argument;
+            int32 open;
+            int32 first;
+            Token *name;
+
+            if ((!TOKEN_IS(callee, "strlen32")
+                 && !TOKEN_IS(callee, "opt_strlen32"))
+                || (file->preprocessor->token_roles
+                    && file->preprocessor->token_roles[j] != C_PP_TOKEN_CODE)
+                || csane_api_classify(file, j) != CSANE_API_DIRECT_CALL) {
+                continue;
+            }
+            open = csane_tokens_next(&body, j);
+            if (csane_tokens_arguments(&body, open, args, 1) != 1) {
+                continue;
+            }
+            argument = csane_tokens_unwrap(&body, args[0]);
+            first = token_range_next_significant(tokens, argument,
+                                                 argument.first - 1);
+            if (first >= argument.end
+                || tokens->tokens[first].kind != TOKEN_IDENT
+                || token_range_next_significant(tokens, argument, first)
+                   < argument.end) {
+                continue;
+            }
+            name = &tokens->tokens[first];
+            if (!hash_insert_strlen_names(&names, name->text, name->len)) {
+                csane_rule_issue(file, callee->offset,
+                                 SL("STYLE-STRLEN32-REPEAT"),
+                                 "reuse the length instead of calling "
+                                 "strlen32 or opt_strlen32 on the same "
+                                 "identifier again in this function");
+            }
+        }
+        hash_deinit_strlen_names(&names);
+    }
+}
+
 /* All offsets refer to the original tokenization. Neither argument text nor
  * whitespace is reconstructed, and unparsed regions produce no AST claims. */
 bool

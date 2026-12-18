@@ -256,6 +256,7 @@ void csane_declarations_postponed_check(CsaneFile *);
 void csane_member_order_check(CsaneFile *);
 void csane_declarations_headers(CsaneFile *);
 void csane_single_use_check(CsaneFile *);
+void csane_calls_strlen_check(CsaneFile *);
 void csane_static_null_check(CsaneFile *);
 void csane_control_check(CsaneFile *);
 void csane_control_final_do_check(CsaneFile *);

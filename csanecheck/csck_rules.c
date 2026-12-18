@@ -760,6 +760,8 @@ static CsaneRule csane_rules[] = {
      CSANE_PASS_TOKEN, CSANE_TARGET_STATIC_SINGLE_USE, false},
     {SL("CALL-BASIC"), csane_calls_token_check, CSANE_PASS_TOKEN,
      CSANE_TARGET_CALLS, false},
+    {SL("STYLE-STRLEN32-REPEAT"), csane_calls_strlen_check,
+     CSANE_PASS_TOKEN, CSANE_TARGET_FUNCTIONS, false},
     {SL("STYLE-EXPRESSIONS"), csane_expression_style_check,
      CSANE_PASS_TOKEN, CSANE_TARGET_STYLE_CALLS, false},
     {SL("STYLE-BOUNDS"), csane_bounds_check, CSANE_PASS_TOKEN,
