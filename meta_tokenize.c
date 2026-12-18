@@ -1776,9 +1776,10 @@ meta_tokenize_sink(void) {
 
 static void
 test_assert_token(Token *token, enum TokenKind kind, char *text, int32 column) {
+    int32 text_len = strlen32(text);
     ASSERT(token->kind == kind);
-    ASSERT(TOKEN_IS(token, text, strlen32(text)));
-    ASSERT_EQ(token->len, strlen32(text));
+    ASSERT(TOKEN_IS(token, text, text_len));
+    ASSERT_EQ(token->len, text_len);
     ASSERT_EQ(token->column, column);
     ASSERT_EQ(token->offset, column);
     return;
