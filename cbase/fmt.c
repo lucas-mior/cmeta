@@ -2025,8 +2025,7 @@ fmt_hex_digit_char(int32 digit, bool upper) {
     char lower_digits[] = "0123456789abcdef";
     char upper_digits[] = "0123456789ABCDEF";
 
-    ASSERT_GE(digit, 0);
-    ASSERT_LE(digit, 15);
+    ASSERT_BETWEEN(digit, 0, 15);
 
     if (upper) {
         return upper_digits[digit];
