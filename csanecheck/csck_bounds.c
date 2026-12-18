@@ -231,6 +231,7 @@ csane_bounds_check(CsaneFile *file) {
             int32 region;
             bool macro;
             int32 upper;
+            Token *upper_name;
             TokenRange upper_args[2];
 
             if (!csane_bounds_token(file, _i5_first, SL("ASSERT_GE"))) {
@@ -297,8 +298,12 @@ csane_bounds_check(CsaneFile *file) {
             if (macro && csane_bounds_token(file, upper, SL("\\"))) {
                 upper = csane_tokens_next(&view, upper);
             }
-            if (!csane_bounds_token(file, upper, SL("ASSERT_LT"))
-                || region != csane_regions_at_token(file->regions, upper)) {
+            if (region != csane_regions_at_token(file->regions, upper)) {
+                goto _i5_done;
+            }
+            upper_name = &tokens->tokens[upper];
+            if (!TOKEN_IS(upper_name, "ASSERT_LT")
+                && !TOKEN_IS(upper_name, "ASSERT_LE")) {
                 goto _i5_done;
             }
             do {
@@ -359,7 +364,8 @@ csane_bounds_check(CsaneFile *file) {
             }
             _i1_predicate = !csane_bounds_call(file,
                                                (TokenRange){upper, close + 1},
-                                               SL("ASSERT_LT"),
+                                               upper_name->text,
+                                               upper_name->len,
                                                upper_args);
             if (!_i1_predicate) {
                 bool _i1_result;
