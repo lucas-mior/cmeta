@@ -1215,8 +1215,7 @@ fmt_binary_float_copy_significand(FormatBinaryFloat *parts,
 static void
 fmt_big_uint_normalize(FormatBigUInt *value) {
     ASSERT(value != NULL);
-    ASSERT_GE(value->len, 0);
-    ASSERT_LE(value->len, FMT_BIG_UINT_MAX_WORDS);
+    ASSERT_BETWEEN(value->len, 0, FMT_BIG_UINT_MAX_WORDS);
 
     while (value->len > 0 && value->words[value->len - 1] == 0) {
         value->len -= 1;
