@@ -286,8 +286,8 @@ bool UNSUPPORTED_TYPE_FOR_GENERIC_ASSERT_COMPARE(void);
     if ((COUNT < 0) || (!POINTER && (COUNT > 0))) {                            \
         if (DEBUGGING) {                                                       \
             assert_error(__FILE__, __LINE__, FUNC__,                           \
-                         "Invalid list: pointer = %s, count = %s = %d\n",      \
-                         #POINTER, #COUNT, COUNT);                             \
+                         "Invalid list: pointer = %s, count = %s = %lld\n",    \
+                         #POINTER, #COUNT, (int64)COUNT);                      \
             TRAP();                                                            \
         } else {                                                               \
             UNREACHABLE();                                                     \
