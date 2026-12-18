@@ -880,7 +880,7 @@ main(void) {
     ASSERT(!striqual("abc", "abd"));
     ASSERT(!striqual("abc", "abcd"));
 
-    ASSERT(STRIQUAL(s1, s1_len), "AAAABBBB");
+    ASSERT(STRIQUAL(s1, s1_len, "AAAABBBB"));
     ASSERT(STRIQUAL(s1 + 4, 4, "BBBB"));
     ASSERT(STRIQUAL("MiXeD", 5, "mixed", 5));
     ASSERT(!STRIQUAL("MiXeD", 4, "mixed", 5));
