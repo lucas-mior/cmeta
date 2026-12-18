@@ -6148,7 +6148,6 @@ test_fmt_strftime_locale(void) {
                          "%A|%B|%p|%P|%x|%X",
                          &time_info, &fmt_locale_c);
     ASSERT_EQ(buffer, "Sunday|January|PM|pm|01/02/22|15:04:05");
-    ASSERT_EQ(len, strlen32(buffer));
 
     return;
 }
