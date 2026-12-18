@@ -933,8 +933,8 @@ csane_calls_check_related(CsaneFile *file, CsaneTokenView *view,
             || csane_call_count_on_line(file, args, count, line_b) != 1) {
             csane_rule_issue(file, tokens->tokens[b].offset,
                              SL("FMT-RELATED-ARGS"),
-                             "related arguments must be the only "
-                             "arguments on their lines");
+                             "related arguments must either be on the same line"
+                             ", or have a line for each without other args.");
             break;
         }
         if (file->column_limit <= 0
