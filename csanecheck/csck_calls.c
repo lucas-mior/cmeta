@@ -13,6 +13,11 @@
 #define HASH_TYPE strlen_names
 #include "hash.c"
 
+#define HASH_KEY_TYPE char
+#define HASH_VALUE_TYPE int32
+#define HASH_TYPE snprintf_names
+#include "hash.c"
+
 static StrFlex *csane_call_keywords[] = {
     SFLIT("if"), SFLIT("for"), SFLIT("while"),
     SFLIT("switch"), SFLIT("return"), SFLIT("sizeof"),
@@ -27,7 +32,7 @@ csane_calls_strlen_check(CsaneFile *file) {
         CsaneTopItem *item = &file->toplevel->items[i];
         CsaneTokenView body;
         struct Hash_strlen_names names;
-        struct Hash_strlen_names formatted;
+        struct Hash_snprintf_names formatted;
         int32 destination = -1;
 
         if (item->kind != CSANE_TOP_FUNCTION_DEFINITION
@@ -35,7 +40,7 @@ csane_calls_strlen_check(CsaneFile *file) {
             continue;
         }
         hash_init_strlen_names(&names, 16, "strlen_names");
-        hash_init_strlen_names(&formatted, 16, "snprintf_names");
+        hash_init_snprintf_names(&formatted, 16, "snprintf_names");
         for (int32 j = csane_tokens_next(&body, item->body.first);
              j < item->body.end; j = csane_tokens_next(&body, j)) {
             Token *callee = &tokens->tokens[j];
@@ -44,6 +49,7 @@ csane_calls_strlen_check(CsaneFile *file) {
             int32 open;
             int32 first;
             Token *name;
+            int32 formatted_end = -1;
 
             if (file->preprocessor->token_roles
                 && file->preprocessor->token_roles[j] != C_PP_TOKEN_CODE) {
@@ -52,11 +58,13 @@ csane_calls_strlen_check(CsaneFile *file) {
             if (callee->kind == TOKEN_IDENT
                 && (hash_lookup_strlen_names(&names,
                                              callee->text, callee->len)
-                    || hash_lookup_strlen_names(&formatted,
-                                                callee->text, callee->len))) {
+                    || hash_lookup_snprintf_names(&formatted,
+                                                  callee->text, callee->len,
+                                                  &formatted_end))) {
                 int32 next = csane_tokens_next(&body, j);
                 int32 previous = csane_tokens_previous(&body, j);
                 bool changed = false;
+                int32 call_end = -1;
 
                 if (previous >= body.range.first
                     && (TOKEN_IS(&tokens->tokens[previous], ".")
@@ -114,6 +122,7 @@ csane_calls_strlen_check(CsaneFile *file) {
                     part = &tokens->tokens[caller];
                     if (TOKEN_IS(part, ")") || TOKEN_IS(part, "]")) {
                         changed = !csane_layout_cast(file, &body, caller);
+                        call_end = csane_tokens_match(&body, k);
                         break;
                     }
                     if (part->kind != TOKEN_IDENT) {
@@ -128,6 +137,7 @@ csane_calls_strlen_check(CsaneFile *file) {
                     }
                     changed = !TOKEN_IS(part, "strlen32")
                               && !TOKEN_IS(part, "opt_strlen32");
+                    call_end = csane_tokens_match(&body, k);
                     caller = csane_tokens_previous(&body, caller);
                     changed |= caller >= body.range.first
                                && (TOKEN_IS(&tokens->tokens[caller], ".")
@@ -137,13 +147,32 @@ csane_calls_strlen_check(CsaneFile *file) {
                 if (changed) {
                     (void)hash_remove_strlen_names(&names, callee->text,
                                                    callee->len);
-                    (void)hash_remove_strlen_names(&formatted, callee->text,
-                                                   callee->len);
+                    /* Arguments are evaluated before the enclosing call
+                     * can change the buffer. Keep its length available to
+                     * sibling arguments, including strlen32(name). */
+                    if (call_end >= 0) {
+                        int32 end;
+
+                        if (hash_lookup_snprintf_names(&formatted,
+                                                       callee->text,
+                                                       callee->len, &end)) {
+                            end = MIN(end, call_end);
+                            (void)hash_overwrite_snprintf_names(&formatted,
+                                                                callee->text,
+                                                                callee->len,
+                                                                end);
+                        }
+                    } else {
+                        (void)hash_remove_snprintf_names(&formatted,
+                                                         callee->text,
+                                                         callee->len);
+                    }
                 }
             }
             if (j == destination) {
-                (void)hash_insert_strlen_names(&formatted, callee->text,
-                                               callee->len);
+                (void)hash_overwrite_snprintf_names(&formatted, callee->text,
+                                                    callee->len,
+                                                    item->body.end);
                 destination = -1;
             }
             if (TOKEN_IS(callee, "SNPRINTF")
@@ -194,8 +223,9 @@ csane_calls_strlen_check(CsaneFile *file) {
             }
             name = &tokens->tokens[first];
             if (TOKEN_IS(callee, "strlen32")
-                && hash_lookup_strlen_names(&formatted,
-                                            name->text, name->len)) {
+                && hash_lookup_snprintf_names(&formatted, name->text,
+                                              name->len, &formatted_end)
+                && j < formatted_end) {
                 csane_rule_issue(file, callee->offset,
                                  SL("STYLE-STRLEN32-SNPRINTF"),
                                  "reuse the length returned by SNPRINTF "
@@ -211,7 +241,7 @@ csane_calls_strlen_check(CsaneFile *file) {
             }
         }
         hash_deinit_strlen_names(&names);
-        hash_deinit_strlen_names(&formatted);
+        hash_deinit_snprintf_names(&formatted);
     }
 }
 

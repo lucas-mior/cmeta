@@ -62,6 +62,20 @@ class CallLayoutTests(unittest.TestCase):
             ('schema.name = name;', 1),
             ('use(other);', 1),
             ('SNPRINTF(name, "%d", i);', 1),
+            ('use(name, strlen32(name));', 1),
+            ('use((name), strlen32((name)));', 1),
+            ('use(strlen32(name), name);', 1),
+            ('use(name, nested(strlen32(name)));', 1),
+            ('object->use(name, strlen32(name));', 1),
+            ('(*callback)(name, strlen32(name));', 1),
+            ('use(name, mutate(name), strlen32(name));', 0),
+            ('use(name, (name[0] = 0), strlen32(name));', 0),
+            ('if ((status = cy_fit_options_source(resolved, registry,\n'
+             '                                    name, strlen32(name),\n'
+             '                                    &source)) < 0) {\n'
+             '    cy_fit_resolved_options_destroy(&next);\n'
+             '    return status;\n'
+             '}', 1),
             ('mutate(name);', 0),
             ('name = replacement;', 0),
             ("name[0] = '\\0';", 0),
