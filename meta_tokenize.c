@@ -2086,7 +2086,7 @@ test_tokenization_navigation(void) {
     ASSERT_EQ(tokenization_next_significant(&tokenization, 0), 4);
     ASSERT_EQ(tokenization_previous_significant(&tokenization, 8), 4);
     ASSERT_EQ(tokenization_token_at_or_after_offset(&tokenization, 8), 4);
-    ASSERT_EQ(tokenization_token_at_or_after_offset(&tokenization, text_len);
+    ASSERT_EQ(tokenization_token_at_or_after_offset(&tokenization, text_len),
               ARRAY_LEN(tokenization.tokens));
     ASSERT(token_is_trivia(&tokenization.tokens[1]));
     ASSERT(token_is_trivia(&tokenization.tokens[2]));
