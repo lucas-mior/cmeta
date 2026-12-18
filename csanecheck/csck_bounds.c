@@ -194,8 +194,11 @@ csane_bounds_check(CsaneFile *file) {
                        >= range.end) {
                     break;
                 }
-                values[i] = csane_tokens_unwrap(
-                    &comparison, (TokenRange){range.first, operator_index});
+                values[i] = csane_tokens_unwrap(&comparison,
+                                                (TokenRange){
+                                                    range.first,
+                                                    operator_index
+                                                });
                 if (!csane_bounds_index_expression(file, values[i])) {
                     break;
                 }
