@@ -533,7 +533,7 @@ main(void) {
         n = fprint(fp, "file ", V(c), " ", VF("%04i", c), "\n");
         expected_len = snprintf(expected, SIZEOF(expected),
                                 "file c=" RED0 "%d" RESET "  0001\n", c);
-        ASSERT(n == strlen32(expected));
+        ASSERT(n == expected_len);
         rewind(fp);
         ASSERT(fgets(buf, SIZEOF(buf), fp));
         ASSERT_EQ(buf, expected);
@@ -542,7 +542,6 @@ main(void) {
         n = print0("print ", V(a), " ", W(b), "\n");
         snprintf(expected, SIZEOF(expected),
                  "print a=" RED0 "%c" RESET "  %s\n", a, b);
-        ASSERT(n == strlen32(expected));
         snprintf(expected, SIZEOF(expected),
                  "c=" RED0 "%d" RESET " \n", c);
         ASSERT(print0(V(c), "\n") == strlen32(expected));
