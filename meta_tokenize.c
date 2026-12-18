@@ -2077,16 +2077,16 @@ test_tokenize_block_comment_across_lines(void) {
 static void
 test_tokenization_navigation(void) {
     char *text = "a /*c*/ + \n b";
+    int32 text_len = strlen32(text);
     Tokenization tokenization;
 
-    tokenization = tokenize(text, strlen32(text));
+    tokenization = tokenize(text, text_len);
     ASSERT_EQ(ARRAY_LEN(tokenization.tokens), 9);
     ASSERT_EQ(tokenization_significant_at_or_after(&tokenization, 1), 4);
     ASSERT_EQ(tokenization_next_significant(&tokenization, 0), 4);
     ASSERT_EQ(tokenization_previous_significant(&tokenization, 8), 4);
     ASSERT_EQ(tokenization_token_at_or_after_offset(&tokenization, 8), 4);
-    ASSERT_EQ(tokenization_token_at_or_after_offset(&tokenization,
-                                                    strlen32(text)),
+    ASSERT_EQ(tokenization_token_at_or_after_offset(&tokenization, text_len);
               ARRAY_LEN(tokenization.tokens));
     ASSERT(token_is_trivia(&tokenization.tokens[1]));
     ASSERT(token_is_trivia(&tokenization.tokens[2]));
