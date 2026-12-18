@@ -2047,8 +2047,7 @@ fmt_float_hex_fraction_digits(uint64 fraction, char *digits, bool upper) {
 static bool
 fmt_float_hex_has_nonzero_tail(char *digits, int32 start) {
     ASSERT(digits != NULL);
-    ASSERT_GE(start, 0);
-    ASSERT_LE(start, FMT_DOUBLE_HEX_DIGITS);
+    ASSERT_BETWEEN(start, 0, FMT_DOUBLE_HEX_DIGITS);
 
     for (int32 i = start; i < FMT_DOUBLE_HEX_DIGITS; i += 1) {
         if (fmt_hex_digit_value(digits[i]) != 0) {
