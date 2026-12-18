@@ -472,6 +472,7 @@ main(void) {
         char *e = "a long string that won't fit in the compound literal "
                   "buffer. "
                   "You can print it using the W(X) macro.";
+        int32 e_len = strlen32(e);
         char buf[512];
         char expected[512];
         char small2[8];
@@ -512,11 +513,11 @@ main(void) {
         ASSERT_EQ(buf, expected);
 
         n = snprint(buf, SIZEOF(buf),
-                    "This is " W(e) " It's " V(strlen32(e))
+                    "This is " W(e) " It's " V(e_len)
                     " characters long\n");
         snprintf(expected, SIZEOF(expected),
                  "This is %s It's strlen32(e)=" RED0 "%d" RESET
-                 "  characters long\n", e, strlen32(e));
+                 "  characters long\n", e, e_len);
         ASSERT(n == strlen32(expected));
         ASSERT_EQ(buf, expected);
 
