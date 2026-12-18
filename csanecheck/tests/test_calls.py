@@ -18,6 +18,44 @@ class CallLayoutTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
 
+    def test_repeated_strlen_resets_after_assignment_or_argument_use(self):
+        path = self.root / "strlen_repeat.c"
+        for between, expected in (
+            ('s = getenv("NEXT");', 0),
+            ('(s) = replacement;', 0),
+            ('s += 1;', 0),
+            ('s++;', 0),
+            ('mutate(s);', 0),
+            ('MUTATE(&s);', 0),
+            ('mutate((s));', 0),
+            ('object->mutate(s);', 0),
+            ('object->strlen32(s);', 0),
+            ('(*callback)(s);', 0),
+            ('mutate(other, s);', 0),
+            ('mutate(other(s));', 0),
+            ('use(s + offset);', 0),
+            ('use(other);', 1),
+            ('object->s = replacement;', 1),
+            ('use(object->s);', 1),
+            ('if (s) { use(other); }', 1),
+            ('use(strlen32(s));', 2),
+            ('use(opt_strlen32((s)));', 2),
+        ):
+            with self.subTest(between=between):
+                path.write_text(
+                    'void f(char *s) {\n'
+                    '    use(strlen32(s));\n'
+                    f'    {between}\n'
+                    '    use(opt_strlen32(s));\n'
+                    '}\n', encoding="utf-8")
+                result = subprocess.run(
+                    [str(CSANE), "--no-project-config", "--file", str(path)],
+                    cwd=self.root, text=True, capture_output=True, check=False)
+                self.assertIn(result.returncode, (0, 1), result.stderr)
+                self.assertEqual(
+                    result.stdout.count('error[STYLE-STRLEN32-REPEAT]'),
+                    expected, result.stdout + result.stderr)
+
     def test_function_headers_wrap_only_when_needed(self):
         path = self.root / "src" / "header_wrap.c"
         path.parent.mkdir(parents=True, exist_ok=True)

@@ -13,6 +13,12 @@
 #define HASH_TYPE strlen_names
 #include "hash.c"
 
+static StrFlex *csane_call_keywords[] = {
+    SFLIT("if"), SFLIT("for"), SFLIT("while"),
+    SFLIT("switch"), SFLIT("return"), SFLIT("sizeof"),
+    SFLIT("_Alignof"), SFLIT("_Generic"), SFLIT("_Static_assert"),
+};
+
 void
 csane_calls_strlen_check(CsaneFile *file) {
     Tokenization *tokens = file->tokens;
@@ -36,10 +42,92 @@ csane_calls_strlen_check(CsaneFile *file) {
             int32 first;
             Token *name;
 
+            if (file->preprocessor->token_roles
+                && file->preprocessor->token_roles[j] != C_PP_TOKEN_CODE) {
+                continue;
+            }
+            if (callee->kind == TOKEN_IDENT
+                && hash_lookup_strlen_names(&names, callee->text,
+                                             callee->len)) {
+                int32 next = csane_tokens_next(&body, j);
+                int32 previous = csane_tokens_previous(&body, j);
+                bool changed = false;
+
+                if (previous >= body.range.first
+                    && (TOKEN_IS(&tokens->tokens[previous], ".")
+                        || TOKEN_IS(&tokens->tokens[previous], "->"))) {
+                    continue;
+                }
+                while (next < body.range.end
+                       && TOKEN_IS(&tokens->tokens[next], ")")) {
+                    next = csane_tokens_next(&body, next);
+                }
+                changed = next < body.range.end
+                          && (c_token_assign_op(&tokens->tokens[next])
+                              || TOKEN_IS(&tokens->tokens[next], "++")
+                              || TOKEN_IS(&tokens->tokens[next], "--"));
+                changed |= previous >= body.range.first
+                           && (TOKEN_IS(&tokens->tokens[previous], "++")
+                               || TOKEN_IS(&tokens->tokens[previous], "--"));
+                /* Find the innermost enclosing call. Grouping parentheses
+                 * and control conditions do not pass the identifier. */
+                for (int32 k = previous; !changed && k >= body.range.first;
+                     k = csane_tokens_previous(&body, k)) {
+                    Token *part = &tokens->tokens[k];
+                    int32 caller;
+                    bool keyword = false;
+
+                    if (TOKEN_IS(part, ";") || TOKEN_IS(part, "{")
+                        || TOKEN_IS(part, "}")) {
+                        break;
+                    }
+                    if (TOKEN_IS(part, ")") || TOKEN_IS(part, "]")) {
+                        k = token_range_matching_delimiter_reverse(tokens,
+                                                                   item->body,
+                                                                   k);
+                        if (k < 0) {
+                            break;
+                        }
+                        continue;
+                    }
+                    if (!TOKEN_IS(part, "(")) {
+                        continue;
+                    }
+                    caller = csane_tokens_previous(&body, k);
+                    if (caller < body.range.first) {
+                        continue;
+                    }
+                    part = &tokens->tokens[caller];
+                    if (TOKEN_IS(part, ")") || TOKEN_IS(part, "]")) {
+                        changed = !csane_layout_cast(file, &body, caller);
+                        break;
+                    }
+                    if (part->kind != TOKEN_IDENT) {
+                        continue;
+                    }
+                    for (int32 m = 0; m < LENGTH(csane_call_keywords);
+                         m += 1) {
+                        StrFlex *word = csane_call_keywords[m];
+                        keyword |= TOKEN_IS(part, word->data, word->len);
+                    }
+                    if (keyword) {
+                        continue;
+                    }
+                    changed = !TOKEN_IS(part, "strlen32")
+                              && !TOKEN_IS(part, "opt_strlen32");
+                    caller = csane_tokens_previous(&body, caller);
+                    changed |= caller >= body.range.first
+                               && (TOKEN_IS(&tokens->tokens[caller], ".")
+                                   || TOKEN_IS(&tokens->tokens[caller], "->"));
+                    break;
+                }
+                if (changed) {
+                    (void)hash_remove_strlen_names(&names, callee->text,
+                                                   callee->len);
+                }
+            }
             if ((!TOKEN_IS(callee, "strlen32")
                  && !TOKEN_IS(callee, "opt_strlen32"))
-                || (file->preprocessor->token_roles
-                    && file->preprocessor->token_roles[j] != C_PP_TOKEN_CODE)
                 || csane_api_classify(file, j) != CSANE_API_DIRECT_CALL) {
                 continue;
             }
@@ -62,7 +150,8 @@ csane_calls_strlen_check(CsaneFile *file) {
                                  SL("STYLE-STRLEN32-REPEAT"),
                                  "reuse the length instead of calling "
                                  "strlen32 or opt_strlen32 on the same "
-                                 "identifier again in this function");
+                                 "identifier without an intervening "
+                                 "assignment or argument use");
             }
         }
         hash_deinit_strlen_names(&names);
@@ -831,12 +920,6 @@ csane_call_free2_strlen_size(CsaneFile *file, CsaneTokenView *view,
            && csane_call_free2_strlen_operand(file, &expression,
                                               pointer, second);
 }
-
-static StrFlex *csane_call_keywords[] = {
-    SFLIT("if"), SFLIT("for"), SFLIT("while"),
-    SFLIT("switch"), SFLIT("return"), SFLIT("sizeof"),
-    SFLIT("_Alignof"), SFLIT("_Generic"), SFLIT("_Static_assert"),
-};
 
 static void
 csane_calls_check_format_wrap(CsaneFile *file, CsaneTokenView *view,
