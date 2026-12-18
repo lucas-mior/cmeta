@@ -937,7 +937,7 @@ fmt_write_padded_bytes(FormatSink *sink, FormatSpec *spec,
     ASSERT(sink != NULL);
     ASSERT(spec != NULL);
     ASSERT_GE(len, 0);
-    ASSERT(data != NULL || len == 0);
+    ASSERT_LIST(data, len);
 
     spaces = fmt_pad_len(spec->width, len);
     if ((spec->flags & FMT_FLAG_LEFT) == 0) {
