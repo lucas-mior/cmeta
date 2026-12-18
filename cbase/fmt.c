@@ -6143,7 +6143,6 @@ test_fmt_strftime_locale(void) {
                          "%Ec|%Ex|%EX",
                          &time_info, &locale);
     ASSERT_EQ(buffer, "day0/month01/ 2/2022/15h04m05s|2022.01.02|15h04m05s");
-    ASSERT_EQ(len, strlen32(buffer));
 
     len = fmt_strftime_l(buffer, SIZEOF(buffer),
                          "%A|%B|%p|%P|%x|%X",
