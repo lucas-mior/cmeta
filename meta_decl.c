@@ -1187,8 +1187,57 @@ ast_test_inferred_types(void) {
     return;
 }
 
+static void
+ast_test_bind_text_and_lookup(void) {
+    char *source = "int32 count = 0; const CyDual *ptr;";
+    Tokenization tokens = tokenize(source, strlen32(source));
+    CAst ast;
+    CDeclParseResult parsed;
+    TokenRange type_range;
+
+    ASSERT(c_ast_init(&ast, &tokens));
+    ASSERT(!c_ast_bind_text(&ast, NULL, 0, C_NAME_TYPEDEF));
+    ASSERT(!c_ast_bind_text(&ast, SL(""), C_NAME_TYPEDEF));
+    ASSERT(!c_ast_bind_text(&ast, SL("1bad"), C_NAME_TYPEDEF));
+    ASSERT(!c_ast_bind_text(&ast, SL("a-b"), C_NAME_TYPEDEF));
+    ASSERT(!c_ast_bind_text(&ast, SL("int32"), C_NAME_UNKNOWN));
+    ASSERT(c_ast_bind_text(&ast, SL("int32"), C_NAME_TYPEDEF));
+    ASSERT(c_ast_bind_text(&ast, SL("CyDual"), C_NAME_TYPEDEF));
+    ASSERT(c_ast_bind_text(&ast, SL("CyTag"), C_NAME_TAG_STRUCT));
+
+    ASSERT_EQ(c_ast_lookup_text(&ast, SL("int32")), C_NAME_TYPEDEF);
+    ASSERT_EQ(c_ast_lookup_text(&ast, SL("CyTag")), C_NAME_UNKNOWN);
+    ASSERT_EQ(c_ast_lookup_tag_text(&ast, SL("CyTag")), C_NAME_TAG_STRUCT);
+    ASSERT_EQ(c_ast_lookup(&ast, ast_test_find(&tokens, "int32", 0)),
+              C_NAME_TYPEDEF);
+
+    c_ast_scope_push(&ast);
+    ASSERT(c_ast_bind_text(&ast, SL("int32"), C_NAME_ORDINARY));
+    ASSERT_EQ(c_ast_lookup_text(&ast, SL("int32")), C_NAME_ORDINARY);
+    ASSERT(c_ast_scope_pop(&ast));
+    ASSERT_EQ(c_ast_lookup_text(&ast, SL("int32")), C_NAME_TYPEDEF);
+
+    type_range = (TokenRange){
+        ast_test_find(&tokens, "const", 0),
+        ast_test_find(&tokens, "ptr", 0),
+    };
+    ASSERT(c_ast_is_type_name(&ast, type_range));
+
+    parsed = ast_test_parse(&ast, 0);
+    ASSERT_EQ(parsed.status, C_DECL_PARSE_OK);
+    ASSERT_EQ(c_ast_lookup_text(&ast, SL("count")), C_NAME_ORDINARY);
+    parsed = ast_test_parse(&ast, parsed.next_token);
+    ASSERT_EQ(parsed.status, C_DECL_PARSE_OK);
+    ASSERT_EQ(c_ast_lookup_text(&ast, SL("ptr")), C_NAME_ORDINARY);
+
+    c_ast_free(&ast);
+    free_tokenization(&tokens);
+    return;
+}
+
 int
 main(void) {
+    ast_test_bind_text_and_lookup();
     ast_test_inferred_types();
     ast_test_declarators();
     ast_test_records();

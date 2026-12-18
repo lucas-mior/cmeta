@@ -276,6 +276,12 @@ enum CPreprocessorDirectiveKind {
     C_PREPROCESSOR_DIRECTIVE_LINE,
 };
 
+enum CPreprocessorIncludeKind {
+    C_PREPROCESSOR_INCLUDE_QUOTED = 1,
+    C_PREPROCESSOR_INCLUDE_ANGLED,
+    C_PREPROCESSOR_INCLUDE_COMPUTED,
+};
+
 typedef struct Token {
     char *text; /* Borrowed source span, not necessarily NUL-terminated. */
     enum TokenKind kind;
@@ -329,6 +335,13 @@ typedef struct CPreprocessorDefine {
     int32 close_paren_token;
     bool function_like;
 } CPreprocessorDefine;
+
+typedef struct CPreprocessorInclude {
+    CPreprocessorDirective directive;
+    SourceRange path_source;
+    TokenRange path_tokens;
+    enum CPreprocessorIncludeKind kind;
+} CPreprocessorInclude;
 
 typedef struct Tokenization {
     char *text;
@@ -498,6 +511,8 @@ bool c_preprocessor_directive_containing(Tokenization *, int32,
                                          CPreprocessorDirective *);
 bool c_preprocessor_define_info(Tokenization *, CPreprocessorDirective *,
                                 CPreprocessorDefine *);
+bool c_preprocessor_include_info(Tokenization *, CPreprocessorDirective *,
+                                 CPreprocessorInclude *);
 int32 c_preprocessor_define_parameter_count(Tokenization *,
                                             CPreprocessorDefine *);
 bool c_preprocessor_define_parameter(Tokenization *, CPreprocessorDefine *,
@@ -594,6 +609,12 @@ void c_emit_wrapped_expr(String *, char *indent, char *prefix, char *expr,
 String c_identifier(char *, int32);
 bool c_identifier_is_keyword(char *);
 String c_string_literal(char *, int32);
+/* Appends unescaped bytes of one quoted C string literal to out.
+ * On failure, restores out to its previous length and returns false.
+ */
+bool c_string_literal_unescape(char *, int32, String *);
+/* Appends unescaped bytes of adjacent string literal tokens in range. */
+bool c_string_range_unescape(Tokenization *, TokenRange, String *);
 void emit_int_array_init(String *, char *, int32 *, int32);
 void emit_lens_init(String *, char *field, char **, int32 *, int32,
                     char *fallback_prefix);

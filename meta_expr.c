@@ -903,8 +903,50 @@ expr_test_typedef_shadowing(void) {
     return;
 }
 
+static void
+expr_test_external_typedefs(void) {
+    char *cast_src = "(int32)x";
+    char *sizeof_src = "sizeof(CyDual)";
+    char *compound_src = "(CyDual){ .v = 1.0, .d = 0.0 }";
+    Tokenization tokens;
+    CAst ast;
+    CExprParseResult res;
+
+    tokens = tokenize(cast_src, strlen32(cast_src));
+    ASSERT(c_ast_init(&ast, &tokens));
+    ASSERT(c_ast_bind_text(&ast, SL("int32"), C_NAME_TYPEDEF));
+    res = c_ast_parse_expression(&ast,
+                                 (TokenRange){0, ARRAY_LEN(tokens.tokens)});
+    ASSERT_EQ(res.status, C_EXPR_PARSE_OK);
+    ASSERT_EQ(ast.expressions[res.expression].kind, C_EXPR_CAST);
+    c_ast_free(&ast);
+    free_tokenization(&tokens);
+
+    tokens = tokenize(sizeof_src, strlen32(sizeof_src));
+    ASSERT(c_ast_init(&ast, &tokens));
+    ASSERT(c_ast_bind_text(&ast, SL("CyDual"), C_NAME_TYPEDEF));
+    res = c_ast_parse_expression(&ast,
+                                 (TokenRange){0, ARRAY_LEN(tokens.tokens)});
+    ASSERT_EQ(res.status, C_EXPR_PARSE_OK);
+    ASSERT_EQ(ast.expressions[res.expression].kind, C_EXPR_SIZEOF_TYPE);
+    c_ast_free(&ast);
+    free_tokenization(&tokens);
+
+    tokens = tokenize(compound_src, strlen32(compound_src));
+    ASSERT(c_ast_init(&ast, &tokens));
+    ASSERT(c_ast_bind_text(&ast, SL("CyDual"), C_NAME_TYPEDEF));
+    res = c_ast_parse_expression(&ast,
+                                 (TokenRange){0, ARRAY_LEN(tokens.tokens)});
+    ASSERT_EQ(res.status, C_EXPR_PARSE_OK);
+    ASSERT_EQ(ast.expressions[res.expression].kind, C_EXPR_COMPOUND_LITERAL);
+    c_ast_free(&ast);
+    free_tokenization(&tokens);
+    return;
+}
+
 int
 main(void) {
+    expr_test_external_typedefs();
     expr_test_more_syntax();
     expr_test_structure_and_rollback();
     expr_test_typedef_shadowing();

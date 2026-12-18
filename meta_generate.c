@@ -70,6 +70,196 @@ c_string_literal(char *value, int32 value_len) {
     return out;
 }
 
+static uint32
+c_hex_digit_value(char c) {
+    if ((c >= '0') && (c <= '9')) {
+        return (uint32)(c - '0');
+    }
+    if ((c >= 'a') && (c <= 'f')) {
+        return (uint32)(c - 'a' + 10);
+    }
+    return (uint32)(c - 'A' + 10);
+}
+
+bool
+c_string_literal_unescape(char *literal, int32 literal_len, String *out) {
+    int32 saved_len;
+    int32 i;
+
+    if ((literal == NULL) || (out == NULL) || (literal_len < 2)
+        || (literal[0] != '"') || (literal[literal_len - 1] != '"')) {
+        return false;
+    }
+
+    saved_len = out->len;
+    i = 1;
+    while (i < literal_len - 1) {
+        char c = literal[i];
+
+        if ((c == '"') || (c == '\n') || (c == '\r')) {
+            goto fail;
+        }
+        if (c != '\\') {
+            str_append_byte(out, c);
+            i += 1;
+            continue;
+        }
+        i += 1;
+        if (i >= literal_len - 1) {
+            goto fail;
+        }
+        switch (literal[i]) {
+        case '\n':
+            i += 1;
+            break;
+        case '\r':
+            if (((i + 1) >= (literal_len - 1)) || (literal[i + 1] != '\n')) {
+                goto fail;
+            }
+            i += 2;
+            break;
+        case '\'':
+            str_append_byte(out, '\'');
+            i += 1;
+            break;
+        case '"':
+            str_append_byte(out, '"');
+            i += 1;
+            break;
+        case '?':
+            str_append_byte(out, '?');
+            i += 1;
+            break;
+        case '\\':
+            str_append_byte(out, '\\');
+            i += 1;
+            break;
+        case 'a':
+            str_append_byte(out, '\a');
+            i += 1;
+            break;
+        case 'b':
+            str_append_byte(out, '\b');
+            i += 1;
+            break;
+        case 'f':
+            str_append_byte(out, '\f');
+            i += 1;
+            break;
+        case 'n':
+            str_append_byte(out, '\n');
+            i += 1;
+            break;
+        case 'r':
+            str_append_byte(out, '\r');
+            i += 1;
+            break;
+        case 't':
+            str_append_byte(out, '\t');
+            i += 1;
+            break;
+        case 'v':
+            str_append_byte(out, '\v');
+            i += 1;
+            break;
+        case '0':
+        case '1':
+        case '2':
+        case '3':
+        case '4':
+        case '5':
+        case '6':
+        case '7': {
+            uint32 value = 0;
+            int32 digits = 0;
+            char byte;
+
+            while ((i < literal_len - 1) && (digits < 3)
+                   && (literal[i] >= '0') && (literal[i] <= '7')) {
+                value = (value << 3) | (uint32)(literal[i] - '0');
+                i += 1;
+                digits += 1;
+            }
+            if (value > 0xffU) {
+                goto fail;
+            }
+            byte = (char)value;
+            STR_APPEND(out, &byte, 1);
+            break;
+        }
+        case 'x': {
+            uint32 value = 0;
+            int32 digits = 0;
+            char byte;
+
+            i += 1;
+            while ((i < literal_len - 1) && is_xdigit((uint8)literal[i])) {
+                value = (value << 4) | c_hex_digit_value(literal[i]);
+                if (value > 0xffU) {
+                    goto fail;
+                }
+                i += 1;
+                digits += 1;
+            }
+            if (digits == 0) {
+                goto fail;
+            }
+            byte = (char)value;
+            STR_APPEND(out, &byte, 1);
+            break;
+        }
+        default:
+            goto fail;
+        }
+    }
+    return true;
+
+fail:
+    out->len = saved_len;
+    if (out->data != NULL) {
+        out->data[saved_len] = '\0';
+    }
+    return false;
+}
+
+bool
+c_string_range_unescape(Tokenization *tokens, TokenRange range, String *out) {
+    int32 saved_len;
+    bool found = false;
+
+    if ((tokens == NULL) || (out == NULL)
+        || !token_range_is_valid(tokens, range)) {
+        return false;
+    }
+
+    saved_len = out->len;
+    for (int32 i = range.first; i < range.end; i += 1) {
+        Token *token = &tokens->tokens[i];
+
+        if (token_is_trivia(token)
+            || c_preprocessor_token_is_line_splice(tokens, i)) {
+            continue;
+        }
+        if ((token->kind != TOKEN_LITERAL)
+            || !c_string_literal_unescape(token->text, token->len, out)) {
+            out->len = saved_len;
+            if (out->data != NULL) {
+                out->data[saved_len] = '\0';
+            }
+            return false;
+        }
+        found = true;
+    }
+    if (!found) {
+        out->len = saved_len;
+        if (out->data != NULL) {
+            out->data[saved_len] = '\0';
+        }
+        return false;
+    }
+    return true;
+}
+
 bool
 c_identifier_is_keyword(char *identifier) {
     enum CKeyword keyword;
@@ -255,6 +445,8 @@ static inline void
 meta_generate_sink(void) {
     (void)c_emit_wrapped_expr;
     (void)c_identifier;
+    (void)c_string_literal_unescape;
+    (void)c_string_range_unescape;
     (void)emit_int_array_init;
     (void)emit_lens_init;
     (void)emit_string_array_init;
@@ -374,9 +566,104 @@ test_emit_wrapped_expr(void) {
     return;
 }
 
+static void
+test_c_string_literal_unescape(void) {
+    char control_bytes[] = {
+        'a',
+        '\n',
+        '\0',
+        '\x1f',
+        '9',
+        '\t',
+        '\\',
+        '"',
+        '\x7f',
+    };
+    String literal;
+    String decoded = {0};
+    Tokenization tokens;
+    char *adj = "\"hello \" /* note */ \"world\\n\"";
+    char *spliced = "\"ab\" \\\n \"cd\"";
+    char *mixed = "\"a\" + \"b\"";
+
+    literal = c_string_literal(control_bytes, LENGTH(control_bytes));
+    ASSERT(c_string_literal_unescape(literal.data, literal.len, &decoded));
+    ASSERT_EQ(decoded.len, LENGTH(control_bytes));
+    ASSERT_EQ(memcmp64(decoded.data, control_bytes, decoded.len), 0);
+    free2(literal.data, literal.cap);
+    str_free(&decoded);
+
+    {
+        char *escapes = "\"\\'\\\"\\?\\\\\\a\\b\\f\\n\\r\\t\\v\"";
+        ASSERT(c_string_literal_unescape(escapes, strlen32(escapes), &decoded));
+    }
+    ASSERT_EQ(decoded.len, 11);
+    ASSERT_EQ(memcmp64(decoded.data, "'\"?\\\a\b\f\n\r\t\v", 11), 0);
+    str_free(&decoded);
+
+    ASSERT(c_string_literal_unescape(SL("\"\\x41\\x0042\\103\\0\\377\\xff\""),
+                                     &decoded));
+    ASSERT_EQ(decoded.len, 6);
+    ASSERT_EQ(decoded.data[0], 'A');
+    ASSERT_EQ(decoded.data[1], 'B');
+    ASSERT_EQ(decoded.data[2], 'C');
+    ASSERT_EQ(decoded.data[3], '\0');
+    ASSERT_EQ((uint8)decoded.data[4], 0xffU);
+    ASSERT_EQ((uint8)decoded.data[5], 0xffU);
+    str_free(&decoded);
+
+    ASSERT(c_string_literal_unescape(SL("\"hel\\\nlo\\\r\n!\""), &decoded));
+    ASSERT_EQ(decoded.data, "hello!");
+    str_free(&decoded);
+
+    ASSERT(c_string_literal_unescape(SL("\"\""), &decoded));
+    ASSERT_EQ(decoded.len, 0);
+
+    STR_APPEND(&decoded, "keep");
+    ASSERT(!c_string_literal_unescape(SL("unquoted"), &decoded));
+    ASSERT(!c_string_literal_unescape(SL("\"bad\\q\""), &decoded));
+    ASSERT(!c_string_literal_unescape(SL("\"\\x\""), &decoded));
+    ASSERT(!c_string_literal_unescape(SL("\"\\x100\""), &decoded));
+    ASSERT(!c_string_literal_unescape(SL("\"\\400\""), &decoded));
+    ASSERT(!c_string_literal_unescape(SL("\"a\"b\""), &decoded));
+    ASSERT(!c_string_literal_unescape(SL("\"abc\\"), &decoded));
+    ASSERT_EQ(decoded.data, "keep");
+    ASSERT_EQ(decoded.len, 4);
+    str_free(&decoded);
+
+    tokens = tokenize(adj, strlen32(adj));
+    ASSERT(c_string_range_unescape(&tokens,
+                                   (TokenRange){0, ARRAY_LEN(tokens.tokens)},
+                                   &decoded));
+    ASSERT_EQ(decoded.data, "hello world\n");
+    free_tokenization(&tokens);
+    str_free(&decoded);
+
+    tokens = tokenize(spliced, strlen32(spliced));
+    ASSERT(c_string_range_unescape(&tokens,
+                                   (TokenRange){0, ARRAY_LEN(tokens.tokens)},
+                                   &decoded));
+    ASSERT_EQ(decoded.data, "abcd");
+    free_tokenization(&tokens);
+    str_free(&decoded);
+
+    STR_APPEND(&decoded, "stay");
+    tokens = tokenize(mixed, strlen32(mixed));
+    ASSERT(!c_string_range_unescape(&tokens,
+                                    (TokenRange){0, ARRAY_LEN(tokens.tokens)},
+                                    &decoded));
+    ASSERT(!c_string_range_unescape(&tokens, (TokenRange){0, 0}, &decoded));
+    ASSERT_EQ(decoded.data, "stay");
+    ASSERT_EQ(decoded.len, 4);
+    free_tokenization(&tokens);
+    str_free(&decoded);
+    return;
+}
+
 int
 main(void) {
     test_c_string_literal();
+    test_c_string_literal_unescape();
     test_c_identifier();
     test_emit_string_and_lens_inits();
     test_emit_number_inits();

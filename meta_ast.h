@@ -21,6 +21,7 @@ enum CNameClass {
     C_NAME_TAG_UNION,
     C_NAME_TAG_ENUM,
     C_NAME_INFERRED_TYPEDEF, /* Inferred from syntax, not a known typedef. */
+    C_NAME_MACRO, /* Externally declared top-level macro name. */
 };
 
 enum CDeclaratorKind {
@@ -100,8 +101,10 @@ typedef struct CScope {
 } CScope;
 
 typedef struct CBinding {
+    char *name_text; /* Borrowed identifier text (token or external). */
+    int32 name_len;
     int32 scope;
-    int32 name_token;
+    int32 name_token; /* Token index, or -1 for externally bound text. */
     enum CNameClass name_class;
 } CBinding;
 
@@ -199,6 +202,7 @@ enum CExternalKind {
     C_EXTERNAL_UNSUPPORTED,
     C_EXTERNAL_STATIC_ASSERT,
     C_EXTERNAL_PARTIAL_FUNCTION, /* Unresolved header, parsed body. */
+    C_EXTERNAL_MACRO_INVOCATION, /* Known external macro invocation. */
 };
 
 enum CParseIssueKind {
@@ -286,9 +290,13 @@ int32 c_ast_scope_push(CAst *);
 bool c_ast_scope_pop(CAst *);
 /* Name token must be an identifier in this AST's tokenization. */
 bool c_ast_bind(CAst *, int32, enum CNameClass);
+/* Borrowed identifier text must outlive the AST. */
+bool c_ast_bind_text(CAst *, char *, int32, enum CNameClass);
 /* Ordinary identifiers and tags are distinct namespaces. */
 enum CNameClass c_ast_lookup(CAst *, int32);
 enum CNameClass c_ast_lookup_tag(CAst *, int32);
+enum CNameClass c_ast_lookup_text(CAst *, char *, int32);
+enum CNameClass c_ast_lookup_tag_text(CAst *, char *, int32);
 /* Parse a single C declaration beginning at range.first.
  * On success next_token is the next significant token past the terminator.
  * On failure no nodes, scopes, or bindings are committed.

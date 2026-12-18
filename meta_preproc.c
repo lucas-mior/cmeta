@@ -422,6 +422,95 @@ c_preprocessor_define_parameter(Tokenization *tokenization,
     }
 }
 
+bool
+c_preprocessor_include_info(Tokenization *tokenization,
+                            CPreprocessorDirective *directive,
+                            CPreprocessorInclude *result) {
+    CPreprocessorInclude info = {0};
+    Token *first_token;
+    int32 first;
+
+    if ((tokenization == NULL) || (directive == NULL) || (result == NULL)
+        || (directive->kind != C_PREPROCESSOR_DIRECTIVE_INCLUDE)
+        || !token_range_is_valid(tokenization, directive->tokens)) {
+        return false;
+    }
+    first = preprocessor_next_token(tokenization, directive->tokens,
+                                    directive->keyword_token);
+    if (first >= directive->tokens.end) {
+        return false;
+    }
+
+    first_token = &tokenization->tokens[first];
+    info.directive = *directive;
+    if ((first_token->kind == TOKEN_LITERAL) && (first_token->len > 0)
+        && (first_token->text[0] == '"')) {
+        int32 next;
+
+        if ((first_token->len <= 2)
+            || (first_token->text[first_token->len - 1] != '"')) {
+            return false;
+        }
+        next = preprocessor_next_token(tokenization, directive->tokens, first);
+        if (next < directive->tokens.end) {
+            return false;
+        }
+        info.kind = C_PREPROCESSOR_INCLUDE_QUOTED;
+        info.path_tokens = (TokenRange){first, first + 1};
+        info.path_source = (SourceRange){
+            first_token->offset + 1,
+            first_token->offset + first_token->len - 1,
+        };
+        *result = info;
+        return true;
+    }
+
+    if (TOKEN_IS(first_token, "<")) {
+        int32 close = -1;
+        int32 start;
+        int32 end;
+        int32 next;
+
+        for (int32 i = first + 1; i < directive->tokens.end; i += 1) {
+            if (TOKEN_IS(&tokenization->tokens[i], ">")) {
+                close = i;
+                break;
+            }
+        }
+        if (close < 0) {
+            return false;
+        }
+        start = first_token->offset + first_token->len;
+        end = tokenization->tokens[close].offset;
+        if (end <= start) {
+            return false;
+        }
+        next = preprocessor_next_token(tokenization, directive->tokens, close);
+        if (next < directive->tokens.end) {
+            return false;
+        }
+        info.kind = C_PREPROCESSOR_INCLUDE_ANGLED;
+        info.path_tokens = (TokenRange){first, close + 1};
+        info.path_source = (SourceRange){start, end};
+        *result = info;
+        return true;
+    }
+
+    {
+        TokenRange tail = {first, directive->tokens.end};
+        TokenRange trimmed = preprocessor_trim_range(tokenization, tail);
+
+        if (trimmed.first >= trimmed.end) {
+            return false;
+        }
+        info.kind = C_PREPROCESSOR_INCLUDE_COMPUTED;
+        info.path_tokens = trimmed;
+        info.path_source = token_range_source_range(tokenization, trimmed);
+        *result = info;
+        return true;
+    }
+}
+
 #if 0 == TESTING_meta_preproc
 static inline void
 meta_preproc_sink(void) {
@@ -431,6 +520,7 @@ meta_preproc_sink(void) {
     (void)c_preprocessor_define_info;
     (void)c_preprocessor_define_parameter;
     (void)c_preprocessor_define_parameter_count;
+    (void)c_preprocessor_include_info;
 }
 #endif
 
@@ -727,11 +817,78 @@ test_preprocessor_skip_whitespace_tokens(void) {
     return;
 }
 
+static void
+test_preprocessor_include_info(void) {
+    char *text = "#include \"cy_meta/foo.h\" /* trailing */\n"
+                 "#include <sys/types.h> // note\n"
+                 "#include HEADER_MACRO\n"
+                 "%:include \"dir/sub.h\"\n"
+                 "#include\n"
+                 "#include \"\"\n"
+                 "#include <>\n"
+                 "#include <unclosed.h\n"
+                 "#include \"a.h\" extra\n"
+                 "#include <a.h> extra\n"
+                 "#define NOT_INCLUDE 1\n";
+    Tokenization tokenization;
+    TokenRange all;
+    CPreprocessorDirective directive;
+    CPreprocessorInclude include;
+    int32 hash;
+
+    tokenization = tokenize_with_flags(text, strlen32(text),
+                                       TOKENIZE_SKIP_WHITESPACE);
+    all = (TokenRange){0, ARRAY_LEN(tokenization.tokens)};
+
+    hash = token_range_next_text(&tokenization, all, -1, SL("#"));
+    ASSERT(c_preprocessor_directive_at(&tokenization, hash, &directive));
+    ASSERT(c_preprocessor_include_info(&tokenization, &directive, &include));
+    ASSERT_EQ(include.kind, C_PREPROCESSOR_INCLUDE_QUOTED);
+    ASSERT_EQ(tokenization.text + include.path_source.start,
+              include.path_source.end - include.path_source.start,
+              "cy_meta/foo.h");
+
+    hash = token_range_next_text(&tokenization, all, hash, SL("#"));
+    ASSERT(c_preprocessor_directive_at(&tokenization, hash, &directive));
+    ASSERT(c_preprocessor_include_info(&tokenization, &directive, &include));
+    ASSERT_EQ(include.kind, C_PREPROCESSOR_INCLUDE_ANGLED);
+    ASSERT_EQ(tokenization.text + include.path_source.start,
+              include.path_source.end - include.path_source.start,
+              "sys/types.h");
+
+    hash = token_range_next_text(&tokenization, all, hash, SL("#"));
+    ASSERT(c_preprocessor_directive_at(&tokenization, hash, &directive));
+    ASSERT(c_preprocessor_include_info(&tokenization, &directive, &include));
+    ASSERT_EQ(include.kind, C_PREPROCESSOR_INCLUDE_COMPUTED);
+    ASSERT_EQ(tokenization.text + include.path_source.start,
+              include.path_source.end - include.path_source.start,
+              "HEADER_MACRO");
+
+    hash = token_range_next_text(&tokenization, all, hash, SL("%:"));
+    ASSERT(c_preprocessor_directive_at(&tokenization, hash, &directive));
+    ASSERT(c_preprocessor_include_info(&tokenization, &directive, &include));
+    ASSERT_EQ(include.kind, C_PREPROCESSOR_INCLUDE_QUOTED);
+    ASSERT_EQ(tokenization.text + include.path_source.start,
+              include.path_source.end - include.path_source.start,
+              "dir/sub.h");
+
+    for (int32 i = 0; i < 7; i += 1) {
+        hash = token_range_next_text(&tokenization, all, hash, SL("#"));
+        ASSERT(c_preprocessor_directive_at(&tokenization, hash, &directive));
+        ASSERT(!c_preprocessor_include_info(&tokenization, &directive,
+                                            &include));
+    }
+
+    free_tokenization(&tokenization);
+    return;
+}
+
 int
 main(void) {
     test_preprocessor_directive_kinds();
     test_preprocessor_logical_directive_range();
     test_preprocessor_define_info();
+    test_preprocessor_include_info();
     test_preprocessor_object_and_function_spacing();
     test_preprocessor_empty_define_and_malformed();
     test_preprocessor_unknown_and_non_directive_hash();

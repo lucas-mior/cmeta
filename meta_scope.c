@@ -64,28 +64,65 @@ c_ast_scope_pop(CAst *ast) {
     return true;
 }
 
+static bool
+c_ast_valid_identifier(char *text, int32 len) {
+    if ((text == NULL) || (len <= 0) || !is_ident_start((uint8)text[0])) {
+        return false;
+    }
+    for (int32 i = 1; i < len; i += 1) {
+        if (!is_ident((uint8)text[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
 bool
 c_ast_bind(CAst *ast, int32 name, enum CNameClass name_class) {
+    Token *token;
+
     if ((ast == NULL) || (ast->tokenization == NULL)
         || (ast->current_scope < 0) || (name < 0)
         || (name >= ARRAY_LEN(ast->tokenization->tokens))
         || (ast->tokenization->tokens[name].kind != TOKEN_IDENT)
         || (name_class <= C_NAME_UNKNOWN)
-        || (name_class > C_NAME_INFERRED_TYPEDEF)) {
+        || (name_class > C_NAME_MACRO)) {
         return false;
     }
-    ARRAY_PUSH(ast->bindings, (CBinding){ast->current_scope, name,
-                                        name_class});
+    token = &ast->tokenization->tokens[name];
+    ARRAY_PUSH(ast->bindings, (CBinding){
+        .name_text = token->text,
+        .name_len = token->len,
+        .scope = ast->current_scope,
+        .name_token = name,
+        .name_class = name_class,
+    });
+    return true;
+}
+
+bool
+c_ast_bind_text(CAst *ast, char *name, int32 name_len,
+                enum CNameClass name_class) {
+    if ((ast == NULL) || (ast->tokenization == NULL)
+        || (ast->current_scope < 0) || !c_ast_valid_identifier(name, name_len)
+        || (name_class <= C_NAME_UNKNOWN)
+        || (name_class > C_NAME_MACRO)) {
+        return false;
+    }
+    ARRAY_PUSH(ast->bindings, (CBinding){
+        .name_text = name,
+        .name_len = name_len,
+        .scope = ast->current_scope,
+        .name_token = -1,
+        .name_class = name_class,
+    });
     return true;
 }
 
 static enum CNameClass
-c_ast_lookup_internal(CAst *ast, int32 name, bool tag) {
-    if ((ast == NULL) || (ast->tokenization == NULL) || (name < 0)
-        || (name >= ARRAY_LEN(ast->tokenization->tokens))) {
-        return C_NAME_UNKNOWN;
-    }
-    if (ast->tokenization->tokens[name].kind != TOKEN_IDENT) {
+c_ast_lookup_text_internal(CAst *ast, char *name, int32 name_len, bool tag) {
+    if ((ast == NULL) || (ast->tokenization == NULL) || (name == NULL)
+        || (name_len <= 0)) {
         return C_NAME_UNKNOWN;
     }
     for (int32 scope = ast->current_scope; scope >= 0;
@@ -94,16 +131,29 @@ c_ast_lookup_internal(CAst *ast, int32 name, bool tag) {
             CBinding *binding = &ast->bindings[i];
             bool is_tag = binding->name_class >= C_NAME_TAG_STRUCT
                           && binding->name_class <= C_NAME_TAG_ENUM;
-            Token *x = &ast->tokenization->tokens[name];
-            Token *y = &ast->tokenization->tokens[binding->name_token];
             if ((binding->scope == scope) && (is_tag == tag)
-                && (x->len == y->len)
-                && (memcmp64(x->text, y->text, x->len) == 0)) {
+                && (binding->name_len == name_len)
+                && (memcmp64(name, binding->name_text, name_len) == 0)) {
                 return binding->name_class;
             }
         }
     }
     return C_NAME_UNKNOWN;
+}
+
+static enum CNameClass
+c_ast_lookup_internal(CAst *ast, int32 name, bool tag) {
+    Token *token;
+
+    if ((ast == NULL) || (ast->tokenization == NULL) || (name < 0)
+        || (name >= ARRAY_LEN(ast->tokenization->tokens))) {
+        return C_NAME_UNKNOWN;
+    }
+    token = &ast->tokenization->tokens[name];
+    if (token->kind != TOKEN_IDENT) {
+        return C_NAME_UNKNOWN;
+    }
+    return c_ast_lookup_text_internal(ast, token->text, token->len, tag);
 }
 
 enum CNameClass
@@ -114,6 +164,16 @@ c_ast_lookup(CAst *ast, int32 name) {
 enum CNameClass
 c_ast_lookup_tag(CAst *ast, int32 name) {
     return c_ast_lookup_internal(ast, name, true);
+}
+
+enum CNameClass
+c_ast_lookup_text(CAst *ast, char *name, int32 name_len) {
+    return c_ast_lookup_text_internal(ast, name, name_len, false);
+}
+
+enum CNameClass
+c_ast_lookup_tag_text(CAst *ast, char *name, int32 name_len) {
+    return c_ast_lookup_text_internal(ast, name, name_len, true);
 }
 
 #endif /* META_SCOPE_C */

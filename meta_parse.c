@@ -416,6 +416,17 @@ unit_macro_invocation(UnitCursor *c, int32 first) {
             return -1;
         }
     }
+    if (c_ast_lookup(c->ast, first) == C_NAME_MACRO) {
+        int32 last_token = close;
+
+        if (semicolon) {
+            last_token = next;
+        }
+        node = unit_new(c, C_EXTERNAL_MACRO_INVOCATION,
+                        (TokenRange){first, last_token + 1});
+        c->pos = unit_sig(c, last_token + 1);
+        return node;
+    }
     defined = false;
     possible = false;
     for (int32 i = 0; i < ARRAY_LEN(c->pp->directives); i += 1) {
@@ -844,8 +855,89 @@ unit_test_ast_array_growth(void) {
     str_free(&source);
 }
 
+static void
+unit_test_known_macro_invocations(void) {
+    char *source = "CY_META_SYSTEM(boiler)\n"
+                   "CY_STATE_DECL(x, \"m\", 0.0); "
+                   "CY_STATE_DECL(y, \"s\", 1.0);\n"
+                   "#if defined(EXTRA)\n"
+                   "CY_STATE_DECL(z, \"K\", 300.0);\n"
+                   "#endif\n"
+                   "int32 f(int32 a) { return (int32)(a + 1); }\n";
+    char *local_source = "#define LOCAL_DECL(n) int n;\n"
+                         "LOCAL_DECL(a);\n"
+                         "int ok;\n";
+    Tokenization t = tokenize(source, strlen32(source));
+    CPreprocessorAnalysis pp;
+    CAst ast;
+    CUnitParseResult result;
+    int32 node;
+    int32 group;
+    int32 branch;
+    int32 ret_stmt;
+
+    ASSERT(c_preprocessor_analysis_init(&pp, &t));
+    ASSERT(c_ast_init(&ast, &t));
+    ASSERT(c_ast_bind_text(&ast, SL("int32"), C_NAME_TYPEDEF));
+    ASSERT(c_ast_bind_text(&ast, SL("CY_META_SYSTEM"), C_NAME_MACRO));
+    ASSERT(c_ast_bind_text(&ast, SL("CY_STATE_DECL"), C_NAME_MACRO));
+    result = c_ast_parse_translation_unit(&ast,
+                                          (TokenRange){0, ARRAY_LEN(t.tokens)},
+                                          &pp);
+    ASSERT_EQ(result.issue_count, 0);
+
+    node = result.first_external;
+    ASSERT_EQ(ast.externals[node].kind, C_EXTERNAL_MACRO_INVOCATION);
+    ASSERT(TOKEN_IS(&t.tokens[ast.externals[node].tokens.first],
+                    "CY_META_SYSTEM"));
+    ASSERT(TOKEN_IS(&t.tokens[ast.externals[node].tokens.end - 1], ")"));
+
+    node = ast.externals[node].next;
+    ASSERT_EQ(ast.externals[node].kind, C_EXTERNAL_MACRO_INVOCATION);
+    ASSERT(TOKEN_IS(&t.tokens[ast.externals[node].tokens.end - 1], ";"));
+
+    node = ast.externals[node].next;
+    ASSERT_EQ(ast.externals[node].kind, C_EXTERNAL_MACRO_INVOCATION);
+
+    group = ast.externals[node].next;
+    ASSERT_EQ(ast.externals[group].kind, C_EXTERNAL_PP_GROUP);
+    branch = ast.externals[group].first_child;
+    ASSERT_EQ(ast.externals[branch].kind, C_EXTERNAL_PP_BRANCH);
+    ASSERT_EQ(ast.externals[ast.externals[branch].first_child].kind,
+              C_EXTERNAL_MACRO_INVOCATION);
+
+    node = ast.externals[group].next;
+    ASSERT_EQ(ast.externals[node].kind, C_EXTERNAL_DECLARATION);
+    ASSERT_GE(ast.externals[node].function_body, 0);
+    ret_stmt = ast.statements[ast.externals[node].function_body].first_child;
+    ASSERT_EQ(ast.statements[ret_stmt].kind, C_STMT_RETURN);
+    ASSERT_EQ(ast.expressions[ast.statements[ret_stmt].expression].kind,
+              C_EXPR_CAST);
+
+    c_ast_free(&ast);
+    c_preprocessor_analysis_free(&pp);
+    free_tokenization(&t);
+
+    t = tokenize(local_source, strlen32(local_source));
+    ASSERT(c_preprocessor_analysis_init(&pp, &t));
+    ASSERT(c_ast_init(&ast, &t));
+    result = c_ast_parse_translation_unit(&ast,
+                                          (TokenRange){0, ARRAY_LEN(t.tokens)},
+                                          &pp);
+    ASSERT_EQ(result.issue_count, 1);
+    node = ast.externals[result.first_external].next;
+    ASSERT_EQ(ast.externals[node].kind, C_EXTERNAL_UNSUPPORTED);
+    node = ast.externals[node].next;
+    ASSERT_EQ(ast.externals[node].kind, C_EXTERNAL_DECLARATION);
+    c_ast_free(&ast);
+    c_preprocessor_analysis_free(&pp);
+    free_tokenization(&t);
+    return;
+}
+
 int
 main(void) {
+    unit_test_known_macro_invocations();
     unit_test_ast_array_growth();
     unit_test_functions();
     unit_test_alternatives();
