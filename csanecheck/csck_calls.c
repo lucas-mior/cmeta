@@ -105,8 +105,7 @@ csane_calls_strlen_check(CsaneFile *file) {
                     if (part->kind != TOKEN_IDENT) {
                         continue;
                     }
-                    for (int32 m = 0; m < LENGTH(csane_call_keywords);
-                         m += 1) {
+                    for (int32 m = 0; m < LENGTH(csane_call_keywords); m += 1) {
                         StrFlex *word = csane_call_keywords[m];
                         keyword |= TOKEN_IS(part, word->data, word->len);
                     }
