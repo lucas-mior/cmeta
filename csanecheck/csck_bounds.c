@@ -59,7 +59,7 @@ csane_bounds_index_expression(CsaneFile *file, TokenRange range) {
 
     range = csane_bounds_unwrap(file, range);
     i = token_range_first_significant(file->tokens, range);
-    if (i >= range.end || file->tokens->tokens[i].kind != TOKEN_IDENT) {
+    if (i < 0 || file->tokens->tokens[i].kind != TOKEN_IDENT) {
         return false;
     }
     i = tokenization_next_significant(file->tokens, i);
@@ -87,7 +87,7 @@ csane_bounds_index_expression(CsaneFile *file, TokenRange range) {
             return false;
         }
         first = tokenization_next_significant(file->tokens, i);
-        if (first >= close
+        if (first < 0
             || tokenization_next_significant(file->tokens, first) != close) {
             return false;
         }
@@ -111,6 +111,105 @@ csane_bounds_check(CsaneFile *file) {
         return;
     }
     for (int32 tok_i = 0; tok_i < ARRAY_LEN(file->tokens->tokens); tok_i += 1) {
+        if (csane_bounds_token(file, tok_i, SL("ASSERT"))) {
+            Tokenization *tokens = file->tokens;
+            CsaneTokenView view;
+            CsaneTokenView condition;
+            TokenRange argument;
+            TokenRange comparisons[2];
+            TokenRange values[2];
+            enum CBinaryOp operators[2];
+            CsaneSourceRegion *source;
+            int32 region = csane_regions_at_token(file->regions, tok_i);
+            int32 previous;
+            int32 open;
+            int32 i;
+
+            if (region < 0) {
+                continue;
+            }
+            source = &file->regions->items[region];
+            if (source->kind != CSANE_REGION_CODE
+                && source->kind != CSANE_REGION_MACRO_REPLACEMENT) {
+                continue;
+            }
+            if (!csane_tokens_view(&view, tokens, source->tokens)) {
+                continue;
+            }
+            previous = csane_tokens_previous(&view, tok_i);
+            if (csane_bounds_token(file, previous, SL("."))
+                || csane_bounds_token(file, previous, SL("->"))) {
+                continue;
+            }
+            open = csane_tokens_next(&view, tok_i);
+            if (csane_tokens_arguments(&view, open, &argument, 1) != 1
+                || !csane_tokens_subview(&condition, &view,
+                                         csane_tokens_unwrap(&view, argument))
+                || csane_tokens_split(&condition, SL("&&"), comparisons, 2)
+                   != 2) {
+                continue;
+            }
+            for (i = 0; i < 2; i += 1) {
+                TokenRange range = comparisons[i];
+                CsaneTokenView comparison;
+                int32 operator_index = -1;
+                int32 relational = c_binary_op_precedence(C_BINARY_OP_GE);
+                int32 first = csane_tokens_next(&condition, range.first - 1);
+                int32 j;
+
+                if (first < range.end
+                    && source->kind == CSANE_REGION_MACRO_REPLACEMENT
+                    && csane_bounds_token(file, first, SL("\\"))) {
+                    range.first = first + 1;
+                }
+                range = csane_tokens_unwrap(&condition, range);
+                if (!csane_tokens_subview(&comparison, &condition, range)) {
+                    break;
+                }
+                for (j = csane_tokens_next(&comparison, range.first - 1);
+                     j < range.end; j = csane_tokens_next(&comparison, j)) {
+                    Token *token = &tokens->tokens[j];
+                    enum CBinaryOp op = c_token_binary_op(token);
+                    int32 precedence = c_binary_op_precedence(op);
+
+                    if (token_is_open_delimiter(token)) {
+                        j = csane_tokens_match(&comparison, j);
+                        if (j < 0) {
+                            break;
+                        }
+                    } else if ((op == C_BINARY_OP_GE || op == C_BINARY_OP_LE)
+                               && operator_index < 0) {
+                        operator_index = j;
+                        operators[i] = op;
+                    } else if ((precedence > 0 && precedence <= relational)
+                               || c_token_assign_op(token)
+                               || TOKEN_IS(token, "?")
+                               || TOKEN_IS(token, ":")
+                               || TOKEN_IS(token, ",")) {
+                        break;
+                    }
+                }
+                if (j < range.end || operator_index < 0
+                    || csane_tokens_next(&comparison, operator_index)
+                       >= range.end) {
+                    break;
+                }
+                values[i] = csane_tokens_unwrap(
+                    &comparison, (TokenRange){range.first, operator_index});
+                if (!csane_bounds_index_expression(file, values[i])) {
+                    break;
+                }
+            }
+            if (i == 2 && operators[0] != operators[1]
+                && token_range_significant_equal(tokens, values[0],
+                                                  tokens, values[1])) {
+                csane_rule_issue(file, tokens->tokens[tok_i].offset,
+                                 SL("STYLE-ASSERT-BOUNDS"),
+                                 "use ASSERT_BETWEEN(value, min, max) "
+                                 "for inclusive bounds");
+            }
+            continue;
+        }
         do {
             bool _i1_predicate;
             bool _i4_result;
