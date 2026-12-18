@@ -175,7 +175,11 @@ csane_calls_strlen_check(CsaneFile *file) {
                                                     item->body.end);
                 destination = -1;
             }
-            if (TOKEN_IS(callee, "SNPRINTF")
+            if ((TOKEN_IS(callee, "SNPRINTF")
+                 || TOKEN_IS(callee, "fmt_sprintf")
+                 || TOKEN_IS(callee, "fmt_snprintf")
+                 || TOKEN_IS(callee, "fmt_vsprintf")
+                 || TOKEN_IS(callee, "fmt_vsnprintf"))
                 && csane_api_classify(file, j) == CSANE_API_DIRECT_CALL) {
                 TokenRange content;
                 CsaneTokenView arguments;
@@ -228,7 +232,7 @@ csane_calls_strlen_check(CsaneFile *file) {
                 && j < formatted_end) {
                 csane_rule_issue(file, callee->offset,
                                  SL("STYLE-STRLEN32-SNPRINTF"),
-                                 "reuse the length returned by SNPRINTF "
+                                 "reuse the formatter's returned length "
                                  "instead of calling strlen32 on its buffer");
             }
             if (!hash_insert_strlen_names(&names, name->text, name->len)) {
