@@ -318,6 +318,26 @@ csane_calls_related(Token *a, Token *b) {
             return true;
         }
     }
+    if (a->len == b->len) {
+        int32 word_len = STRLIT_LEN("upper");
+        int32 suffix;
+
+        prefix = 0;
+        while (prefix < a->len && a->text[prefix] == b->text[prefix]) {
+            prefix += 1;
+        }
+        suffix = prefix + word_len;
+        if (suffix <= a->len
+            && (prefix == 0 || a->text[prefix - 1] == '_')
+            && (suffix == a->len || a->text[suffix] == '_')
+            && !memcmp64(a->text + suffix, b->text + suffix, a->len - suffix)
+            && ((STREQUAL(a->text + prefix, word_len, "upper")
+                 && STREQUAL(b->text + prefix, word_len, "lower"))
+                || (STREQUAL(a->text + prefix, word_len, "lower")
+                    && STREQUAL(b->text + prefix, word_len, "upper")))) {
+            return true;
+        }
+    }
     return false;
 }
 
