@@ -2016,7 +2016,7 @@ fmt_hex_digit_value(char digit) {
     if (digit >= 'a' && digit <= 'f') {
         return digit - 'a' + 10;
     }
-    ASSERT(digit >= 'A' && digit <= 'F');
+    ASSERT_BETWEEN(digit, 'A', 'F');
     return digit - 'A' + 10;
 }
 
