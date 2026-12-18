@@ -502,14 +502,14 @@ main(void) {
 
         n = snprint(buf, SIZEOF(buf),
                     "Now you can insert var" V(a) V(b) "s in situ:\n"
-                    V(c) " divided by " V(d) "equals" V(c/d) "\n");
-        expected_len= snprintf(expected, SIZEOF(expected),
-                               "Now you can insert vara=" RED0 "%c" RESET " "
-                               "b=" RED0 "%s" RESET " s in situ:\n"
-                               "c=" RED0 "%d" RESET "  divided by "
-                               "d=" RED0 "%." QUOTE(DBL_DIG) "g" RESET " equals"
-                               "c/d=" RED0 "%." QUOTE(DBL_DIG) "g" RESET " \n",
-                               a, b, c, d, c/d);
+                    V(c) " divided by " V(d) "equal" V(c/d) "\n");
+        expected_len = snprintf(expected, SIZEOF(expected),
+                                "Now you can insert vara=" RED0 "%c" RESET " "
+                                "b=" RED0 "%s" RESET " s in situ:\n"
+                                "c=" RED0 "%d" RESET "  divided by "
+                                "d=" RED0 "%." QUOTE(DBL_DIG) "g" RESET " equal"
+                                "c/d=" RED0 "%." QUOTE(DBL_DIG) "g" RESET " \n",
+                                a, b, c, d, c/d);
         ASSERT(n == expected_len);
         ASSERT_EQ(buf, expected);
 
