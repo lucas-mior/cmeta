@@ -205,7 +205,7 @@ csane_bounds_check(CsaneFile *file) {
             }
             if (i == 2 && operators[0] != operators[1]
                 && token_range_significant_equal(tokens, values[0],
-                                                  tokens, values[1])) {
+                                                 tokens, values[1])) {
                 csane_rule_issue(file, tokens->tokens[tok_i].offset,
                                  SL("STYLE-ASSERT-BOUNDS"),
                                  "use ASSERT_BETWEEN(value, min, max) "
