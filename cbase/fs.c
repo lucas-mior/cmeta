@@ -1580,7 +1580,7 @@ main(void) {
         for (int64 i = 0; i < LENGTH(paths); i += 1) {
             char *copy = xstrdup(paths[i]);
             int len = strlen32(copy);
-            int len = len0;
+            int len0 = len;
             normalize(copy, &len);
             ASSERT_EQ(copy, normalized[i]);
             free2(copy, len0 + 1);
