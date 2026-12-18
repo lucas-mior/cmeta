@@ -47,8 +47,8 @@ csane_calls_strlen_check(CsaneFile *file) {
                 continue;
             }
             if (callee->kind == TOKEN_IDENT
-                && hash_lookup_strlen_names(&names, callee->text,
-                                             callee->len)) {
+                && hash_lookup_strlen_names(&names,
+                                            callee->text, callee->len)) {
                 int32 next = csane_tokens_next(&body, j);
                 int32 previous = csane_tokens_previous(&body, j);
                 bool changed = false;
