@@ -510,16 +510,16 @@ main(void) {
                                "d=" RED0 "%." QUOTE(DBL_DIG) "g" RESET " equals"
                                "c/d=" RED0 "%." QUOTE(DBL_DIG) "g" RESET " \n",
                                a, b, c, d, c/d);
-        ASSERT(n == strlen32(expected));
+        ASSERT(n == expected_len);
         ASSERT_EQ(buf, expected);
 
         n = snprint(buf, SIZEOF(buf),
                     "This is " W(e) " It's " V(e_len)
                     " characters long\n");
-        snprintf(expected, SIZEOF(expected),
-                 "This is %s It's strlen32(e)=" RED0 "%d" RESET
-                 "  characters long\n", e, e_len);
-        ASSERT(n == strlen32(expected));
+        expected_len = snprintf(expected, SIZEOF(expected),
+                                "This is %s It's strlen32(e)=" RED0 "%d" RESET
+                                "  characters long\n", e, e_len);
+        ASSERT(n == expected_len);
         ASSERT_EQ(buf, expected);
 
         n = snprint(buf, SIZEOF(buf),
@@ -531,8 +531,8 @@ main(void) {
 
         ASSERT((fp = tmpfile()));
         n = fprint(fp, "file ", V(c), " ", VF("%04i", c), "\n");
-        snprintf(expected, SIZEOF(expected),
-                 "file c=" RED0 "%d" RESET "  0001\n", c);
+        expected_len = snprintf(expected, SIZEOF(expected),
+                                "file c=" RED0 "%d" RESET "  0001\n", c);
         ASSERT(n == strlen32(expected));
         rewind(fp);
         ASSERT(fgets(buf, SIZEOF(buf), fp));
