@@ -517,7 +517,7 @@ main(void) {
                     "This is " W(e) " It's " V(e_len)
                     " characters long\n");
         expected_len = snprintf(expected, SIZEOF(expected),
-                                "This is %s It's strlen32(e)=" RED0 "%d" RESET
+                                "This is %s It's e_len=" RED0 "%d" RESET
                                 "  characters long\n", e, e_len);
         ASSERT(n == expected_len);
         ASSERT_EQ(buf, expected);
