@@ -69,7 +69,9 @@ typedef struct ScanConfig {
     char *compiler;
     char *os;
     char *discover_glob;
+    char *exclude_define;
     int32 discover_glob_len;
+    int32 exclude_define_len;
     bool has_include_level;
     bool has_include_builtin;
     bool incomplete;
@@ -1081,6 +1083,99 @@ is_unrepresentable_option(char *arg, bool *takes_value) {
     return false;
 }
 
+static bool
+file_has_define_marker(char *path, char *macro_name, int32 macro_len,
+                       bool *out_has_marker) {
+    struct stat info;
+    FILE *file;
+    char *text;
+    int64 read_count;
+    bool failed;
+    Tokenization tokens;
+    CPreprocessorAnalysis analysis;
+    bool found = false;
+
+    if (stat(path, &info) < 0) {
+        error("%s: %s\n", path, strerror(errno));
+        return false;
+    }
+    if (!S_ISREG(info.st_mode)) {
+        error("%s: %s\n", path, strerror(EINVAL));
+        return false;
+    }
+    if (info.st_size >= INT32_MAX) {
+        error("%s: file too large\n", path);
+        return false;
+    }
+    if ((file = fopen(path, "rb")) == NULL) {
+        error("%s: %s\n", path, strerror(errno));
+        return false;
+    }
+    text = xmalloc((int32)info.st_size + 1, false);
+    read_count = info.st_size > 0
+                 ? fread64(text, 1, (int64)info.st_size, file) : 0;
+    failed = (ferror(file) != 0) || (read_count != (int64)info.st_size);
+    if ((fclose(file) != 0) || failed) {
+        error("%s: %s\n", path, strerror(EIO));
+        free(text);
+        return false;
+    }
+    text[info.st_size] = '\0';
+
+    tokens = tokenize(text, (int32)info.st_size);
+    (void)c_preprocessor_analysis_init(&analysis, &tokens);
+    for (int32 i = 0; i < ARRAY_LEN(analysis.directives); i += 1) {
+        CPreprocessorDirective *d = &analysis.directives[i];
+        CPreprocessorDefine def;
+        Token name;
+        Token val;
+
+        if (d->kind != C_PREPROCESSOR_DIRECTIVE_DEFINE) {
+            continue;
+        }
+        if (!c_preprocessor_define_info(&tokens, d, &def)
+            || def.function_like) {
+            continue;
+        }
+        name = tokens.tokens[def.name_token];
+        if ((name.len != macro_len)
+            || (memcmp64(name.text, macro_name, macro_len) != 0)) {
+            continue;
+        }
+        if (def.replacement.end == def.replacement.first + 1) {
+            val = tokens.tokens[def.replacement.first];
+            if (TOKEN_IS(val, "1")) {
+                found = true;
+                break;
+            }
+        }
+    }
+    c_preprocessor_analysis_free(&analysis);
+    free_tokenization(&tokens);
+    free(text);
+    *out_has_marker = found;
+    return true;
+}
+
+static int
+run_select_sources_command(ScanConfig *config) {
+    for (int32 i = 0; i < ARRAY_LEN(config->sources); i += 1) {
+        char *path = config->sources[i];
+        bool has_marker = false;
+
+        if (!file_has_define_marker(path,
+                                    config->exclude_define,
+                                    config->exclude_define_len,
+                                    &has_marker)) {
+            return 2;
+        }
+        if (!has_marker) {
+            puts(path);
+        }
+    }
+    return 0;
+}
+
 static int
 run_discover_command(ScanConfig *config) {
     Scanner scanner = {.config = config};
@@ -1184,6 +1279,7 @@ main(int argc, char **argv) {
     bool mode_record = (argc >= 2) && strequal(argv[1], "record");
     bool mode_list = (argc >= 2) && strequal(argv[1], "list");
     bool mode_discover = (argc >= 2) && strequal(argv[1], "discover");
+    bool mode_select = (argc >= 2) && strequal(argv[1], "select-sources");
     bool mode_check = (argc >= 2) && strequal(argv[1], "check");
     bool nul_delim = false;
     char **keys = NULL;
@@ -1193,7 +1289,8 @@ main(int argc, char **argv) {
         puts("cdepends 1");
         return 0;
     }
-    if (!mode_record && !mode_list && !mode_discover && !mode_check) {
+    if (!mode_record && !mode_list && !mode_discover && !mode_select
+        && !mode_check) {
         goto usage;
     }
     for (int i = 2; i < argc; i += 1) {
@@ -1201,6 +1298,32 @@ main(int argc, char **argv) {
         char *value = NULL;
         bool takes_value = false;
 
+        if (mode_select) {
+            if (strequal(option, "--exclude-define")
+                && (config.exclude_define == NULL)) {
+                if (i + 1 >= argc) {
+                    goto usage;
+                }
+                config.exclude_define = argv[++i];
+                config.exclude_define_len = strlen32(config.exclude_define);
+                if (config.exclude_define_len <= 0) {
+                    goto usage;
+                }
+                continue;
+            }
+            if (strequal(option, "--source")) {
+                if (i + 1 >= argc) {
+                    goto usage;
+                }
+                ARRAY_PUSH(config.sources, argv[++i]);
+                continue;
+            }
+            if ((option[0] == '-') && (option[1] != '\0')) {
+                goto usage;
+            }
+            ARRAY_PUSH(config.sources, option);
+            continue;
+        }
         if (mode_list && strequal(option, "--null")) {
             nul_delim = true;
             continue;
@@ -1327,6 +1450,16 @@ main(int argc, char **argv) {
         goto usage;
     }
 
+    if (mode_select) {
+        int rc;
+        if (config.exclude_define == NULL) {
+            goto usage;
+        }
+        rc = run_select_sources_command(&config);
+        scan_config_free(&config);
+        ARRAY_FREE(keys);
+        return rc;
+    }
     if (mode_list) {
         int rc = run_list_command(&config, nul_delim);
         scan_config_free(&config);
