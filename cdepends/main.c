@@ -1072,6 +1072,7 @@ option_match_value(int argc, char **argv, int *index, char *prefix,
         *out_value = arg + plen;
         return true;
     }
+
     return false;
 }
 
