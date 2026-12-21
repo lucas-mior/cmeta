@@ -827,6 +827,17 @@ csane_decl_parameter_checks(CsaneFile *file, TokenRange args,
 /* Function-pointer declarations also carry formal parameter names, even
  * though their declarator has no direct function-name/parameter pair. */
 
+static bool
+csane_decl_has_suffix(Token *name, char *suffix, int32 suffix_len) {
+    char *tail;
+
+    if (name->len <= suffix_len) {
+        return false;
+    }
+    tail = name->text + name->len - suffix_len;
+    return memcmp64(tail, suffix, suffix_len) == 0;
+}
+
 static void
 csane_decl_signature_check(CsaneFile *file, TokenRange range) {
     CsaneTokenView view;
@@ -866,7 +877,12 @@ csane_decl_signature_check(CsaneFile *file, TokenRange range) {
                              "function names must have at most eight "
                              "underscore-separated components");
         }
-        if (csane_decl_is_string_helper(function)) {
+        if (csane_decl_has_suffix(function, SL("_strdup"))
+            || csane_decl_has_suffix(function, SL("_string_dup"))
+            || csane_decl_has_suffix(function, SL("_string_copy"))
+            || csane_decl_has_suffix(function, SL("_string_equal"))
+            || csane_decl_has_suffix(function, SL("_string_destroy"))
+            || csane_decl_has_suffix(function, SL("_string_free"))) {
             csane_rule_issue(file, function->offset,
                              SL("STYLE-STRING-HELPER"),
                              "do not create adhoc string helpers; use "
@@ -1295,23 +1311,6 @@ done:
     ARRAY_FREE(params);
     ARRAY_FREE(names);
     c_ast_free(&ast);
-}
-
-static bool
-csane_decl_has_suffix(Token *name, char *suffix, int32 suffix_len) {
-    return (name->len > suffix_len)
-           && (memcmp64(name->text + name->len - suffix_len,
-                        suffix, suffix_len) == 0);
-}
-
-static bool
-csane_decl_is_string_helper(Token *name) {
-    return csane_decl_has_suffix(name, SL("_strdup"))
-           || csane_decl_has_suffix(name, SL("_string_dup"))
-           || csane_decl_has_suffix(name, SL("_string_copy"))
-           || csane_decl_has_suffix(name, SL("_string_equal"))
-           || csane_decl_has_suffix(name, SL("_string_destroy"))
-           || csane_decl_has_suffix(name, SL("_string_free"));
 }
 
 static void
