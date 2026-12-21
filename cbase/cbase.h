@@ -108,9 +108,6 @@ opt_strlen32(char *string) {
     return strlen32(string);
 }
 
-char *string_copy(char *, int32 *);
-void string_free(char **, int32);
-
 // For a binary floating type, MANT_DIG - MIN_EXP is the number of decimal
 // fractional places needed to represent its smallest subnormal exactly.
 enum {
@@ -1044,6 +1041,27 @@ void generic_array_set_count(void *, int32);
      (ARRAY)[ARRAY_HEADER(ARRAY)->count++] = (__VA_ARGS__)))
 #define ARRAY_INIT(ARRAY, CAPACITY)                              \
     ((ARRAY) = generic_array_init((CAPACITY), SIZEOF(*(ARRAY))))
+
+INLINE char *
+string_copy(char *text, int32 *len_out) {
+    int32 len = strlen32(text);
+    char *copy = malloc2((len + 1)*SIZEOF(*copy));
+
+    memcpy64(copy, text, len + 1);
+    *len_out = len;
+
+    return copy;
+}
+
+INLINE void
+string_free(char **text, int32 len) {
+    if (text == NULL) {
+        return;
+    }
+    free2(*text, (len + 1)*SIZEOF(**text));
+    *text = NULL;
+    return;
+}
 
 #if CC_CLANG
 #pragma clang diagnostic push

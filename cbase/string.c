@@ -26,27 +26,6 @@
 #define SFA_FORMAT "%f"
 #include "sfa.h"
 
-char *
-string_copy(char *text, int32 *len_out) {
-    int32 len = strlen32(text);
-    char *copy = malloc2((len + 1)*SIZEOF(*copy));
-
-    memcpy64(copy, text, len + 1);
-    *len_out = len;
-
-    return copy;
-}
-
-void
-string_free(char **text, int32 len) {
-    if (text == NULL) {
-        return;
-    }
-    free2(*text, (len + 1)*SIZEOF(**text));
-    *text = NULL;
-    return;
-}
-
 static void
 striqual_validate_ascii_utf8(char *string, int32 string_len) {
     int32 bad_offset = 0;
