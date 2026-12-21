@@ -884,6 +884,7 @@ scanner_scan_source(Scanner *s, char *source_path) {
             c_macro_environment_free(&env);
             return false;
         }
+
         append_argument(&s->lookup_trace, resolved.data);
         forced_file = scanner_load_file(s, resolved.data);
         str_free(&resolved);
@@ -892,6 +893,7 @@ scanner_scan_source(Scanner *s, char *source_path) {
             c_macro_environment_free(&env);
             return false;
         }
+
         scanner_record_file(s, forced_file);
         ARRAY_PUSH(s->stack, ((IncludeFrame){
             .path = forced_file->path,
