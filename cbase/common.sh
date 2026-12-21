@@ -668,6 +668,26 @@ common_test_cbase_memo_has () {
     return 1
 }
 
+common_test_cbase_memo_set () {
+    _ctcm_objdir=$1
+    _ctcm_new_entry=$2
+    _ctcm_prefix="${_ctcm_objdir}${_common_test_cbase_fsep}"
+    _ctcm_rest=$_common_test_cbase_prepared_keys
+    _ctcm_out=""
+    while [ -n "$_ctcm_rest" ]; do
+        _ctcm_entry=${_ctcm_rest%%"$_common_test_cbase_sep"*}
+        case "$_ctcm_entry" in
+        "$_ctcm_prefix"*)
+            ;;
+        *)
+            _ctcm_out="${_ctcm_out}${_ctcm_entry}${_common_test_cbase_sep}"
+            ;;
+        esac
+        _ctcm_rest=${_ctcm_rest#*"$_common_test_cbase_sep"}
+    done
+    _common_test_cbase_prepared_keys="${_ctcm_out}${_ctcm_new_entry}${_common_test_cbase_sep}"
+}
+
 common_test_prepare_cbase_archive () {
     test_cbase_archive=
 
@@ -797,9 +817,7 @@ common_test_prepare_cbase_archive () {
         common_cdepends_record "$test_cbase_archive" ""
     fi
 
-    if ! common_test_cbase_memo_has "$test_cbase_cache_key"; then
-        _common_test_cbase_prepared_keys="${_common_test_cbase_prepared_keys}${test_cbase_cache_key}${_common_test_cbase_sep}"
-    fi
+    common_test_cbase_memo_set "$test_cbase_objdir" "$test_cbase_cache_key"
 
     return 0
 }
