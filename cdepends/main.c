@@ -767,7 +767,7 @@ seed_target_profile(ScanConfig *config, CMacroEnvironment *env) {
             seed_macro_ident(env, "__INCLUDE_LEVEL__", NULL, C_MACRO_UNDEFINED);
         }
     }
-    if (config->os != NULL) {
+    if (config->os) {
         seed_macro_ident(env, "__linux__", NULL, C_MACRO_UNDEFINED);
         seed_macro_ident(env, "__APPLE__", NULL, C_MACRO_UNDEFINED);
         seed_macro_ident(env, "__MACH__", NULL, C_MACRO_UNDEFINED);
