@@ -10,7 +10,8 @@ cd "$dir" || exit
 if [ "$#" -eq 2 ] && [ "$1" = build ] && [ "$2" = cdepends ]; then
     mkdir -p bin
     ${HOST_CC:-cc} ${HOST_CPPFLAGS:-} ${HOST_CFLAGS:--O2} -std=c11 \
-        -I. -Icbase cdepends/main.c -o bin/cdepends ${HOST_LDFLAGS:-} -lm
+        -I. -Icbase cdepends/main.c -o bin/cdepends ${HOST_LDFLAGS:-} \
+        -lm -static
     exit 0
 fi
 
@@ -113,6 +114,10 @@ build|callgrind|debug|fast_feedback|debug-fast|perf)
         ${TCC_LINK_CC:-cc} -o bin/csanecheck bin/csanecheck.o $LDFLAGS \
             "$tcc_libdir/libtcc1.a"
         rm -f bin/csanecheck.o
+        $CC $CPPFLAGS $CFLAGS -c -o bin/cdepends.o cdepends/main.c
+        ${TCC_LINK_CC:-cc} -o bin/cdepends bin/cdepends.o $LDFLAGS \
+            "$tcc_libdir/libtcc1.a"
+        rm -f bin/cdepends.o
     else
         $CC $CPPFLAGS $CFLAGS -o bin/csanecheck csanecheck/main.c $LDFLAGS
         $CC $CPPFLAGS $CFLAGS -o bin/cdepends   cdepends/main.c   $LDFLAGS
