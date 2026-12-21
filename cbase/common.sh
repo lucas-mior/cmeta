@@ -651,6 +651,23 @@ common_test_cbase_source_is_include_only () {
     grep -Eq "$include_only_pattern" "$source_file"
 }
 
+_common_test_cbase_prepared_keys=""
+_common_test_cbase_sep=""
+_common_test_cbase_fsep=""
+
+common_test_cbase_memo_has () {
+    _ctcm_needle=$1
+    _ctcm_rest=$_common_test_cbase_prepared_keys
+    while [ -n "$_ctcm_rest" ]; do
+        _ctcm_entry=${_ctcm_rest%%"$_common_test_cbase_sep"*}
+        if [ "$_ctcm_entry" = "$_ctcm_needle" ]; then
+            return 0
+        fi
+        _ctcm_rest=${_ctcm_rest#*"$_common_test_cbase_sep"}
+    done
+    return 1
+}
+
 common_test_prepare_cbase_archive () {
     test_cbase_archive=
 
@@ -671,12 +688,6 @@ common_test_prepare_cbase_archive () {
     esac
 
     test_cbase_ar=${AR:-ar}
-    test_cbase_ar_program=$(printf '%s\n' "$test_cbase_ar" | awk '{print $1}')
-    if ! common_command_exists "$test_cbase_ar_program"; then
-        error "Static archive tool not found: %s\n" "$test_cbase_ar_program"
-        exit 1
-    fi
-
     test_cbase_compiler_key=$(common_compiler_cache_key "$CC")
     if [ "${TEST_CBASE_OBJDIR+set}" = set ]; then
         test_cbase_objdir=$TEST_CBASE_OBJDIR
@@ -691,6 +702,22 @@ common_test_prepare_cbase_archive () {
     fi
 
     test_cbase_compile_flags="$test_cbase_compile_flags $TEST_EXTRA_DEFS"
+
+    if [ -z "$_common_test_cbase_sep" ]; then
+        _common_test_cbase_sep=$(printf '\037')
+        _common_test_cbase_fsep=$(printf '\036')
+    fi
+    test_cbase_cache_key="${test_cbase_objdir}${_common_test_cbase_fsep}${CC}${_common_test_cbase_fsep}${test_cbase_ar}${_common_test_cbase_fsep}${test_cbase_compile_flags}"
+    if [ -f "$test_cbase_archive" ] \
+            && common_test_cbase_memo_has "$test_cbase_cache_key"; then
+        return 0
+    fi
+
+    test_cbase_ar_program=$(printf '%s\n' "$test_cbase_ar" | awk '{print $1}')
+    if ! common_command_exists "$test_cbase_ar_program"; then
+        error "Static archive tool not found: %s\n" "$test_cbase_ar_program"
+        exit 1
+    fi
 
     test_cbase_sources=
     test_cbase_objects=
@@ -768,6 +795,10 @@ common_test_prepare_cbase_archive () {
         $test_cbase_ar rcs "$test_cbase_archive" $test_cbase_objects
         trace_off
         common_cdepends_record "$test_cbase_archive" ""
+    fi
+
+    if ! common_test_cbase_memo_has "$test_cbase_cache_key"; then
+        _common_test_cbase_prepared_keys="${_common_test_cbase_prepared_keys}${test_cbase_cache_key}${_common_test_cbase_sep}"
     fi
 
     return 0
