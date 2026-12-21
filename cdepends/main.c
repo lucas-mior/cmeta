@@ -942,21 +942,26 @@ scanner_free(Scanner *s) {
         free(entry->canonical);
         free(entry);
     }
+
     ARRAY_FREE(s->cache);
     free(s->cache_slots);
     ARRAY_FREE(s->recorded);
     free(s->recorded_slots);
     ARRAY_FREE(s->stack);
+
     for (int32 i = 0; i < ARRAY_LEN(s->discovered); i += 1) {
         free(s->discovered[i].includer);
         free(s->discovered[i].operand);
     }
+
     ARRAY_FREE(s->discovered);
     str_free(&s->lookup_trace);
     for (int32 i = 0; i < ARRAY_LEN(s->macro_tokens); i += 1) {
         free_tokenization(&s->macro_tokens[i]);
     }
     ARRAY_FREE(s->macro_tokens);
+
+    return;
 }
 
 static void
