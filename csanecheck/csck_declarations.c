@@ -1300,9 +1300,8 @@ done:
 static bool
 csane_decl_has_suffix(Token *name, char *suffix, int32 suffix_len) {
     return (name->len > suffix_len)
-           && (memcmp64(name->text + name->len - suffix_len, suffix,
-                        suffix_len)
-               == 0);
+           && (memcmp64(name->text + name->len - suffix_len,
+                        suffix, suffix_len) == 0);
 }
 
 static bool
