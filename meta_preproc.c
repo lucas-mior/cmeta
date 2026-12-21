@@ -488,10 +488,13 @@ c_preprocessor_include_info(Tokenization *tokenization,
         if (end <= start) {
             return false;
         }
-        next = c_preprocessor_next_token(tokenization, directive->tokens, close);
+
+        next = c_preprocessor_next_token(tokenization, directive->tokens,
+                                         close);
         if (next < directive->tokens.end) {
             return false;
         }
+
         info.kind = C_PREPROCESSOR_INCLUDE_ANGLED;
         info.path_tokens = (TokenRange){first, close + 1};
         info.path_source = (SourceRange){start, end};
