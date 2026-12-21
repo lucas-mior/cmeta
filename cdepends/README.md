@@ -35,9 +35,17 @@ Evaluation covers object-like aliases, integer comparisons and logical
 operators, conventional guards and `#pragma once`. An unsupported condition
 visits all feasible alternatives. If their macro definitions disagree and a
 later include needs the unknown value, evaluation returns false. A false
-result means the caller must discard the partial scan. Filesystem lookup,
-target profiles and evaluating `__has_include` against those paths belong
-to step 3.
+result means the caller must discard the partial scan.
+
+## Include resolution and `list` (step 3)
+
+`cdepends` now implements `list` (with optional `--null`), `--source`, search
+paths (`-I`, `-iquote`, `-isystem`, `-include`, and MSVC `/I`, `/D`, `/U`,
+`/FI`), ordered `-D`/`-U`, target profiles (`--compiler`, `--os`), and
+`__has_include` / `__INCLUDE_LEVEL__` modeling. Parsed files are cached per
+physical file within a run and their bytes are reused for content fingerprints.
+Incomplete scans fail `list` with a diagnostic and cause `check` to emit
+`stale` without allowing `record` to publish reusable state.
 
 ## What the current builds need
 

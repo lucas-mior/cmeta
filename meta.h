@@ -602,9 +602,14 @@ typedef struct CMacroBinding {
     enum CMacroState state;
 } CMacroBinding;
 
+typedef int32 (*CHasIncludeCallback)(void *, Token,
+                                     enum CPreprocessorIncludeKind);
+
 typedef struct CMacroEnvironment {
     CMacroBinding *bindings;
     bool unknown_defaults;
+    CHasIncludeCallback has_include;
+    void *has_include_context;
 } CMacroEnvironment;
 
 void c_macro_set(CMacroEnvironment *, CMacroBinding);

@@ -58,6 +58,8 @@ static void
 pp_join(CMacroEnvironment *result, CMacroEnvironment *arm, bool first) {
     if (first) {
         result->unknown_defaults = arm->unknown_defaults;
+        result->has_include = arm->has_include;
+        result->has_include_context = arm->has_include_context;
         for (int32 i = 0; i < ARRAY_LEN(arm->bindings); i += 1) {
             ARRAY_PUSH(result->bindings, arm->bindings[i]);
         }
@@ -154,6 +156,86 @@ pp_integer_suffix_valid(char *suffix) {
     return true;
 }
 
+static bool
+pp_angle_operand_is_literal(CMacroEnvironment *env, Token path) {
+    Tokenization parts = tokenize(path.text, path.len);
+    bool literal = true;
+
+    for (int32 n = 0; n < ARRAY_LEN(parts.tokens); n += 1) {
+        Token part = parts.tokens[n];
+        if ((part.kind == TOKEN_IDENT
+             && pp_lookup(env, part).state != C_MACRO_UNDEFINED)
+            || token_is_trivia(&part)) {
+            literal = false;
+            break;
+        }
+    }
+    free_tokenization(&parts);
+    return literal;
+}
+
+static int64
+pp_eval_has_include(PpCursor *c, CMacroEnvironment *env) {
+    Token t;
+    Token path;
+    enum CPreprocessorIncludeKind kind;
+
+    if ((env->has_include == NULL) || !TOKEN_IS(pp_take(c), "(")) {
+        return -1;
+    }
+    t = pp_take(c);
+    if ((t.kind == TOKEN_LITERAL) && (t.len > 2) && (t.text[0] == '"')
+        && (t.text[t.len - 1] == '"')) {
+        kind = C_PREPROCESSOR_INCLUDE_QUOTED;
+        path = (Token){
+            .text = t.text + 1,
+            .len = t.len - 2,
+        };
+    } else if (TOKEN_IS(t, "<")) {
+        int32 start = t.offset + t.len;
+        int32 end = -1;
+        while (c->index < c->range.end) {
+            Token next = pp_take(c);
+            if (TOKEN_IS(next, ">")) {
+                end = next.offset;
+                break;
+            }
+        }
+        if (end <= start) {
+            return -1;
+        }
+        kind = C_PREPROCESSOR_INCLUDE_ANGLED;
+        path = (Token){
+            .text = c->tokens->text + start,
+            .len = end - start,
+        };
+    } else if (t.kind == TOKEN_IDENT) {
+        path = pp_expand(env, t);
+        if ((path.kind != TOKEN_LITERAL) || (path.len < 3)) {
+            return -1;
+        }
+        if ((path.text[0] == '"') && (path.text[path.len - 1] == '"')) {
+            kind = C_PREPROCESSOR_INCLUDE_QUOTED;
+        } else if ((path.text[0] == '<') && (path.text[path.len - 1] == '>')) {
+            if (!pp_angle_operand_is_literal(env, path)) {
+                return -1;
+            }
+            kind = C_PREPROCESSOR_INCLUDE_ANGLED;
+        } else {
+            return -1;
+        }
+        path.text += 1;
+        path.len -= 2;
+    } else {
+        return -1;
+    }
+    if (!TOKEN_IS(pp_take(c), ")")
+        || (memchr64(path.text, '\n', path.len) != NULL)) {
+        return -1;
+    }
+    return env->has_include(env->has_include_context, path, kind);
+}
+
 /* Unsupported operands or syntax make the whole condition unknown. */
 static int64
 pp_expression(PpCursor *c, CMacroEnvironment *env, int32 minimum, int32 depth) {
@@ -184,33 +266,33 @@ pp_expression(PpCursor *c, CMacroEnvironment *env, int32 minimum, int32 depth) {
         if (t.kind != TOKEN_IDENT || (parens && !TOKEN_IS(pp_take(c), ")"))) {
             return -1;
         }
-        state = pp_lookup(env, t).state;
-        value = state == C_MACRO_UNKNOWN ? -1 : state == C_MACRO_DEFINED;
+        if (TOKEN_IS(t, "__has_include") && (env->has_include != NULL)) {
+            value = 1;
+        } else {
+            state = pp_lookup(env, t).state;
+            value = state == C_MACRO_UNKNOWN ? -1 : state == C_MACRO_DEFINED;
+        }
+    } else if (TOKEN_IS(t, "__has_include")) {
+        value = pp_eval_has_include(c, env);
     } else {
         char literal[96];
         char *end;
         uint64 number;
         t = pp_expand(env, t);
-        if (!token_is_number(&t)) {
-            return -1;
+        value = -1;
+        if (token_is_number(&t) && (t.len < SIZEOF(literal))) {
+            /* strtoull needs a terminated token, including seeded values. */
+            memcpy64(literal, t.text, t.len);
+            literal[t.len] = '\0';
+            errno = 0;
+            number = strtoull(literal, &end, 0);
+            if (!errno && (number <= INT64_MAX)
+                && pp_integer_suffix_valid(end)) {
+                value = (int64)number;
+            }
         }
-        /* strtoull needs a terminated token, including for seeded values. */
-        if (t.len >= SIZEOF(literal)) {
-            return -1;
-        }
-        memcpy64(literal, t.text, t.len);
-        literal[t.len] = '\0';
-        errno = 0;
-        number = strtoull(literal, &end, 0);
-        if (errno || number > INT64_MAX) {
-            return -1;
-        }
-        if (!pp_integer_suffix_valid(end)) {
-            return -1;
-        }
-        value = (int64)number;
     }
-    while (value >= 0) {
+    while (c->index < c->range.end) {
         int64 right;
         Token op = pp_peek(c);
         enum CBinaryOp binary = c_token_binary_op(&op);
@@ -220,13 +302,24 @@ pp_expression(PpCursor *c, CMacroEnvironment *env, int32 minimum, int32 depth) {
         }
         pp_take(c);
         right = pp_expression(c, env, precedence + 1, depth + 1);
-        if (right < 0) {
-            return -1;
-        }
         if (binary == C_BINARY_OP_LOGICAL_OR) {
-            value = value || right;
+            if ((value > 0) || (right > 0)) {
+                value = 1;
+            } else if ((value < 0) || (right < 0)) {
+                value = -1;
+            } else {
+                value = 0;
+            }
         } else if (binary == C_BINARY_OP_LOGICAL_AND) {
-            value = value && right;
+            if ((value == 0) || (right == 0)) {
+                value = 0;
+            } else if ((value < 0) || (right < 0)) {
+                value = -1;
+            } else {
+                value = 1;
+            }
+        } else if ((value < 0) || (right < 0)) {
+            value = -1;
         } else if (binary == C_BINARY_OP_EQ) {
             value = value == right;
         } else if (binary == C_BINARY_OP_NE) {
@@ -244,24 +337,6 @@ pp_expression(PpCursor *c, CMacroEnvironment *env, int32 minimum, int32 depth) {
         }
     }
     return value;
-}
-
-static bool
-pp_angle_operand_is_literal(CMacroEnvironment *env, Token path) {
-    Tokenization parts = tokenize(path.text, path.len);
-    bool literal = true;
-
-    for (int32 n = 0; n < ARRAY_LEN(parts.tokens); n += 1) {
-        Token part = parts.tokens[n];
-        if ((part.kind == TOKEN_IDENT
-             && pp_lookup(env, part).state != C_MACRO_UNDEFINED)
-            || token_is_trivia(&part)) {
-            literal = false;
-            break;
-        }
-    }
-    free_tokenization(&parts);
-    return literal;
 }
 
 typedef struct PpWalk {
@@ -446,8 +521,10 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
         }
         case C_PREPROCESSOR_DIRECTIVE_PRAGMA: {
             Token pragma = pp_take(&c);
-            if ((TOKEN_IS(pragma, "clang") || TOKEN_IS(pragma, "GCC"))
-                && TOKEN_IS(pp_take(&c), "diagnostic")) {
+            if (((TOKEN_IS(pragma, "clang") || TOKEN_IS(pragma, "GCC"))
+                 && TOKEN_IS(pp_take(&c), "diagnostic"))
+                || TOKEN_IS(pragma, "warning")
+                || TOKEN_IS(pragma, "intrinsic")) {
                 break;
             }
             if (TOKEN_IS(pragma, "once") && c.index == c.range.end) {
@@ -461,9 +538,14 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
             break;
         }
         case C_PREPROCESSOR_DIRECTIVE_LINE:
+        case C_PREPROCESSOR_DIRECTIVE_ERROR:
             break;
         case C_PREPROCESSOR_DIRECTIVE_UNKNOWN:
-        case C_PREPROCESSOR_DIRECTIVE_ERROR:
+            if ((d->keyword_token >= 0)
+                && TOKEN_IS(tokens->tokens[d->keyword_token], "warning")) {
+                break;
+            }
+            return false;
         case C_PREPROCESSOR_DIRECTIVE_ELIF:
         case C_PREPROCESSOR_DIRECTIVE_ELSE:
         case C_PREPROCESSOR_DIRECTIVE_ENDIF:

@@ -108,6 +108,9 @@ opt_strlen32(char *string) {
     return strlen32(string);
 }
 
+char *string_copy(char *, int32 *);
+void string_free(char **, int32);
+
 // For a binary floating type, MANT_DIG - MIN_EXP is the number of decimal
 // fractional places needed to represent its smallest subnormal exactly.
 enum {
