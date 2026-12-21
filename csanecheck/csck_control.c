@@ -1050,6 +1050,33 @@ csane_control_check(CsaneFile *file) {
                 csane_control_issue(file, stmt, SL("AST-SWITCH-ALIGN"),
                                     "case/default must align with switch");
             }
+            {
+                int32 colon = stmt->tokens.end - 1;
+                int32 next;
+
+                if (colon < stmt->tokens.first
+                    || !TOKEN_IS(&file->tokens->tokens[colon], ":")) {
+                    goto _i16_done;
+                }
+                next = tokenization_next_significant(file->tokens, colon);
+                if (next < 0
+                    || tokenization_newline_between(file->tokens, colon,
+                                                    next)) {
+                    goto _i16_done;
+                }
+                if (TOKEN_IS(&file->tokens->tokens[next], "{")) {
+                    int32 after =
+                        tokenization_next_significant(file->tokens, next);
+                    if (after >= 0
+                        && tokenization_newline_between(file->tokens, next,
+                                                        after)) {
+                        goto _i16_done;
+                    }
+                }
+                csane_control_issue(file, stmt, SL("FMT-CASE-NEWLINE"),
+                                    "put a line break after "
+                                    "case/default label");
+            }
             _i16_done: ;
         } while (false);
         /* A standalone block needs a directly declared local variable and
