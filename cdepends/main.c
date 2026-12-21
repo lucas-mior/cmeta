@@ -856,6 +856,7 @@ scanner_scan_source(Scanner *s, char *source_path) {
         s->error_occurred = true;
         return false;
     }
+
     scanner_record_file(s, root);
     append_argument(&s->lookup_trace, root->path);
     env.has_include = scanner_has_include;
