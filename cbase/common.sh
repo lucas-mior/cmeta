@@ -1216,13 +1216,17 @@ common_cdepends_exec_timed () {
     _common_cdep_exec_bin=$2
     shift 2
 
-    _common_cdep_exec_t0=$(common_time_now_ns)
-    _common_cdep_exec_status=0
-    "$_common_cdep_exec_bin" "$@" || _common_cdep_exec_status=$?
-    _common_cdep_exec_t1=$(common_time_now_ns)
-    common_time_print "$_common_cdep_exec_label" \
-        "$_common_cdep_exec_t0" "$_common_cdep_exec_t1"
-    return "$_common_cdep_exec_status"
+    if [ "${COMMON_CDEPENDS_TIMING:-0}" = 1 ]; then
+        _common_cdep_exec_t0=$(common_time_now_ns)
+        _common_cdep_exec_status=0
+        "$_common_cdep_exec_bin" "$@" || _common_cdep_exec_status=$?
+        _common_cdep_exec_t1=$(common_time_now_ns)
+        common_time_print "$_common_cdep_exec_label" \
+            "$_common_cdep_exec_t0" "$_common_cdep_exec_t1"
+        return "$_common_cdep_exec_status"
+    fi
+
+    "$_common_cdep_exec_bin" "$@"
 }
 
 common_cdepends_run () {
@@ -1240,11 +1244,15 @@ common_cdepends_resolve () {
     _common_cdepends_bin=""
 
     if [ -n "${CDEPENDS:-}" ]; then
-        _common_cdep_ver_t0=$(common_time_now_ns)
-        cdep_ver=$("$CDEPENDS" --version 2>/dev/null || true)
-        _common_cdep_ver_t1=$(common_time_now_ns)
-        common_time_print "cdepends --version" \
-            "$_common_cdep_ver_t0" "$_common_cdep_ver_t1"
+        if [ "${COMMON_CDEPENDS_TIMING:-0}" = 1 ]; then
+            _common_cdep_ver_t0=$(common_time_now_ns)
+            cdep_ver=$("$CDEPENDS" --version 2>/dev/null || true)
+            _common_cdep_ver_t1=$(common_time_now_ns)
+            common_time_print "cdepends --version" \
+                "$_common_cdep_ver_t0" "$_common_cdep_ver_t1"
+        else
+            cdep_ver=$("$CDEPENDS" --version 2>/dev/null || true)
+        fi
         if [ "$cdep_ver" != "$COMMON_CDEPENDS_INTERFACE_VERSION" ]; then
             error "Incompatible CDEPENDS binary (%s): expected '%s', got '%s'\n" \
                 "$CDEPENDS" "$COMMON_CDEPENDS_INTERFACE_VERSION" "$cdep_ver"
@@ -1255,11 +1263,15 @@ common_cdepends_resolve () {
     fi
 
     if cdep_cand=$(command -v cdepends 2>/dev/null); then
-        _common_cdep_ver_t0=$(common_time_now_ns)
-        cdep_ver=$("$cdep_cand" --version 2>/dev/null || true)
-        _common_cdep_ver_t1=$(common_time_now_ns)
-        common_time_print "cdepends --version" \
-            "$_common_cdep_ver_t0" "$_common_cdep_ver_t1"
+        if [ "${COMMON_CDEPENDS_TIMING:-0}" = 1 ]; then
+            _common_cdep_ver_t0=$(common_time_now_ns)
+            cdep_ver=$("$cdep_cand" --version 2>/dev/null || true)
+            _common_cdep_ver_t1=$(common_time_now_ns)
+            common_time_print "cdepends --version" \
+                "$_common_cdep_ver_t0" "$_common_cdep_ver_t1"
+        else
+            cdep_ver=$("$cdep_cand" --version 2>/dev/null || true)
+        fi
         if [ "$cdep_ver" = "$COMMON_CDEPENDS_INTERFACE_VERSION" ]; then
             _common_cdepends_bin="$cdep_cand"
             return 0
@@ -1386,14 +1398,25 @@ common_cdepends_check () {
     fi
 
     if [ -n "$cdep_state" ]; then
-        cdep_parent=$(dirname "$cdep_state")
+        cdep_parent_src=$cdep_state
     else
-        cdep_parent=$(dirname "$cdep_target")
+        cdep_parent_src=$cdep_target
     fi
-    mkdir -p "$cdep_parent"
+    case "$cdep_parent_src" in
+    */*)
+        cdep_parent=${cdep_parent_src%/*}
+        if [ -z "$cdep_parent" ]; then
+            cdep_parent=/
+        fi
+        ;;
+    *)
+        cdep_parent=.
+        ;;
+    esac
+    [ -d "$cdep_parent" ] || mkdir -p "$cdep_parent"
     _common_cdepends_seq=$((_common_cdepends_seq + 1))
-    cdep_base=$(basename "$cdep_target")
-    cdep_pending="${cdep_parent}/.${cdep_base}.$$.${_common_cdepends_seq}.pending"
+    cdep_base=${cdep_target##*/}
+    cdep_pending="${cdep_parent%/}/.${cdep_base}.$$.${_common_cdepends_seq}.pending"
 
     if [ -n "$cdep_state" ]; then
         cdep_verdict=$(common_cdepends_exec_timed \
