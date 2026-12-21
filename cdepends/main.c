@@ -1001,6 +1001,7 @@ parse_define_arg(char *arg, ScanConfig *config) {
         return false;
     }
     ARRAY_PUSH(config->macros, op);
+
     return true;
 }
 
