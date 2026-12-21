@@ -1124,6 +1124,7 @@ file_has_define_marker(char *path, char *macro_name, int32 macro_len,
         error("%s: %s\n", path, strerror(errno));
         return false;
     }
+
     text = xmalloc((int32)info.st_size + 1, false);
     read_count = info.st_size > 0
                  ? fread64(text, 1, (int64)info.st_size, file) : 0;
