@@ -833,29 +833,6 @@ xmunmap(void *p, int64 size) {
 }
 #endif
 
-void *
-xmemdup(void *source, int64 size) {
-    void *p = malloc2(size);
-    memcpy64(p, source, size);
-    return p;
-}
-
-char *
-xstrdup(char *string) {
-    int64 length = strlen32(string) + 1;
-    char *p = malloc2(length);
-    memcpy64(p, string, length);
-    return p;
-}
-
-char *
-xstrndup(char *s, int64 n) {
-    char *out = malloc2(n + 1);
-    memcpy64(out, s, n);
-    out[n] = 0;
-    return out;
-}
-
 #if 0 == TESTING_memory
 static inline void
 memory_functions_sink(void) {
