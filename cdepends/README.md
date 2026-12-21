@@ -9,6 +9,16 @@ and invokes the compiler. Dependency discovery works the same way with TinyCC,
 GCC, Clang, MSVC and a cross compiler. It requires no compiler invocation or
 depfile.
 
+## Building step 1
+
+Run `./build.sh build cdepends` from cmeta to create `bin/cdepends`.
+The bootstrap uses `HOST_CC` (default `cc`), `HOST_CPPFLAGS`, `HOST_CFLAGS`
+(default `-O2`) and `HOST_LDFLAGS`. The implemented commands are `check`
+and `record` with explicit files and recipe keys. Give each build attempt
+a private pending filename and serialize recipes that write the same target.
+Run both commands from the same directory using the same target and state
+arguments. The include scanner and `list` belong to subsequent steps.
+
 ## What the current builds need
 
 The 24 projects share `cbase/common.sh` and `cbase/common_outdated.awk`.

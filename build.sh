@@ -6,6 +6,14 @@
 dir=$(dirname "$(readlink -f "$0")")
 cd "$dir" || exit
 
+# Bootstrap the native dependency tool independently of shared build helpers.
+if [ "$#" -eq 2 ] && [ "$1" = build ] && [ "$2" = cdepends ]; then
+    mkdir -p bin
+    ${HOST_CC:-cc} ${HOST_CPPFLAGS:-} ${HOST_CFLAGS:--O2} -std=c11 \
+        -I. -Icbase cdepends/main.c -o bin/cdepends ${HOST_LDFLAGS:-} -lm
+    exit 0
+fi
+
 # shellcheck source=./cbase/common.sh
 . "./cbase/common.sh"
 
