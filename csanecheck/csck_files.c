@@ -318,7 +318,8 @@ csane_collect_file_list(CsanePaths *paths, char *filename, int32 filename_len) {
         }
         start = i + 1;
     }
-    free2(text, (int64)len + 1);
+
+    free2(text, len + 1);
     return ok;
 }
 
