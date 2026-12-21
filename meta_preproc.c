@@ -456,6 +456,7 @@ c_preprocessor_include_info(Tokenization *tokenization,
         if (next < directive->tokens.end) {
             return false;
         }
+
         info.kind = C_PREPROCESSOR_INCLUDE_QUOTED;
         info.path_tokens = (TokenRange){first, first + 1};
         info.path_source = (SourceRange){
