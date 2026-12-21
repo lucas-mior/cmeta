@@ -20,7 +20,6 @@ class SourcePolicyTests(unittest.TestCase):
         project = self.root / "project"
         cbase = project / "cbase"
         cbase.mkdir(parents=True)
-        (cbase / "functions_never_use.txt").write_text("", encoding="utf-8")
         (cbase / "csanecheck.conf").write_text(
             "allow-rule STYLE-STATIC-ONCE .*\n", encoding="utf-8")
         source = project / "src/sample.c"

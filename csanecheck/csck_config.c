@@ -19,9 +19,9 @@ static StrFlex *csane_default_never[] = {
 };
 
 static StrFlex *csane_default_cbase[] = {
-    SFLIT("memccpy"), SFLIT("memchr"), SFLIT("memcmp"), SFLIT("memcpy"),
-    SFLIT("memmove"), SFLIT("memset"), SFLIT("strlen"), SFLIT("strncmp"),
-    SFLIT("strnlen"),
+    SFLIT("assert"), SFLIT("memccpy"), SFLIT("memchr"), SFLIT("memcmp"),
+    SFLIT("memcpy"), SFLIT("memmove"), SFLIT("memset"), SFLIT("strlen"),
+    SFLIT("strncmp"), SFLIT("strnlen"),
 };
 
 static bool
@@ -384,7 +384,7 @@ csane_load_names(CsanePaths *names, char *path, int32 path_len) {
     return ok;
 }
 
-/* The checked-in lists take priority over compiled fallback names. This also
+/* Load project-level policy configuration and register cbase roots. This also
  * supports projects using cbase as a standalone source directory.
  */
 bool
@@ -392,11 +392,9 @@ csane_policy_project(CsanePolicy *policy, char *project, int32 project_len) {
     char resolved[PATH_MAX];
     bool ok = true;
     char *cbase;
-    char *root;
     char *names;
     int32 cbase_len;
     int32 names_len;
-    int32 root_len;
     int32 resolved_len;
 
     if (realpath(project, resolved) == NULL) {
@@ -411,34 +409,16 @@ csane_policy_project(CsanePolicy *policy, char *project, int32 project_len) {
         return false;
     }
     cbase = csane_join_path(project, project_len, SL("cbase"), &cbase_len);
-    root = cbase;
-    root_len = cbase_len;
-    names = csane_join_path(root, root_len, SL("functions_never_use.txt"),
-                            &names_len);
-    if (!csane_exists(names, names_len)) {
-        free2(names, names_len + 1);
-        root = project;
-        root_len = project_len;
-        names = csane_join_path(root, root_len,
-                                SL("functions_never_use.txt"), &names_len);
-    }
-    if (csane_exists(names, names_len)) {
-        ok = csane_load_names(&policy->never_names, names, names_len) && ok;
-        if (root == cbase) {
-            ok = csane_policy_add_root(policy, root, root_len) && ok;
-        } else {
+    if (csane_exists(cbase, cbase_len)) {
+        ok = csane_policy_add_root(policy, cbase, cbase_len) && ok;
+    } else {
+        names = csane_join_path(project, project_len, SL("cbase.h"),
+                                &names_len);
+        if (csane_exists(names, names_len)) {
             ok = csane_policy_add_root(policy, project, project_len) && ok;
         }
-    } else if (csane_exists(cbase, cbase_len)) {
-        ok = csane_policy_add_root(policy, cbase, cbase_len) && ok;
+        free2(names, names_len + 1);
     }
-    free2(names, names_len + 1);
-    names = csane_join_path(root, root_len,
-                            SL("functions_allowed_cbase_only.txt"), &names_len);
-    if (csane_exists(names, names_len)) {
-        ok = csane_load_names(&policy->cbase_names, names, names_len) && ok;
-    }
-    free2(names, names_len + 1);
     names = csane_join_path(project, project_len, SL("piscou.1"), &names_len);
     if (csane_exists(names, names_len)) {
         int32 config_len;
@@ -453,7 +433,13 @@ csane_policy_project(CsanePolicy *policy, char *project, int32 project_len) {
         free2(config, config_len + 1);
     }
     free2(names, names_len + 1);
-    names = csane_join_path(root, root_len, SL("csanecheck.conf"), &names_len);
+    names = csane_join_path(cbase, cbase_len, SL("csanecheck.conf"),
+                            &names_len);
+    if (!csane_exists(names, names_len)) {
+        free2(names, names_len + 1);
+        names = csane_join_path(project, project_len, SL("csanecheck.conf"),
+                                &names_len);
+    }
     if (!policy->skip_project_config && csane_exists(names, names_len)) {
         char resolved_config[PATH_MAX];
         bool loaded = false;
@@ -556,14 +542,23 @@ csane_policy_source(CsanePolicy *policy, char *source, int32 source_len) {
             }
         }
         names = csane_join_path(resolved, resolved_len,
-                                SL("functions_never_use.txt"), &names_len);
+                                SL("csanecheck.conf"), &names_len);
         cbase = csane_join_path(resolved, resolved_len,
-                                SL("cbase/functions_never_use.txt"),
-                                &cbase_len);
+                                SL("cbase/csanecheck.conf"), &cbase_len);
         found = csane_exists(names, names_len)
                 || csane_exists(cbase, cbase_len);
         free2(names, names_len + 1);
         free2(cbase, cbase_len + 1);
+        if (!found) {
+            names = csane_join_path(resolved, resolved_len,
+                                    SL("cbase.h"), &names_len);
+            cbase = csane_join_path(resolved, resolved_len,
+                                    SL("cbase/cbase.h"), &cbase_len);
+            found = csane_exists(names, names_len)
+                    || csane_exists(cbase, cbase_len);
+            free2(names, names_len + 1);
+            free2(cbase, cbase_len + 1);
+        }
         if (found) {
             return csane_policy_project(policy, resolved, resolved_len);
         }

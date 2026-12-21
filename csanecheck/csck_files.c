@@ -271,11 +271,10 @@ csane_collect_root(CsanePaths *paths, char *root, int32 root_len,
         }
     }
     free2(ryu, (int64)ryu_len + 1);
-    /* The cbase repository can also be checked directly (with the policy
-     * lists in its root rather than under a cbase subdirectory).
+    /* The cbase repository can also be checked directly (with cbase.h
+     * in its root rather than under a cbase subdirectory).
      */
-    standalone = csane_join(root, root_len, SL("functions_never_use.txt"),
-                            &standalone_len);
+    standalone = csane_join(root, root_len, SL("cbase.h"), &standalone_len);
     if (stat(standalone, &st) == 0 && S_ISREG(st.st_mode)) {
         ryu = csane_join(root, root_len, SL("ryu"), &ryu_len);
         if (csane_discovered_directory(ryu, ryu_len)

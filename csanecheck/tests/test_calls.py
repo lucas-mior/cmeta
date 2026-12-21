@@ -386,6 +386,7 @@ class CallLayoutTests(unittest.TestCase):
             "    object->strcpy(dst, src);\n"
             "    int32 strcpy(int32 dst, int32 src);\n"
             "    memcpy(dst, src, n);\n"
+            "    assert(n > 0);\n"
             "    object.memcpy(dst, src, n);\n"
             "}\n"
             "#define COPY(dst, src, n) memcpy(dst, src, n)\n"
@@ -400,7 +401,8 @@ class CallLayoutTests(unittest.TestCase):
         self.assertEqual(findings, Counter({
             (2, "API-NEVER"): 1,
             (6, "API-CBASE-ONLY"): 1,
-            (9, "API-CBASE-ONLY"): 1,
+            (7, "API-CBASE-ONLY"): 1,
+            (10, "API-CBASE-ONLY"): 1,
         }), result.stdout)
 
     def test_forbidden_api_direct_call_edge_cases(self):

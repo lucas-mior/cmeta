@@ -50,12 +50,7 @@ class StatusLegacyCompatibilityTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         cbase = self.root / "cbase"
         cbase.mkdir(parents=True)
-        for name in ("functions_never_use.txt",
-                     "functions_allowed_cbase_only.txt"):
-            (cbase / name).write_text(
-                (ROOT / "cbase" / name).read_text(encoding="utf-8"),
-                encoding="utf-8",
-            )
+        (cbase / "cbase.h").write_text("", encoding="utf-8")
 
     def write(self, source):
         path = self.root / "sample.c"
