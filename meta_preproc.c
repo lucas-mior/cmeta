@@ -77,8 +77,8 @@ preprocessor_token_is_trivia(Tokenization *tokenization, int32 token_index) {
            || c_preprocessor_token_is_line_splice(tokenization, token_index);
 }
 
-static int32
-preprocessor_next_token(Tokenization *tokenization, TokenRange range,
+int32
+c_preprocessor_next_token(Tokenization *tokenization, TokenRange range,
                         int32 token_index) {
     int32 result;
 
@@ -105,7 +105,7 @@ preprocessor_trim_range(Tokenization *tokenization, TokenRange range) {
     if (!token_range_is_valid(tokenization, range)) {
         return (TokenRange){-1, -1};
     }
-    first = preprocessor_next_token(tokenization, range, range.first - 1);
+    first = c_preprocessor_next_token(tokenization, range, range.first - 1);
     if (first >= range.end) {
         return (TokenRange){range.end, range.end};
     }
@@ -183,13 +183,13 @@ preprocessor_directive_from_source(Tokenization *tokenization,
     if (!token_range_is_valid(tokenization, tokens)) {
         return false;
     }
-    first = preprocessor_next_token(tokenization, tokens, tokens.first - 1);
+    first = c_preprocessor_next_token(tokenization, tokens, tokens.first - 1);
     if ((first >= tokens.end)
         || !preprocessor_token_is_hash(&tokenization->tokens[first])) {
         return false;
     }
 
-    keyword = preprocessor_next_token(tokenization, tokens, first);
+    keyword = c_preprocessor_next_token(tokenization, tokens, first);
     directive.source = source;
     directive.tokens = tokens;
     directive.hash_token = first;
@@ -276,7 +276,7 @@ c_preprocessor_define_info(Tokenization *tokenization,
         || !token_range_is_valid(tokenization, directive->tokens)) {
         return false;
     }
-    name = preprocessor_next_token(tokenization, directive->tokens,
+    name = c_preprocessor_next_token(tokenization, directive->tokens,
                                    directive->keyword_token);
     if ((name >= directive->tokens.end)
         || (tokenization->tokens[name].kind != TOKEN_IDENT)) {
@@ -289,7 +289,7 @@ c_preprocessor_define_info(Tokenization *tokenization,
     info.close_paren_token = -1;
     info.parameter_list = (TokenRange){name + 1, name + 1};
     info.parameters = (TokenRange){name + 1, name + 1};
-    next = preprocessor_next_token(tokenization, directive->tokens, name);
+    next = c_preprocessor_next_token(tokenization, directive->tokens, name);
     name_end = tokenization->tokens[name].offset
                + tokenization->tokens[name].len;
     adjacent = false;
@@ -435,7 +435,7 @@ c_preprocessor_include_info(Tokenization *tokenization,
         || !token_range_is_valid(tokenization, directive->tokens)) {
         return false;
     }
-    first = preprocessor_next_token(tokenization, directive->tokens,
+    first = c_preprocessor_next_token(tokenization, directive->tokens,
                                     directive->keyword_token);
     if (first >= directive->tokens.end) {
         return false;
@@ -451,7 +451,7 @@ c_preprocessor_include_info(Tokenization *tokenization,
             || (first_token->text[first_token->len - 1] != '"')) {
             return false;
         }
-        next = preprocessor_next_token(tokenization, directive->tokens, first);
+        next = c_preprocessor_next_token(tokenization, directive->tokens, first);
         if (next < directive->tokens.end) {
             return false;
         }
@@ -485,7 +485,7 @@ c_preprocessor_include_info(Tokenization *tokenization,
         if (end <= start) {
             return false;
         }
-        next = preprocessor_next_token(tokenization, directive->tokens, close);
+        next = c_preprocessor_next_token(tokenization, directive->tokens, close);
         if (next < directive->tokens.end) {
             return false;
         }

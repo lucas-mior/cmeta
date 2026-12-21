@@ -471,12 +471,91 @@ preproc_test_comments_and_digraph(void) {
     return;
 }
 
+typedef struct PreprocTestIncludes {
+    CPreprocessorAnalysis *header;
+    String events;
+} PreprocTestIncludes;
+
+static bool
+preproc_test_include(void *context, CMacroEnvironment *env,
+                     CPreprocessorDirective *directive, Token path,
+                     enum CPreprocessorIncludeKind kind, bool possible) {
+    PreprocTestIncludes *test = context;
+    ASSERT_GE(directive->source.start, 0);
+    str_append_byte(&test->events, possible ? '?' : '+');
+    str_append_byte(&test->events, kind == C_PREPROCESSOR_INCLUDE_ANGLED
+                                   ? '<' : '"');
+    str_append(&test->events, path.text, path.len);
+    if (TOKEN_IS(path, "config.h")) {
+        return c_preprocessor_evaluate(test->header, env, "config.h",
+                                       possible, preproc_test_include, test);
+    }
+    return true;
+}
+
 int
 main(void) {
+    char *source = "#define MODE 2\n"
+        "#if MODE == 1\n#define H \"bad\"\n"
+        "#elif defined(MODE) && (!0 || 1) && MODE >= 2\n#define H <first.h>\n"
+        "#else\n#define H \"wrong\"\n#endif\n"
+        "#include \"config.h\"\n#include EXPORTED\n"
+        "#undef H\n#define H \"second.h\"\n#include \"config.h\"\n"
+        "#if __probe(1)\n#define MAYBE 0\n#include \"left\"\n"
+        "#else\n#include \"right\"\n#endif\n"
+        "#ifdef MAYBE\n#include \"possible\"\n#endif\n";
+    char *header = "#include H\n#define EXPORTED H\n";
+    Tokenization root = tokenize(source, strlen32(source));
+    Tokenization child = tokenize(header, strlen32(header));
+    CPreprocessorAnalysis a, b;
+    CMacroEnvironment env = {0};
+    PreprocTestIncludes test = {.header = &b};
+
     preproc_test_nested_conditionals();
     preproc_test_macro_regions();
     preproc_test_malformed();
     preproc_test_comments_and_digraph();
+
+    ASSERT(c_preprocessor_analysis_init(&a, &root));
+    ASSERT(c_preprocessor_analysis_init(&b, &child));
+    ASSERT(c_preprocessor_evaluate(&a, &env, "main.c", false,
+                                   preproc_test_include, &test));
+    ASSERT(strequal(test.events.data,
+        "+\"config.h+<first.h+<first.h+\"config.h+\"second.h"
+        "?\"left?\"right?\"possible"));
+    c_macro_environment_free(&env);
+    c_preprocessor_analysis_free(&a);
+    free_tokenization(&root);
+
+    source = "#if 1\n#include H\n";
+    root = tokenize(source, strlen32(source));
+    ASSERT(!c_preprocessor_analysis_init(&a, &root));
+    ASSERT(!c_preprocessor_evaluate(&a, &env, "bad.c", false,
+                                    preproc_test_include, &test));
+    c_preprocessor_analysis_free(&a);
+    free_tokenization(&root);
+    c_preprocessor_analysis_free(&b);
+    free_tokenization(&child);
+    str_clear(&test.events);
+    header = "#pragma once\n#include \"once.h\"\n";
+    source = "#include \"config.h\"\n#include \"config.h\"\n"
+        "#define EMPTY\n#if defined(EMPTY) && !defined(ABSENT)\n"
+        "#include \"ok\"\n#endif\n"
+        "#define HEADER \"old\"\n#if __TARGET_FEATURE\n"
+        "#define HEADER \"new\"\n#endif\n#include HEADER\n";
+    child = tokenize(header, strlen32(header));
+    root = tokenize(source, strlen32(source));
+    ASSERT(c_preprocessor_analysis_init(&a, &root));
+    ASSERT(c_preprocessor_analysis_init(&b, &child));
+    ASSERT(!c_preprocessor_evaluate(&a, &env, "main.c", false,
+                                    preproc_test_include, &test));
+    ASSERT(strequal(test.events.data, "+\"config.h+\"once.h+\"config.h+\"ok"));
+    c_macro_environment_free(&env);
+    c_preprocessor_analysis_free(&a);
+    c_preprocessor_analysis_free(&b);
+    free_tokenization(&root);
+    free_tokenization(&child);
+    str_free(&test.events);
     return 0;
 }
 #endif /* TESTING_meta_preproc_analysis */

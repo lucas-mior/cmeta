@@ -19,6 +19,26 @@ a private pending filename and serialize recipes that write the same target.
 Run both commands from the same directory using the same target and state
 arguments. The include scanner and `list` belong to subsequent steps.
 
+## Evaluating directives (step 2)
+
+A cmeta client can initialize a `CPreprocessorAnalysis` with ordinary
+tokenization and call `c_preprocessor_evaluate` with a zero-initialized
+`CMacroEnvironment`, a stable file identity, and an include visitor. Seed
+target definitions with `c_macro_set`. Set `unknown_defaults` when the
+initial target macro set is open-ended. The visitor receives the directive
+location, header name, quote or angle kind, and whether the edge is only
+possible. To propagate a header's definitions, evaluate it inside the visitor
+using the supplied environment. Keep borrowed token and file-name storage
+alive until `c_macro_environment_free`.
+
+Evaluation covers object-like aliases, integer comparisons and logical
+operators, conventional guards and `#pragma once`. An unsupported condition
+visits all feasible alternatives. If their macro definitions disagree and a
+later include needs the unknown value, evaluation returns false. A false
+result means the caller must discard the partial scan. Filesystem lookup,
+target profiles and evaluating `__has_include` against those paths belong
+to step 3.
+
 ## What the current builds need
 
 The 24 projects share `cbase/common.sh` and `cbase/common_outdated.awk`.

@@ -503,6 +503,7 @@ int32 token_range_split_collect(Tokenization *, TokenRange, char *,
  * Raw preprocessor structure. No directives are expanded. Directive source
  * ranges include the terminating physical newline when one exists.
  */
+int32 c_preprocessor_next_token(Tokenization *, TokenRange, int32);
 bool c_preprocessor_token_is_line_splice(Tokenization *, int32);
 enum CPreprocessorDirectiveKind c_preprocessor_directive_kind(Token *);
 bool c_preprocessor_directive_at(Tokenization *, int32,
@@ -586,6 +587,40 @@ bool c_preprocessor_token_context(CPreprocessorAnalysis *, int32,
                                   enum CPreprocessorTokenRole *,
                                   int32 *directive_index, int32 *branch_index);
 
+/* Evaluation borrows all source and file identity spans until the environment
+ * is freed. Absent reserved names (__X or _Upper) are unknown. Other absent
+ * names are undefined unless unknown_defaults is set before evaluation.
+ * Seed a binding with an identifier name and a single replacement token.
+ * An empty value models a defined macro with an opaque or empty body. */
+enum CMacroState {
+    C_MACRO_UNDEFINED, C_MACRO_DEFINED, C_MACRO_UNKNOWN
+};
+
+typedef struct CMacroBinding {
+    Token name;
+    Token value; /* Single token or header name. Empty for opaque bodies. */
+    enum CMacroState state;
+} CMacroBinding;
+
+typedef struct CMacroEnvironment {
+    CMacroBinding *bindings;
+    bool unknown_defaults;
+} CMacroEnvironment;
+
+void c_macro_set(CMacroEnvironment *, CMacroBinding);
+void c_macro_environment_free(CMacroEnvironment *);
+
+/* Called in directive order. Recursively evaluate a resolved header in env
+ * before returning. Propagate possible to nested evaluations. Return false
+ * for an incomplete traversal. file_id identifies a physical file for once.
+ * On false, discard the environment and any partial scan results. */
+typedef bool (*CIncludeVisitor)(void *, CMacroEnvironment *,
+                                CPreprocessorDirective *, Token path,
+                                enum CPreprocessorIncludeKind, bool possible);
+bool c_preprocessor_evaluate(CPreprocessorAnalysis *, CMacroEnvironment *,
+                             char *file_id, bool possible,
+                             CIncludeVisitor, void *);
+
 int32 tokenization_logical_line_start_offset(Tokenization *, int32);
 bool tokenization_newline_between(Tokenization *, int32 left_index,
                                   int32 right_index);
@@ -646,6 +681,7 @@ _Generic((TOKEN),                              \
 #include "meta_split.c"
 #include "meta_preproc.c"
 #include "meta_preproc_analysis.c"
+#include "meta_preproc_eval.c"
 #include "meta_generate.c"
 #include "meta_scope.c"
 #include "meta_decl.c"
