@@ -1079,6 +1079,7 @@ option_match_value(int argc, char **argv, int *index, char *prefix,
 static bool
 is_unrepresentable_option(char *arg, bool *takes_value) {
     *takes_value = false;
+
     if (strequal(arg, "-imacros") || strequal(arg, "-idirafter")
         || strequal(arg, "-iprefix") || strequal(arg, "-iwithprefix")
         || strequal(arg, "-iwithprefixbefore") || strequal(arg, "-isysroot")) {
@@ -1091,6 +1092,7 @@ is_unrepresentable_option(char *arg, bool *takes_value) {
     if ((strlen32(arg) > 10) && (memcmp64(arg, "--sysroot=", 10) == 0)) {
         return true;
     }
+
     return false;
 }
 
