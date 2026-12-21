@@ -393,6 +393,7 @@ common_build_incremental_binary () {
         mkdir -p "$(dirname "$incremental_source_object")"
     done
 
+    common_cdepends_cache_compiler_profile "$CC"
     incremental_compile_pids=
 
     for incremental_source_file in $incremental_source_files; do
@@ -715,6 +716,7 @@ common_test_prepare_cbase_archive () {
 
     mkdir -p "$test_cbase_objdir"
 
+    common_cdepends_cache_compiler_profile "$CC"
     test_cbase_compile_pids=
     for test_cbase_source in $test_cbase_sources; do
         test_cbase_module=${test_cbase_source##*/}
@@ -1150,9 +1152,33 @@ COMMON_CDEPENDS_INTERFACE_VERSION="cdepends 1"
 _common_cdepends_checked=0
 _common_cdepends_bin=""
 _common_cdepends_seq=0
+_common_cdepends_host_os_prof=""
+_common_cdepends_last_cc=""
+_common_cdepends_last_cc_prof=""
+_common_cdepends_last_cc_set=0
 # shellcheck disable=SC2034
 COMMON_CDEPENDS_VERDICT=""
 COMMON_CDEPENDS_PENDING=""
+
+common_cdepends_exec_timed () {
+    _common_cdep_exec_label=$1
+    _common_cdep_exec_bin=$2
+    shift 2
+
+    _common_cdep_exec_t0=$(common_time_now_ns)
+    _common_cdep_exec_status=0
+    "$_common_cdep_exec_bin" "$@" || _common_cdep_exec_status=$?
+    _common_cdep_exec_t1=$(common_time_now_ns)
+    common_time_print "$_common_cdep_exec_label" \
+        "$_common_cdep_exec_t0" "$_common_cdep_exec_t1"
+    return "$_common_cdep_exec_status"
+}
+
+common_cdepends_run () {
+    _common_cdep_run_subcmd=${1:-}
+    common_cdepends_exec_timed "cdepends $_common_cdep_run_subcmd" \
+        "$_common_cdepends_bin" "$@"
+}
 
 common_cdepends_resolve () {
     if [ "${_common_cdepends_checked:-0}" -eq 1 ]; then
@@ -1163,7 +1189,11 @@ common_cdepends_resolve () {
     _common_cdepends_bin=""
 
     if [ -n "${CDEPENDS:-}" ]; then
+        _common_cdep_ver_t0=$(common_time_now_ns)
         cdep_ver=$("$CDEPENDS" --version 2>/dev/null || true)
+        _common_cdep_ver_t1=$(common_time_now_ns)
+        common_time_print "cdepends --version" \
+            "$_common_cdep_ver_t0" "$_common_cdep_ver_t1"
         if [ "$cdep_ver" != "$COMMON_CDEPENDS_INTERFACE_VERSION" ]; then
             error "Incompatible CDEPENDS binary (%s): expected '%s', got '%s'\n" \
                 "$CDEPENDS" "$COMMON_CDEPENDS_INTERFACE_VERSION" "$cdep_ver"
@@ -1174,7 +1204,11 @@ common_cdepends_resolve () {
     fi
 
     if cdep_cand=$(command -v cdepends 2>/dev/null); then
+        _common_cdep_ver_t0=$(common_time_now_ns)
         cdep_ver=$("$cdep_cand" --version 2>/dev/null || true)
+        _common_cdep_ver_t1=$(common_time_now_ns)
+        common_time_print "cdepends --version" \
+            "$_common_cdep_ver_t0" "$_common_cdep_ver_t1"
         if [ "$cdep_ver" = "$COMMON_CDEPENDS_INTERFACE_VERSION" ]; then
             _common_cdepends_bin="$cdep_cand"
             return 0
@@ -1185,20 +1219,75 @@ common_cdepends_resolve () {
 }
 
 common_cdepends_compiler_profile () {
-    case "$1" in
+    cdep_cc_name=$1
+    case "$cdep_cc_name" in
     *tcc*)
         printf '%s\n' tcc
+        return 0
         ;;
     cl|cl.exe|*/cl|*/cl.exe|*clang-cl*)
         printf '%s\n' msvc
+        return 0
         ;;
     *clang*|*"zig cc"*)
         printf '%s\n' clang
+        return 0
         ;;
     *gcc*|*g++*)
         printf '%s\n' gcc
+        return 0
+        ;;
+    cc|*/cc|cc\ *|*/cc\ *)
+        cdep_cc_exe=${cdep_cc_name%% *}
+        if cdep_cc_path=$(command -v "$cdep_cc_exe" 2>/dev/null); then
+            if command -v realpath >/dev/null 2>&1; then
+                cdep_cc_real=$(realpath "$cdep_cc_path" 2>/dev/null \
+                    || printf '%s\n' "$cdep_cc_path")
+                case "${cdep_cc_real##*/}" in
+                *tcc*)
+                    printf '%s\n' tcc
+                    return 0
+                    ;;
+                *clang*)
+                    printf '%s\n' clang
+                    return 0
+                    ;;
+                *gcc*|*g++*)
+                    printf '%s\n' gcc
+                    return 0
+                    ;;
+                esac
+            fi
+            cdep_cc_ver=$("$cdep_cc_path" --version 2>&1 || true)
+            case "$cdep_cc_ver" in
+            *[Cc][Ll][Aa][Nn][Gg]*)
+                printf '%s\n' clang
+                return 0
+                ;;
+            *[Gg][Cc][Cc]*|*"Free Software Foundation"*)
+                printf '%s\n' gcc
+                return 0
+                ;;
+            *[Tt][Cc][Cc]*|*TinyCC*)
+                printf '%s\n' tcc
+                return 0
+                ;;
+            esac
+        fi
         ;;
     esac
+    return 0
+}
+
+common_cdepends_cache_compiler_profile () {
+    if [ "${_common_cdepends_last_cc_set:-0}" -eq 1 ] \
+            && [ "$1" = "$_common_cdepends_last_cc" ]; then
+        return 0
+    fi
+    _common_cdepends_last_cc=$1
+    _common_cdepends_last_cc_prof=$(common_cdepends_compiler_profile "$1")
+    _common_cdepends_last_cc_set=1
+    return 0
 }
 
 common_cdepends_os_profile () {
@@ -1230,6 +1319,8 @@ common_cdepends_os_profile () {
     esac
 }
 
+_common_cdepends_host_os_prof=$(common_cdepends_os_profile "$(uname -s)")
+
 common_cdepends_check () {
     cdep_target=$1
     cdep_state=$2
@@ -1254,11 +1345,13 @@ common_cdepends_check () {
     cdep_pending="${cdep_parent}/.${cdep_base}.$$.${_common_cdepends_seq}.pending"
 
     if [ -n "$cdep_state" ]; then
-        cdep_verdict=$("$_common_cdepends_bin" check \
+        cdep_verdict=$(common_cdepends_exec_timed \
+            "cdepends check $cdep_target" "$_common_cdepends_bin" check \
             --target "$cdep_target" --pending "$cdep_pending" \
             --state "$cdep_state" "$@")
     else
-        cdep_verdict=$("$_common_cdepends_bin" check \
+        cdep_verdict=$(common_cdepends_exec_timed \
+            "cdepends check $cdep_target" "$_common_cdepends_bin" check \
             --target "$cdep_target" --pending "$cdep_pending" "$@")
     fi
 
@@ -1290,11 +1383,13 @@ common_cdepends_record () {
     fi
 
     if [ -n "$cdep_state" ]; then
-        "$_common_cdepends_bin" record \
+        common_cdepends_exec_timed \
+            "cdepends record $cdep_target" "$_common_cdepends_bin" record \
             --target "$cdep_target" --pending "$COMMON_CDEPENDS_PENDING" \
             --state "$cdep_state"
     else
-        "$_common_cdepends_bin" record \
+        common_cdepends_exec_timed \
+            "cdepends record $cdep_target" "$_common_cdepends_bin" record \
             --target "$cdep_target" --pending "$COMMON_CDEPENDS_PENDING"
     fi
     COMMON_CDEPENDS_PENDING=""
@@ -1305,8 +1400,9 @@ common_cdepends_select_sources () {
     shift
 
     if common_cdepends_resolve; then
-        "$_common_cdepends_bin" select-sources \
-            --exclude-define "$cdep_marker" "$@"
+        common_cdepends_exec_timed \
+            "cdepends select-sources" "$_common_cdepends_bin" \
+            select-sources --exclude-define "$cdep_marker" "$@"
         return
     fi
 
@@ -1325,8 +1421,9 @@ common_cdepends_check_object () {
     cdep_flags=$4
     cdep_extra=${5:-}
 
-    cdep_cc_prof=$(common_cdepends_compiler_profile "$cdep_cc")
-    cdep_os_prof=$(common_cdepends_os_profile "$(uname -s)")
+    common_cdepends_cache_compiler_profile "$cdep_cc"
+    cdep_cc_prof=$_common_cdepends_last_cc_prof
+    cdep_os_prof=$_common_cdepends_host_os_prof
     cdep_expect=""
 
     set --
