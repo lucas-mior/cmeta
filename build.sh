@@ -115,7 +115,7 @@ build|callgrind|debug|fast_feedback|debug-fast|perf)
         rm -f bin/csanecheck.o
     else
         $CC $CPPFLAGS $CFLAGS -o bin/csanecheck csanecheck/main.c $LDFLAGS
-        $CC $CPPFLAGS $CFLAGS -o bin/cdepends   cdepends//main.c $LDFLAGS
+        $CC $CPPFLAGS $CFLAGS -o bin/cdepends   cdepends/main.c   $LDFLAGS
     fi
     if [ "$mode" != perf ]; then
         cp -f bin/csanecheck cbase/csanecheck
