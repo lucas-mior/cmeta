@@ -866,6 +866,12 @@ csane_decl_signature_check(CsaneFile *file, TokenRange range) {
                              "function names must have at most eight "
                              "underscore-separated components");
         }
+        if (csane_decl_is_string_helper(function)) {
+            csane_rule_issue(file, function->offset,
+                             SL("STYLE-STRING-HELPER"),
+                             "do not create adhoc string helpers; use "
+                             "String API, memcpy64, xstrdup, or xstrndup");
+        }
     } while (false);
     if (!csane_decl_word(file, name, SL("main"))) {
         csane_decl_type_prefix_check(file, result);
@@ -1289,6 +1295,24 @@ done:
     ARRAY_FREE(params);
     ARRAY_FREE(names);
     c_ast_free(&ast);
+}
+
+static bool
+csane_decl_has_suffix(Token *name, char *suffix, int32 suffix_len) {
+    return (name->len > suffix_len)
+           && (memcmp64(name->text + name->len - suffix_len, suffix,
+                        suffix_len)
+               == 0);
+}
+
+static bool
+csane_decl_is_string_helper(Token *name) {
+    return csane_decl_has_suffix(name, SL("_strdup"))
+           || csane_decl_has_suffix(name, SL("_string_dup"))
+           || csane_decl_has_suffix(name, SL("_string_copy"))
+           || csane_decl_has_suffix(name, SL("_string_equal"))
+           || csane_decl_has_suffix(name, SL("_string_destroy"))
+           || csane_decl_has_suffix(name, SL("_string_free"));
 }
 
 static void

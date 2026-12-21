@@ -112,39 +112,6 @@ if common_command_exists zig; then
 fi
 echo "cross_targets = $cross_targets" > /dev/null
 
-common_outdated () {
-    rebuild_target=$1
-    shift
-
-    if [ ! -e "$rebuild_target" ]; then
-        return 0
-    fi
-
-    for source_file do
-        if [ -e "$source_file" ] \
-                && [ "$source_file" -nt "$rebuild_target" ]; then
-            return 0
-        fi
-    done
-
-    outdated_sources=$(awk -f cbase/common_outdated.awk "$@")
-    while IFS= read -r source_file; do
-        if [ -n "$source_file" ] \
-                && [ "$source_file" -nt "$rebuild_target" ]; then
-            return 0
-        fi
-    done <<EOF_OUTDATED
-$outdated_sources
-EOF_OUTDATED
-
-    if [ -d cbase ] \
-            && find cbase -type f -newer "$rebuild_target" | grep -q .; then
-        return 0
-    fi
-
-    return 1
-}
-
 common_target_supported () {
     target_list=$1
     wanted=$2
@@ -296,33 +263,6 @@ common_build_run_analyzers () {
     exit 0
 }
 
-# GCC/Clang dependency files list the headers included by one object.
-# Return success when any prerequisite changed or the depfile is missing.
-common_build_depfile_outdated () {
-    dep_object=$1
-    dep_file="$dep_object.d"
-
-    if [ ! -f "$dep_object" ] || [ ! -f "$dep_file" ]; then
-        return 0
-    fi
-
-    dep_paths=$(awk '
-        NR == 1 {sub(/^[^:]*:/, "")}
-        {
-            continued = ($0 ~ /\\$/)
-            sub(/\\$/, "")
-            printf " %s", $0
-            if (!continued) {exit}
-        }
-    ' "$dep_file")
-    for dep_path in $dep_paths; do
-        if [ ! -f "$dep_path" ] || [ "$dep_path" -nt "$dep_object" ]; then
-            return 0
-        fi
-    done
-    return 1
-}
-
 # Compile one executable's entry point incrementally and link cached archives.
 # Link each time: bin/<name> is shared with unity builds and other compilers.
 common_build_incremental_archive_binary () {
@@ -341,67 +281,18 @@ common_build_incremental_archive_binary () {
     incremental_archive_objdir="bin/obj/${mode:-debug}"
     incremental_archive_objdir="$incremental_archive_objdir/$incremental_archive_compiler_key/targets"
     incremental_archive_object="$incremental_archive_objdir/${incremental_archive_source%.c}.o"
-    incremental_archive_flags_file="$incremental_archive_object.flags"
-    incremental_archive_flags="CC=$CC
-COMPILE_FLAGS=$incremental_archive_compile_flags"
 
     mkdir -p "$(dirname "$incremental_archive_object")"
-    if common_cdepends_resolve; then
-        common_cdepends_check_object "$incremental_archive_object" \
-            "$incremental_archive_source" "$CC" \
-            "$incremental_archive_compile_flags" ""
-        if [ "$COMMON_CDEPENDS_VERDICT" = stale ]; then
-            trace_on
-            $CC $incremental_archive_compile_flags \
-                -c "$incremental_archive_source" \
-                -o "$incremental_archive_object"
-            trace_off
-            common_cdepends_record "$incremental_archive_object" ""
-        fi
-    else
-        incremental_archive_rebuild=0
-        if [ ! -f "$incremental_archive_flags_file" ] \
-                || ! printf '%s\n' "$incremental_archive_flags" \
-                    | cmp -s - "$incremental_archive_flags_file"; then
-            incremental_archive_rebuild=1
-        elif [ ! -f "$incremental_archive_object" ]; then
-            incremental_archive_rebuild=1
-        else
-            case "$CC" in
-            *tcc*)
-                if [ "$incremental_archive_source" -nt "$incremental_archive_object" ] \
-                        || find src cbase cmeta -type f -name '*.h' \
-                            -newer "$incremental_archive_object" \
-                            -print | grep -q .; then
-                    incremental_archive_rebuild=1
-                fi
-                ;;
-            *)
-                if common_build_depfile_outdated "$incremental_archive_object"; then
-                    incremental_archive_rebuild=1
-                fi
-                ;;
-            esac
-        fi
-
-        if [ "$incremental_archive_rebuild" -eq 1 ]; then
-            incremental_archive_depflags=
-            case "$CC" in
-            *tcc*) ;;
-            *)
-                incremental_archive_depflags="-MMD -MP"
-                incremental_archive_depflags="$incremental_archive_depflags -MF $incremental_archive_object.d"
-                ;;
-            esac
-            trace_on
-            $CC $incremental_archive_compile_flags \
-                $incremental_archive_depflags \
-                -c "$incremental_archive_source" \
-                -o "$incremental_archive_object"
-            trace_off
-            printf '%s\n' "$incremental_archive_flags" \
-                > "$incremental_archive_flags_file"
-        fi
+    common_cdepends_check_object "$incremental_archive_object" \
+        "$incremental_archive_source" "$CC" \
+        "$incremental_archive_compile_flags" ""
+    if [ "$COMMON_CDEPENDS_VERDICT" = stale ]; then
+        trace_on
+        $CC $incremental_archive_compile_flags \
+            -c "$incremental_archive_source" \
+            -o "$incremental_archive_object"
+        trace_off
+        common_cdepends_record "$incremental_archive_object" ""
     fi
 
     trace_on
@@ -410,22 +301,6 @@ COMPILE_FLAGS=$incremental_archive_compile_flags"
         $incremental_archive_objects $incremental_archive_link_flags
     trace_off
     return 0
-}
-
-common_build_incremental_roots_are_newer () {
-    incremental_rebuild_target=$1
-    incremental_rebuild_roots=${COMMON_BUILD_INCREMENTAL_ROOTS:-cbase}
-
-    for incremental_rebuild_root in $incremental_rebuild_roots; do
-        if [ -d "$incremental_rebuild_root" ] \
-                && find "$incremental_rebuild_root" -type f \
-                    -newer "$incremental_rebuild_target" \
-                    -print | grep -q .; then
-            return 0
-        fi
-    done
-
-    return 1
 }
 
 common_build_incremental_binary () {
@@ -520,114 +395,42 @@ common_build_incremental_binary () {
 
     incremental_compile_pids=
 
-    if common_cdepends_resolve; then
-        for incremental_source_file in $incremental_source_files; do
-            incremental_source_object=${incremental_source_file%.c}.o
-            incremental_source_object=$incremental_objdir/$incremental_source_object
-            (
-                common_cdepends_check_object "$incremental_source_object" \
-                    "$incremental_source_file" "$CC" \
-                    "$incremental_compile_flags" ""
-                if [ "$COMMON_CDEPENDS_VERDICT" = stale ]; then
-                    trace_on
-                    $CC \
-                        $incremental_compile_flags \
-                        -c "$incremental_source_file" \
-                        -o "$incremental_source_object"
-                    trace_off
-                    common_cdepends_record "$incremental_source_object" ""
-                fi
-            ) &
-            incremental_compile_pids="$incremental_compile_pids $!"
-        done
-
+    for incremental_source_file in $incremental_source_files; do
+        incremental_source_object=${incremental_source_file%.c}.o
+        incremental_source_object=$incremental_objdir/$incremental_source_object
         (
-            common_cdepends_check_object "$incremental_main_obj" \
-                "$incremental_main_source" "$CC" \
-                "$incremental_compile_flags" "-DPROJECT_INCREMENTAL_BUILD=1"
+            common_cdepends_check_object "$incremental_source_object" \
+                "$incremental_source_file" "$CC" \
+                "$incremental_compile_flags" ""
             if [ "$COMMON_CDEPENDS_VERDICT" = stale ]; then
                 trace_on
                 $CC \
                     $incremental_compile_flags \
-                    -DPROJECT_INCREMENTAL_BUILD=1 \
-                    -c "$incremental_main_source" \
-                    -o "$incremental_main_obj"
+                    -c "$incremental_source_file" \
+                    -o "$incremental_source_object"
                 trace_off
-                common_cdepends_record "$incremental_main_obj" ""
+                common_cdepends_record "$incremental_source_object" ""
             fi
         ) &
         incremental_compile_pids="$incremental_compile_pids $!"
-    else
-        incremental_debug_flags="CC=$CC
-SOURCE_ROOT=$incremental_source_root
-MAIN_SOURCE=$incremental_main_source
-COMPILE_FLAGS=$incremental_compile_flags
-COMMON_ROOTS=${COMMON_BUILD_INCREMENTAL_ROOTS:-cbase}
-SOURCE_FILES=$incremental_source_files"
-        if [ ! -f "$incremental_flags_file" ] \
-                || ! printf '%s\n' "$incremental_debug_flags" \
-                    | cmp -s - "$incremental_flags_file"; then
-            rm -f "$incremental_main_obj"
-            for incremental_source_object in $incremental_source_objects; do
-                rm -f "$incremental_source_object"
-            done
+    done
 
-            printf '%s\n' "$incremental_debug_flags" > "$incremental_flags_file"
+    (
+        common_cdepends_check_object "$incremental_main_obj" \
+            "$incremental_main_source" "$CC" \
+            "$incremental_compile_flags" "-DPROJECT_INCREMENTAL_BUILD=1"
+        if [ "$COMMON_CDEPENDS_VERDICT" = stale ]; then
+            trace_on
+            $CC \
+                $incremental_compile_flags \
+                -DPROJECT_INCREMENTAL_BUILD=1 \
+                -c "$incremental_main_source" \
+                -o "$incremental_main_obj"
+            trace_off
+            common_cdepends_record "$incremental_main_obj" ""
         fi
-
-        for incremental_source_file in $incremental_source_files; do
-            incremental_source_object=${incremental_source_file%.c}.o
-            incremental_source_object=$incremental_objdir/$incremental_source_object
-            incremental_source_dir=$(dirname "$incremental_source_file")
-
-            if [ ! -f "$incremental_source_object" ] \
-                    || [ "$incremental_source_file" -nt "$incremental_source_object" ] \
-                    || find "$incremental_source_dir" -maxdepth 1 -type f \
-                        -name '*.h' \
-                        -newer "$incremental_source_object" -print | grep -q . \
-                    || find "$incremental_source_root" -mindepth 2 \
-                        -maxdepth 2 -type f \
-                        -name '*.h' \
-                        -newer "$incremental_source_object" -print | grep -q . \
-                    || find "$incremental_source_root" -maxdepth 1 \
-                        -type f -name '*.h' \
-                        -newer "$incremental_source_object" -print | grep -q . \
-                    || common_build_incremental_roots_are_newer \
-                        "$incremental_source_object"; then
-                (
-                    trace_on
-                    $CC \
-                        $incremental_compile_flags \
-                        -c "$incremental_source_file" \
-                        -o "$incremental_source_object"
-                    trace_off
-                ) &
-                incremental_compile_pids="$incremental_compile_pids $!"
-            fi
-        done
-
-        if [ ! -f "$incremental_main_obj" ] \
-                || [ "$incremental_main_source" -nt "$incremental_main_obj" ] \
-                || find "$incremental_source_root" -maxdepth 1 \
-                    -type f -name '*.h' \
-                    -newer "$incremental_main_obj" -print | grep -q . \
-                || find "$incremental_source_root" -mindepth 2 -maxdepth 2 \
-                    -type f -name '*.h' \
-                    -newer "$incremental_main_obj" -print | grep -q . \
-                || common_build_incremental_roots_are_newer \
-                    "$incremental_main_obj"; then
-            (
-                trace_on
-                $CC \
-                    $incremental_compile_flags \
-                    -DPROJECT_INCREMENTAL_BUILD=1 \
-                    -c "$incremental_main_source" \
-                    -o "$incremental_main_obj"
-                trace_off
-            ) &
-            incremental_compile_pids="$incremental_compile_pids $!"
-        fi
-    fi
+    ) &
+    incremental_compile_pids="$incremental_compile_pids $!"
 
     incremental_compile_failed=0
     for incremental_compile_pid in $incremental_compile_pids; do
@@ -912,92 +715,16 @@ common_test_prepare_cbase_archive () {
 
     mkdir -p "$test_cbase_objdir"
 
-    if common_cdepends_resolve; then
-        test_cbase_compile_pids=
-        for test_cbase_source in $test_cbase_sources; do
-            test_cbase_module=${test_cbase_source##*/}
-            test_cbase_module=${test_cbase_module%.c}
-            test_cbase_object=$test_cbase_objdir/$test_cbase_module.o
-            (
-                common_cdepends_check_object "$test_cbase_object" \
-                    "$test_cbase_source" "$CC" "$test_cbase_compile_flags" \
-                    "-DTESTING_$test_cbase_module=0"
-                if [ "$COMMON_CDEPENDS_VERDICT" = stale ]; then
-                    trace_on
-                    $CC \
-                        $test_cbase_compile_flags \
-                        -DTESTING_$test_cbase_module=0 \
-                        -c "$test_cbase_source" \
-                        -o "$test_cbase_object"
-                    trace_off
-                    common_cdepends_record "$test_cbase_object" ""
-                fi
-            ) &
-            test_cbase_compile_pids="$test_cbase_compile_pids $!"
-        done
-
-        test_cbase_compile_failed=0
-        for test_cbase_compile_pid in $test_cbase_compile_pids; do
-            if ! wait "$test_cbase_compile_pid"; then
-                test_cbase_compile_failed=1
-            fi
-        done
-        if [ "$test_cbase_compile_failed" != 0 ]; then
-            exit 1
-        fi
-
-        for test_cbase_object in $test_cbase_objects; do
-            if [ ! -f "$test_cbase_object" ]; then
-                error "Cbase archive object not found: %s\n" \
-                    "$test_cbase_object"
-                exit 1
-            fi
-        done
-
-        common_cdepends_check_archive "$test_cbase_archive" "$test_cbase_ar" \
-            $test_cbase_objects
-        if [ "$COMMON_CDEPENDS_VERDICT" = stale ]; then
-            rm -f "$test_cbase_archive"
-            trace_on
-            $test_cbase_ar rcs "$test_cbase_archive" $test_cbase_objects
-            trace_off
-            common_cdepends_record "$test_cbase_archive" ""
-        fi
-        return 0
-    fi
-
-    test_cbase_flags="CC=$CC
-AR=$test_cbase_ar
-OS=${OS:-}
-COMPILE_FLAGS=$test_cbase_compile_flags
-SOURCES=$test_cbase_sources"
-    if [ ! -f "$test_cbase_flags_file" ] \
-            || ! printf '%s\n' "$test_cbase_flags" \
-                | cmp -s - "$test_cbase_flags_file"; then
-        rm -f "$test_cbase_objdir"/*.o "$test_cbase_archive"
-        printf '%s\n' "$test_cbase_flags" > "$test_cbase_flags_file"
-    fi
-
-    test_cbase_rebuild_all=0
-    if [ ! -f "$test_cbase_archive" ] \
-            || [ cbase/common.sh -nt "$test_cbase_archive" ] \
-            || find cbase -type f \
-                \( -name '*.c' -o -name '*.h' \) \
-                -newer "$test_cbase_archive" -print | grep -q .; then
-        test_cbase_rebuild_all=1
-    fi
-
     test_cbase_compile_pids=
-    test_cbase_rebuild_archive=$test_cbase_rebuild_all
     for test_cbase_source in $test_cbase_sources; do
         test_cbase_module=${test_cbase_source##*/}
         test_cbase_module=${test_cbase_module%.c}
         test_cbase_object=$test_cbase_objdir/$test_cbase_module.o
-
-        if [ "$test_cbase_rebuild_all" != 0 ] \
-                || [ ! -f "$test_cbase_object" ]; then
-            test_cbase_rebuild_archive=1
-            (
+        (
+            common_cdepends_check_object "$test_cbase_object" \
+                "$test_cbase_source" "$CC" "$test_cbase_compile_flags" \
+                "-DTESTING_$test_cbase_module=0"
+            if [ "$COMMON_CDEPENDS_VERDICT" = stale ]; then
                 trace_on
                 $CC \
                     $test_cbase_compile_flags \
@@ -1005,11 +732,10 @@ SOURCES=$test_cbase_sources"
                     -c "$test_cbase_source" \
                     -o "$test_cbase_object"
                 trace_off
-            ) &
-            test_cbase_compile_pids="$test_cbase_compile_pids $!"
-        elif [ "$test_cbase_object" -nt "$test_cbase_archive" ]; then
-            test_cbase_rebuild_archive=1
-        fi
+                common_cdepends_record "$test_cbase_object" ""
+            fi
+        ) &
+        test_cbase_compile_pids="$test_cbase_compile_pids $!"
     done
 
     test_cbase_compile_failed=0
@@ -1024,16 +750,20 @@ SOURCES=$test_cbase_sources"
 
     for test_cbase_object in $test_cbase_objects; do
         if [ ! -f "$test_cbase_object" ]; then
-            error "Cbase archive object not found: %s\n" "$test_cbase_object"
+            error "Cbase archive object not found: %s\n" \
+                "$test_cbase_object"
             exit 1
         fi
     done
 
-    if [ "$test_cbase_rebuild_archive" != 0 ]; then
+    common_cdepends_check_archive "$test_cbase_archive" "$test_cbase_ar" \
+        $test_cbase_objects
+    if [ "$COMMON_CDEPENDS_VERDICT" = stale ]; then
         rm -f "$test_cbase_archive"
         trace_on
         $test_cbase_ar rcs "$test_cbase_archive" $test_cbase_objects
         trace_off
+        common_cdepends_record "$test_cbase_archive" ""
     fi
 
     return 0
