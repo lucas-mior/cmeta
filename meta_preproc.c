@@ -436,7 +436,7 @@ c_preprocessor_include_info(Tokenization *tokenization,
         return false;
     }
     first = c_preprocessor_next_token(tokenization, directive->tokens,
-                                    directive->keyword_token);
+                                      directive->keyword_token);
     if (first >= directive->tokens.end) {
         return false;
     }
