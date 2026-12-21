@@ -167,6 +167,7 @@ if [ "$mode" = install ]; then
     if [ -z "$target" ] || [ "$target" = cdepends ]; then
         ./build.sh build cdepends
         install -Dm755 bin/cdepends "${DESTDIR}${PREFIX}/bin/cdepends"
+        cp -f bin/cdepends cbase/cdepends
     fi
     trace_off
 fi
