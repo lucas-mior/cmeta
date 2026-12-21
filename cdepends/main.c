@@ -1190,6 +1190,7 @@ run_list_command(ScanConfig *config, bool nul_delim) {
         char *dep = config->deps[i];
         char *canonical;
         struct stat info;
+        ParsedFile *seen;
 
         if ((stat(dep, &info) < 0) || !S_ISREG(info.st_mode)) {
             error("%s: %s\n", dep, strerror(errno ? errno : EINVAL));
@@ -1198,9 +1199,8 @@ run_list_command(ScanConfig *config, bool nul_delim) {
             return 2;
         }
         canonical = canonicalize_existing_path(dep);
-        ParsedFile *seen = file_table_find(scanner.recorded,
-                                           scanner.recorded_slots,
-                                           scanner.recorded_cap, canonical);
+        seen = file_table_find(scanner.recorded, scanner.recorded_slots,
+                               scanner.recorded_cap, canonical);
         if (seen == NULL) {
             bool dup = false;
             for (int32 j = 0; j < ARRAY_LEN(extra_deps); j += 1) {
@@ -1251,7 +1251,13 @@ main(int argc, char **argv) {
     bool mode_select = (argc >= 2) && strequal(argv[1], "select-sources");
     bool mode_check = (argc >= 2) && strequal(argv[1], "check");
     bool nul_delim = false;
+    bool matches = false;
     char **keys = NULL;
+    char cwd[PATH_MAX];
+    int status;
+    bool missing;
+    char *path;
+    FILE *file;
 
     if ((argc == 2)
         && (strequal(argv[1], "version") || strequal(argv[1], "--version"))) {
@@ -1458,7 +1464,6 @@ main(int argc, char **argv) {
         || same_path(pending, state)) {
         goto usage;
     }
-    char cwd[PATH_MAX];
     if (!cbase_getcwd(cwd, SIZEOF(cwd))) {
         error("Cannot resolve working directory: %s\n", strerror(errno));
         scan_config_free(&config);
@@ -1565,7 +1570,6 @@ main(int argc, char **argv) {
         for (int32 i = 0; i < ARRAY_LEN(config.deps); i += 1) {
             char *dep = config.deps[i];
             FileStamp stamp = {0};
-            int status;
 
             append_argument(&args, "--dep");
             append_argument(&args, dep);
@@ -1592,8 +1596,8 @@ main(int argc, char **argv) {
     snapshot.checksum = rapidhash(&snapshot, offsetof(Snapshot, checksum));
     complete.snapshot = snapshot;
 
-    int status = file_stamp(target, &complete.output);
-    bool missing = status == -ENOENT;
+    status = file_stamp(target, &complete.output);
+    missing = status == -ENOENT;
     if ((status < 0) && (mode_record || !missing)) {
         error("%s: %s\n", target, strerror(-status));
         scan_config_free(&config);
@@ -1603,9 +1607,8 @@ main(int argc, char **argv) {
         return 2;
     }
 
-    char *path = mode_record ? pending : state;
-    FILE *file = fopen(path, "rb");
-    bool matches = false;
+    path = mode_record ? pending : state;
+    file = fopen(path, "rb");
     if (file) {
         char bytes[SIZEOF(complete) + 1];
         int64 size = fread64(bytes, 1, SIZEOF(bytes), file);
