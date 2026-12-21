@@ -852,6 +852,7 @@ scanner_scan_source(Scanner *s, char *source_path) {
     ParsedFile *root = scanner_load_file(s, source_path);
     bool ok = true;
 
+    s->visit_count = 0;
     if (root == NULL) {
         s->error_occurred = true;
         return false;
