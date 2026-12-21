@@ -278,24 +278,41 @@ typebits(enum Type type) {
 char *
 typename(enum Type type) {
     switch (type) {
-    case TYPE_VOIDP:  return "void*";
-    case TYPE_CHARP:  return "char*";
-    case TYPE_BOOL:   return "bool";
-    case TYPE_CHAR:   return "char";
-    case TYPE_SCHAR:  return "schar";
-    case TYPE_SHORT:  return "short";
-    case TYPE_INT:    return "int";
-    case TYPE_LONG:   return "long";
-    case TYPE_LLONG:  return "llong";
-    case TYPE_UCHAR:  return "uchar";
-    case TYPE_USHORT: return "ushort";
-    case TYPE_UINT:   return "uint";
-    case TYPE_ULONG:  return "ulong";
-    case TYPE_ULLONG: return "ullong";
-    case TYPE_FLOAT:  return "float";
-    case TYPE_DOUBLE: return "double";
+    case TYPE_VOIDP:
+        return "void*";
+    case TYPE_CHARP:
+        return "char*";
+    case TYPE_BOOL:
+        return "bool";
+    case TYPE_CHAR:
+        return "char";
+    case TYPE_SCHAR:
+        return "schar";
+    case TYPE_SHORT:
+        return "short";
+    case TYPE_INT:
+        return "int";
+    case TYPE_LONG:
+        return "long";
+    case TYPE_LLONG:
+        return "llong";
+    case TYPE_UCHAR:
+        return "uchar";
+    case TYPE_USHORT:
+        return "ushort";
+    case TYPE_UINT:
+        return "uint";
+    case TYPE_ULONG:
+        return "ulong";
+    case TYPE_ULLONG:
+        return "ullong";
+    case TYPE_FLOAT:
+        return "float";
+    case TYPE_DOUBLE:
+        return "double";
     case TYPE_OTHER:
-    default:           return "unknown type";
+    default:
+        return "unknown type";
     }
 }
 
