@@ -53,19 +53,19 @@ Note: `cbase/common.sh` is hard-linked across 24 repositories. Keep all `cbase/c
 
 ### Phase 1 — Shell Fixes in `build.sh` & `cbase/common.sh` (Immediate 5×–10× Wall-Clock Drop)
 
-- **Step 1: Resolve `cc` in `common_cdepends_compiler_profile` and cache compiler/OS profiles**
+- **Step 1: Resolve `cc` in `common_cdepends_compiler_profile` and cache compiler/OS profiles (done)**
   - In `cbase/common.sh`, teach `common_cdepends_compiler_profile` to resolve `cc` / `*/cc` via `realpath` and `--version` fallback (matching `common_get_compiler`) to `gcc`, `clang`, or `tcc`.
   - Keep `common_compiler_cache_key "cc"` unchanged (`cc`) so `bin/obj/cy-meta-cbase/cc/libcbase.a` stays at the path expected by `cy_meta_polynomial.c`.
   - Cache the host OS profile once in `common.sh` instead of spawning `uname -s` per object, and cache the resolved compiler profile once per archive/incremental loop before subshell fan-out.
-- **Step 2: Pre-resolve `cdepends` before subshell fan-out**
+- **Step 2: Pre-resolve `cdepends` before subshell fan-out (done)**
   - Call `common_cdepends_resolve || true` once in the parent shell before spawning `( ... ) &` loops in `prepare_cy_meta_cbase_archive` (`build.sh`), `common_build_incremental_binary` (`cbase/common.sh`), and `common_test_prepare_cbase_archive` (`cbase/common.sh`).
-- **Step 3: Eliminate duplicate `compile_meta_tool` & archive preparations and stop `cy_meta_main` thrashing**
+- **Step 3: Eliminate duplicate `compile_meta_tool` & archive preparations and stop `cy_meta_main` thrashing (done)**
   - Snapshot base `CPPFLAGS` before mode-specific mutations (e.g., `test)` adding `-DCYSTEMAS_IMPLEMENT=1`) so `compile_meta_tool` uses a stable `--key`.
   - Remove the unconditional top-level `compile_meta_tool` in `build.sh`, invoking it only in modes that need it.
   - Memoize `compile_meta_tool`, `prepare_cy_meta_cbase_archive` (per compiler key), and `common_test_prepare_cbase_archive` (by objdir + compiler + flags) so each runs at most once per `build.sh` invocation.
-- **Step 4: Eliminate redundant second pass in `generate_meta_headers_cdepends`**
+- **Step 4: Eliminate redundant second pass in `generate_meta_headers_cdepends` (done)**
   - In `build.sh`, only set `new_work=1` when a discovered `*.meta.h` file was missing or regenerated (`stale`). Skip the second `cdepends discover` pass when all discovered headers already existed and checked `current`.
-- **Step 5: Reduce shell wrapper overhead**
+- **Step 5: Reduce shell wrapper overhead (done)**
   - Gate `[timing]` (`date +%s%N` × 2 per call) behind an opt-in environment variable (e.g., `COMMON_CDEPENDS_TIMING=1`).
   - Replace `dirname`/`basename` subprocesses in `common_cdepends_check` with POSIX parameter expansion (`${path%/*}` / `${path##*/}`), and guard `mkdir -p` with `[ -d "$cdep_parent" ] || mkdir -p "$cdep_parent"`.
 - **Step 6 (Optional bonus in `cystemas`): Audit `#undef CYSTEMAS_SEPARATE_COMPILATION` in `src/cy_meta/cy_meta_parsing.c`**
