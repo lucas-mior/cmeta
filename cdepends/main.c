@@ -53,6 +53,11 @@ typedef struct IncludeFrame {
     int32 line;
 } IncludeFrame;
 
+typedef struct DiscoveredEdge {
+    char *includer;
+    char *operand;
+} DiscoveredEdge;
+
 typedef struct ScanConfig {
     char **include_dirs;
     char **quote_dirs;
@@ -63,6 +68,8 @@ typedef struct ScanConfig {
     MacroOp *macros;
     char *compiler;
     char *os;
+    char *discover_glob;
+    int32 discover_glob_len;
     bool has_include_level;
     bool has_include_builtin;
     bool incomplete;
@@ -78,6 +85,7 @@ typedef struct Scanner {
     int32 *recorded_slots;
     int32 recorded_cap;
     IncludeFrame *stack;
+    DiscoveredEdge *discovered;
     String lookup_trace;
     Tokenization *macro_tokens;
     int32 visit_count;
@@ -596,6 +604,24 @@ set_include_level(Scanner *s, CMacroEnvironment *env, int32 level) {
     });
 }
 
+static void
+scanner_record_discovered(Scanner *s, char *includer_path, Token operand) {
+    char *inc = includer_path ? includer_path : "";
+
+    for (int32 i = 0; i < ARRAY_LEN(s->discovered); i += 1) {
+        DiscoveredEdge edge = s->discovered[i];
+        if (strequal(edge.includer, inc)
+            && (strlen32(edge.operand) == operand.len)
+            && (memcmp64(edge.operand, operand.text, operand.len) == 0)) {
+            return;
+        }
+    }
+    ARRAY_PUSH(s->discovered, ((DiscoveredEdge){
+        .includer = dup_cstr(inc, strlen32(inc)),
+        .operand = dup_cstr(operand.text, operand.len),
+    }));
+}
+
 static bool
 scanner_visit_include(void *context, CMacroEnvironment *env,
                       CPreprocessorDirective *directive, Token path,
@@ -608,6 +634,7 @@ scanner_visit_include(void *context, CMacroEnvironment *env,
     String resolved = {0};
     enum LookupResult lookup;
     ParsedFile *child;
+    bool matched_discover = false;
     bool ok;
 
     if (includer_path) {
@@ -620,6 +647,13 @@ scanner_visit_include(void *context, CMacroEnvironment *env,
             s->stack[stack_len - 1].line = line;
         }
     }
+    if ((s->config->discover_glob != NULL)
+        && util_glob_match(path.text, path.len,
+                           s->config->discover_glob,
+                           s->config->discover_glob_len)) {
+        matched_discover = true;
+        scanner_record_discovered(s, includer_path, path);
+    }
     lookup = resolve_include_path(s->config, includer_path, path, kind, false,
                                   &resolved);
     if (lookup == LOOKUP_FOUND_SYSTEM) {
@@ -629,6 +663,10 @@ scanner_visit_include(void *context, CMacroEnvironment *env,
         return true;
     }
     if (lookup == LOOKUP_MISSING) {
+        if (matched_discover) {
+            str_free(&resolved);
+            return true;
+        }
         if (possible) {
             error2("cdepends: unresolved possible include \"%.*s\" at %s:%d\n",
                    path.len, path.text,
@@ -904,6 +942,11 @@ scanner_free(Scanner *s) {
     ARRAY_FREE(s->recorded);
     free(s->recorded_slots);
     ARRAY_FREE(s->stack);
+    for (int32 i = 0; i < ARRAY_LEN(s->discovered); i += 1) {
+        free(s->discovered[i].includer);
+        free(s->discovered[i].operand);
+    }
+    ARRAY_FREE(s->discovered);
     str_free(&s->lookup_trace);
     for (int32 i = 0; i < ARRAY_LEN(s->macro_tokens); i += 1) {
         free_tokenization(&s->macro_tokens[i]);
@@ -1039,6 +1082,31 @@ is_unrepresentable_option(char *arg, bool *takes_value) {
 }
 
 static int
+run_discover_command(ScanConfig *config) {
+    Scanner scanner = {.config = config};
+
+    if (config->incomplete) {
+        error2("cdepends: incomplete scan: %s\n",
+               config->incomplete_reason.data);
+        return 2;
+    }
+    for (int32 i = 0; i < ARRAY_LEN(config->sources); i += 1) {
+        if (!scanner_scan_source(&scanner, config->sources[i])) {
+            scanner_free(&scanner);
+            return 2;
+        }
+    }
+    for (int32 i = 0; i < ARRAY_LEN(scanner.discovered); i += 1) {
+        fputs(scanner.discovered[i].includer, stdout);
+        fputc('\t', stdout);
+        fputs(scanner.discovered[i].operand, stdout);
+        fputc('\n', stdout);
+    }
+    scanner_free(&scanner);
+    return 0;
+}
+
+static int
 run_list_command(ScanConfig *config, bool nul_delim) {
     Scanner scanner = {.config = config};
     char **extra_deps = NULL;
@@ -1115,6 +1183,7 @@ main(int argc, char **argv) {
     } complete = {0};
     bool mode_record = (argc >= 2) && strequal(argv[1], "record");
     bool mode_list = (argc >= 2) && strequal(argv[1], "list");
+    bool mode_discover = (argc >= 2) && strequal(argv[1], "discover");
     bool mode_check = (argc >= 2) && strequal(argv[1], "check");
     bool nul_delim = false;
     char **keys = NULL;
@@ -1124,7 +1193,7 @@ main(int argc, char **argv) {
         puts("cdepends 1");
         return 0;
     }
-    if (!mode_record && !mode_list && !mode_check) {
+    if (!mode_record && !mode_list && !mode_discover && !mode_check) {
         goto usage;
     }
     for (int i = 2; i < argc; i += 1) {
@@ -1136,21 +1205,36 @@ main(int argc, char **argv) {
             nul_delim = true;
             continue;
         }
-        if (!mode_list && strequal(option, "--target") && (target == NULL)) {
+        if (mode_discover && strequal(option, "--match")
+            && (config.discover_glob == NULL)) {
+            if (i + 1 >= argc) {
+                goto usage;
+            }
+            config.discover_glob = argv[++i];
+            config.discover_glob_len = strlen32(config.discover_glob);
+            if (config.discover_glob_len <= 0) {
+                goto usage;
+            }
+            continue;
+        }
+        if (!mode_list && !mode_discover && strequal(option, "--target")
+            && (target == NULL)) {
             if (i + 1 >= argc) {
                 goto usage;
             }
             target = argv[++i];
             continue;
         }
-        if (!mode_list && strequal(option, "--pending") && (pending == NULL)) {
+        if (!mode_list && !mode_discover && strequal(option, "--pending")
+            && (pending == NULL)) {
             if (i + 1 >= argc) {
                 goto usage;
             }
             pending = argv[++i];
             continue;
         }
-        if (!mode_list && strequal(option, "--state") && (state == NULL)) {
+        if (!mode_list && !mode_discover && strequal(option, "--state")
+            && (state == NULL)) {
             if (i + 1 >= argc) {
                 goto usage;
             }
@@ -1245,6 +1329,16 @@ main(int argc, char **argv) {
 
     if (mode_list) {
         int rc = run_list_command(&config, nul_delim);
+        scan_config_free(&config);
+        ARRAY_FREE(keys);
+        return rc;
+    }
+    if (mode_discover) {
+        int rc;
+        if (config.discover_glob == NULL) {
+            goto usage;
+        }
+        rc = run_discover_command(&config);
         scan_config_free(&config);
         ARRAY_FREE(keys);
         return rc;
