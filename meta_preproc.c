@@ -451,6 +451,7 @@ c_preprocessor_include_info(Tokenization *tokenization,
             || (first_token->text[first_token->len - 1] != '"')) {
             return false;
         }
+
         next = c_preprocessor_next_token(tokenization, directive->tokens, first);
         if (next < directive->tokens.end) {
             return false;
