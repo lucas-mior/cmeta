@@ -974,6 +974,7 @@ scan_config_free(ScanConfig *config) {
     ARRAY_FREE(config->deps);
     ARRAY_FREE(config->macros);
     str_free(&config->incomplete_reason);
+    return;
 }
 
 static bool
