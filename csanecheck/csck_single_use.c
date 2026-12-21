@@ -93,6 +93,8 @@ csane_single_use_code(CsaneFile *file, int32 index, bool definition) {
                  k < directive->tokens.end; k += 1) {
                 Token *part = &tokens->tokens[k];
                 int32 between;
+                int32 lo;
+                int32 hi;
                 bool unrelated = false;
 
                 if (TOKEN_IS(part, "(")) {
@@ -103,9 +105,16 @@ csane_single_use_code(CsaneFile *file, int32 index, bool definition) {
                 if (!TOKEN_IS(part, "||") || depth > testing_depth) {
                     continue;
                 }
-                between = k < j ? depth : testing_depth;
-                for (int32 m = (k < j ? k : j) + 1;
-                     m < (k > j ? k : j); m += 1) {
+                if (k < j) {
+                    between = depth;
+                    lo = k + 1;
+                    hi = j;
+                } else {
+                    between = testing_depth;
+                    lo = j + 1;
+                    hi = k;
+                }
+                for (int32 m = lo; m < hi; m += 1) {
                     if (TOKEN_IS(&tokens->tokens[m], "(")) {
                         between += 1;
                     } else if (TOKEN_IS(&tokens->tokens[m], ")")) {

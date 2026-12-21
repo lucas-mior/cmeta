@@ -2176,10 +2176,8 @@ csane_expression_style_check(CsaneFile *file) {
                              "omit != 0 after a parenthesized bitwise AND");
         }
         for (int32 side = 0; side < 2; side += 1) {
-            int32 zero = side ? csane_tokens_previous(&view, i)
-                              : csane_tokens_next(&view, i);
-            int32 group = side ? csane_tokens_next(&view, i)
-                               : csane_tokens_previous(&view, i);
+            int32 zero;
+            int32 group;
             int32 open;
             int32 close;
             int32 edge;
@@ -2188,6 +2186,14 @@ csane_expression_style_check(CsaneFile *file) {
             int32 right;
             TokenRange range;
             CsaneTokenView local;
+
+            if (side) {
+                zero = csane_tokens_previous(&view, i);
+                group = csane_tokens_next(&view, i);
+            } else {
+                zero = csane_tokens_next(&view, i);
+                group = csane_tokens_previous(&view, i);
+            }
 
             if (zero < 0 || zero >= view.range.end
                 || !TOKEN_IS(&tokens->tokens[zero], "0.0")
