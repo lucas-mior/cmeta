@@ -47,6 +47,17 @@ physical file within a run and their bytes are reused for content fingerprints.
 Incomplete scans fail `list` with a diagnostic and cause `check` to emit
 `stale` without allowing `record` to publish reusable state.
 
+## Distribution and shared adapter (step 4)
+
+Run `./build.sh install cdepends` (or `./build.sh install`) from cmeta with
+`PREFIX` and optional `DESTDIR` to install `PREFIX/bin/cdepends`. The binary
+reports its interface version with `--version` (`cdepends 1`). Shared shell
+helpers in `cbase/common.sh` (`common_cdepends_resolve`,
+`common_cdepends_check`, `common_cdepends_record`,
+`common_cdepends_compiler_profile`, and `common_cdepends_os_profile`) check
+`CDEPENDS` first and then `PATH` once per build, falling back to unconditional
+rebuilds when the optional tool is absent.
+
 ## What the current builds need
 
 The 24 projects share `cbase/common.sh` and `cbase/common_outdated.awk`.

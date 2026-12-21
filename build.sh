@@ -157,11 +157,17 @@ fi
 
 if [ "$mode" = install ]; then
     trace_on
-    if [ ! -x bin/csanecheck ]; then
-        ./build.sh build
+    if [ -z "$target" ] || [ "$target" = csanecheck ]; then
+        if [ ! -x bin/csanecheck ]; then
+            ./build.sh build
+        fi
+        install -Dm755 bin/csanecheck "${DESTDIR}${PREFIX}/bin/csanecheck"
+        cp -f bin/csanecheck cbase/csanecheck
     fi
-    install -Dm755 bin/csanecheck "${DESTDIR}${PREFIX}/bin/csanecheck"
-    cp -f bin/csanecheck cbase/csanecheck
+    if [ -z "$target" ] || [ "$target" = cdepends ]; then
+        ./build.sh build cdepends
+        install -Dm755 bin/cdepends "${DESTDIR}${PREFIX}/bin/cdepends"
+    fi
     trace_off
 fi
 

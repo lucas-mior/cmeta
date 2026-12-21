@@ -1119,6 +1119,11 @@ main(int argc, char **argv) {
     bool nul_delim = false;
     char **keys = NULL;
 
+    if ((argc == 2)
+        && (strequal(argv[1], "version") || strequal(argv[1], "--version"))) {
+        puts("cdepends 1");
+        return 0;
+    }
     if (!mode_record && !mode_list && !mode_check) {
         goto usage;
     }

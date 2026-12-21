@@ -1080,7 +1080,7 @@ xstrndup(char *string, int64 string_len) {
 
 INLINE char *
 xstrdup(char *text) {
-    return xstrndup(text, strlen32(text));
+    return xstrndup(text, opt_strlen32(text));
 }
 
 #if CC_CLANG
