@@ -79,7 +79,7 @@ preprocessor_token_is_trivia(Tokenization *tokenization, int32 token_index) {
 
 int32
 c_preprocessor_next_token(Tokenization *tokenization, TokenRange range,
-                        int32 token_index) {
+                          int32 token_index) {
     int32 result;
 
     if (!token_range_is_valid(tokenization, range)) {
