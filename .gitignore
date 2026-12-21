@@ -13,3 +13,4 @@ cbase/csanecheck
 .cache
 *.perf.*
 cbase/CuSb9Ofs
+cbase/cdepends

@@ -168,6 +168,12 @@ if [ "$mode" = install ]; then
         ./build.sh build cdepends
         install -Dm755 bin/cdepends "${DESTDIR}${PREFIX}/bin/cdepends"
         cp -f bin/cdepends cbase/cdepends
+        for project in ../*; do
+            if [ $project = "cmeta" ]; then
+                continue
+            fi
+            ln -f "cbase/cdepends" "$project/cbase/cdepends"
+        done
     fi
     trace_off
 fi

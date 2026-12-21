@@ -415,10 +415,8 @@ scanner_load_file(Scanner *s, char *path) {
     ParsedFile *existing = file_table_find(s->cache, s->cache_slots,
                                            s->cache_cap, canonical);
     struct stat info;
-    FILE *file;
     char *text;
-    int64 read_count;
-    bool failed;
+    int32 text_len;
     ParsedFile *entry;
 
     if (existing) {
@@ -435,35 +433,18 @@ scanner_load_file(Scanner *s, char *path) {
         free(canonical);
         return NULL;
     }
-    if (info.st_size >= INT32_MAX) {
-        error("%s: file too large\n", path);
+    if ((text_len = read_entire_file(path, &text)) < 0) {
         free(canonical);
         return NULL;
     }
-    if ((file = fopen(path, "rb")) == NULL) {
-        error("%s: %s\n", path, strerror(errno));
-        free(canonical);
-        return NULL;
-    }
-    text = xmalloc((int32)info.st_size + 1, false);
-    read_count = info.st_size > 0
-                 ? fread64(text, 1, (int64)info.st_size, file) : 0;
-    failed = (ferror(file) != 0) || (read_count != (int64)info.st_size);
-    if ((fclose(file) != 0) || failed) {
-        error("%s: %s\n", path, strerror(EIO));
-        free(text);
-        free(canonical);
-        return NULL;
-    }
-    text[info.st_size] = '\0';
 
     entry = xmalloc(SIZEOF(*entry), true);
     entry->path = dup_cstr(path, strlen32(path));
     entry->canonical = canonical;
     stamp_from_stat(&info, &entry->stamp);
-    entry->stamp.content = stamp_hash_bytes(text, (int64)info.st_size);
+    entry->stamp.content = stamp_hash_bytes(text, text_len);
     entry->text = text;
-    entry->text_len = (int32)info.st_size;
+    entry->text_len = text_len;
     entry->tokens = tokenize(entry->text, entry->text_len);
     entry->analysis_ok = c_preprocessor_analysis_init(&entry->analysis,
                                                       &entry->tokens);
@@ -938,7 +919,7 @@ scanner_free(Scanner *s) {
         ParsedFile *entry = s->cache[i];
         c_preprocessor_analysis_free(&entry->analysis);
         free_tokenization(&entry->tokens);
-        free(entry->text);
+        free2(entry->text, (int64)entry->text_len + 1);
         free(entry->path);
         free(entry->canonical);
         free(entry);
@@ -1100,44 +1081,17 @@ is_unrepresentable_option(char *arg, bool *takes_value) {
 static bool
 file_has_define_marker(char *path, char *macro_name, int32 macro_len,
                        bool *out_has_marker) {
-    struct stat info;
-    FILE *file;
     char *text;
-    int64 read_count;
-    bool failed;
+    int32 text_len;
     Tokenization tokens;
     CPreprocessorAnalysis analysis;
     bool found = false;
 
-    if (stat(path, &info) < 0) {
-        error("%s: %s\n", path, strerror(errno));
-        return false;
-    }
-    if (!S_ISREG(info.st_mode)) {
-        error("%s: %s\n", path, strerror(EINVAL));
-        return false;
-    }
-    if (info.st_size >= INT32_MAX) {
-        error("%s: file too large\n", path);
-        return false;
-    }
-    if ((file = fopen(path, "rb")) == NULL) {
-        error("%s: %s\n", path, strerror(errno));
+    if ((text_len = read_entire_file(path, &text)) < 0) {
         return false;
     }
 
-    text = xmalloc((int32)info.st_size + 1, false);
-    read_count = info.st_size > 0
-                 ? fread64(text, 1, (int64)info.st_size, file) : 0;
-    failed = (ferror(file) != 0) || (read_count != (int64)info.st_size);
-    if ((fclose(file) != 0) || failed) {
-        error("%s: %s\n", path, strerror(EIO));
-        free(text);
-        return false;
-    }
-    text[info.st_size] = '\0';
-
-    tokens = tokenize(text, (int32)info.st_size);
+    tokens = tokenize(text, text_len);
     (void)c_preprocessor_analysis_init(&analysis, &tokens);
     for (int32 i = 0; i < ARRAY_LEN(analysis.directives); i += 1) {
         CPreprocessorDirective *d = &analysis.directives[i];
@@ -1167,7 +1121,7 @@ file_has_define_marker(char *path, char *macro_name, int32 macro_len,
     }
     c_preprocessor_analysis_free(&analysis);
     free_tokenization(&tokens);
-    free(text);
+    free2(text, text_len + 1);
     *out_has_marker = found;
     return true;
 }
