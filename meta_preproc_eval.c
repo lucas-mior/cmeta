@@ -390,7 +390,7 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
                 path.text += 1;
                 path.len -= 2;
             }
-            if (memchr(path.text, '\n', (size_t)path.len)) {
+            if (memchr64(path.text, '\n', path.len)) {
                 return false;
             }
             if (!walk->include(walk->context, env, d, path, info.kind,
