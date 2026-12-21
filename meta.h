@@ -618,8 +618,7 @@ typedef bool (*CIncludeVisitor)(void *, CMacroEnvironment *,
                                 CPreprocessorDirective *, Token path,
                                 enum CPreprocessorIncludeKind, bool possible);
 bool c_preprocessor_evaluate(CPreprocessorAnalysis *, CMacroEnvironment *,
-                             char *file_id, bool possible,
-                             CIncludeVisitor, void *);
+                             char *, bool, CIncludeVisitor, void *);
 
 int32 tokenization_logical_line_start_offset(Tokenization *, int32);
 bool tokenization_newline_between(Tokenization *, int32 left_index,
