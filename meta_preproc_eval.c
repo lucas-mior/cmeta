@@ -232,7 +232,7 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
         CPreprocessorDirective *d = &a->directives[i];
         PpCursor c = {tokens, d->tokens,
                       c_preprocessor_next_token(tokens, d->tokens,
-                                              d->keyword_token)};
+                                                d->keyword_token)};
         switch (d->kind) {
         case C_PREPROCESSOR_DIRECTIVE_IF:
         case C_PREPROCESSOR_DIRECTIVE_IFDEF:
