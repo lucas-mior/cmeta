@@ -493,12 +493,12 @@ preproc_test_include(void *context, CMacroEnvironment *env,
     return true;
 }
 
-int
-main(void) {
-    char *source = "#define MODE 2\n"
-        "#if MODE == 1\n#define H \"bad\"\n"
+static void
+preproc_test_evaluation(void) {
+    char *source = "#define MODE 2UL\n"
+        "#if MODE == 1\n#define H \"bad\"\n#include \"inactive.h\"\n"
         "#elif defined(MODE) && (!0 || 1) && MODE >= 2\n#define H <first.h>\n"
-        "#else\n#define H \"wrong\"\n#endif\n"
+        "#else\n#define H \"wrong\"\n#include \"else_inactive.h\"\n#endif\n"
         "#include \"config.h\"\n#include EXPORTED\n"
         "#undef H\n#define H \"second.h\"\n#include \"config.h\"\n"
         "#if __probe(1)\n#define MAYBE 0\n#include \"left\"\n"
@@ -507,22 +507,18 @@ main(void) {
     char *header = "#include H\n#define EXPORTED H\n";
     Tokenization root = tokenize(source, strlen32(source));
     Tokenization child = tokenize(header, strlen32(header));
-    CPreprocessorAnalysis a, b;
+    CPreprocessorAnalysis a;
+    CPreprocessorAnalysis b;
     CMacroEnvironment env = {0};
     PreprocTestIncludes test = {.header = &b};
-
-    preproc_test_nested_conditionals();
-    preproc_test_macro_regions();
-    preproc_test_malformed();
-    preproc_test_comments_and_digraph();
 
     ASSERT(c_preprocessor_analysis_init(&a, &root));
     ASSERT(c_preprocessor_analysis_init(&b, &child));
     ASSERT(c_preprocessor_evaluate(&a, &env, "main.c", false,
                                    preproc_test_include, &test));
     ASSERT(strequal(test.events.data,
-        "+\"config.h+<first.h+<first.h+\"config.h+\"second.h"
-        "?\"left?\"right?\"possible"));
+                    "+\"config.h+<first.h+<first.h+\"config.h+\"second.h"
+                    "?\"left?\"right?\"possible"));
     c_macro_environment_free(&env);
     c_preprocessor_analysis_free(&a);
     free_tokenization(&root);
@@ -536,10 +532,12 @@ main(void) {
     free_tokenization(&root);
     c_preprocessor_analysis_free(&b);
     free_tokenization(&child);
+
     str_clear(&test.events);
     header = "#pragma once\n#include \"once.h\"\n";
     source = "#include \"config.h\"\n#include \"config.h\"\n"
-        "#define EMPTY\n#if defined(EMPTY) && !defined(ABSENT)\n"
+        "#define EMPTY\n#define ZERO 0\n"
+        "#if defined(EMPTY) && defined(ZERO) && !ZERO && !defined(ABSENT)\n"
         "#include \"ok\"\n#endif\n"
         "#define HEADER \"old\"\n#if __TARGET_FEATURE\n"
         "#define HEADER \"new\"\n#endif\n#include HEADER\n";
@@ -555,7 +553,53 @@ main(void) {
     c_preprocessor_analysis_free(&b);
     free_tokenization(&root);
     free_tokenization(&child);
+
+    str_clear(&test.events);
+    header = "#ifndef GUARD_H\n#define GUARD_H\n#include \"guarded.h\"\n"
+        "#endif\n";
+    source = "#include \"config.h\"\n#include \"config.h\"\n"
+        "#ifdef SEEDED\n#include \"seeded.h\"\n#endif\n"
+        "#ifdef OPEN_ENDED\n#include \"open.h\"\n#endif\n";
+    child = tokenize(header, strlen32(header));
+    root = tokenize(source, strlen32(source));
+    env.unknown_defaults = true;
+    c_macro_set(&env, (CMacroBinding){
+        .name = (Token){
+            .kind = TOKEN_IDENT,
+            .text = "SEEDED",
+            .len = 6,
+        },
+        .state = C_MACRO_DEFINED,
+    });
+    c_macro_set(&env, (CMacroBinding){
+        .name = (Token){
+            .kind = TOKEN_IDENT,
+            .text = "GUARD_H",
+            .len = 7,
+        },
+        .state = C_MACRO_UNDEFINED,
+    });
+    ASSERT(c_preprocessor_analysis_init(&a, &root));
+    ASSERT(c_preprocessor_analysis_init(&b, &child));
+    ASSERT(c_preprocessor_evaluate(&a, &env, "main.c", false,
+                                   preproc_test_include, &test));
+    ASSERT(strequal(test.events.data,
+                    "+\"config.h+\"guarded.h+\"config.h+\"seeded.h?\"open.h"));
+    c_macro_environment_free(&env);
+    c_preprocessor_analysis_free(&a);
+    c_preprocessor_analysis_free(&b);
+    free_tokenization(&root);
+    free_tokenization(&child);
     str_free(&test.events);
+}
+
+int
+main(void) {
+    preproc_test_nested_conditionals();
+    preproc_test_macro_regions();
+    preproc_test_malformed();
+    preproc_test_comments_and_digraph();
+    preproc_test_evaluation();
     return 0;
 }
 #endif /* TESTING_meta_preproc_analysis */
