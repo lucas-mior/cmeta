@@ -277,7 +277,7 @@ c_preprocessor_define_info(Tokenization *tokenization,
         return false;
     }
     name = c_preprocessor_next_token(tokenization, directive->tokens,
-                                   directive->keyword_token);
+                                     directive->keyword_token);
     if ((name >= directive->tokens.end)
         || (tokenization->tokens[name].kind != TOKEN_IDENT)) {
         return false;
