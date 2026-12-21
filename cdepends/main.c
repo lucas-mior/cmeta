@@ -749,7 +749,7 @@ seed_macro_ident(CMacroEnvironment *env, char *name, char *value,
 
 static void
 seed_target_profile(ScanConfig *config, CMacroEnvironment *env) {
-    if (config->compiler != NULL) {
+    if (config->compiler) {
         seed_macro_ident(env, "__clang__", NULL, C_MACRO_UNDEFINED);
         seed_macro_ident(env, "__GNUC__", NULL, C_MACRO_UNDEFINED);
         seed_macro_ident(env, "__TINYC__", NULL, C_MACRO_UNDEFINED);
