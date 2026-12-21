@@ -171,7 +171,9 @@ csane_wrap_flat_length(char *text, int32 start, int32 end, int32 max_width) {
                 i -= 1;
             }
             width += text[j] == ')' || text[j] == ']' || text[j] == ','
-                     || text[j] == ';' ? 0 : 1;
+                     || text[j] == ';'
+                     ? 0
+                     : 1;
             if (max_width > 0 && width > max_width) {
                 return width;
             }
@@ -405,7 +407,9 @@ csane_wrap_local_span(CsaneFile *file, TokenRange range, CsaneWrapSpan *span) {
             break;
         }
         in_result_call = kind == CSANE_LOCAL_CALL
-               || kind == CSANE_LOCAL_MACRO_INVOCATION ? nested_name : -1;
+                         || kind == CSANE_LOCAL_MACRO_INVOCATION
+                         ? nested_name
+                         : -1;
     } while (false);
     name = in_result_call;
     if (name < 0 || csane_wrap_location(wrap_tokens, name).line
@@ -639,7 +643,7 @@ csane_wrap_call_fewer_lines(CsaneFile *file, CsaneWrapSpan *span) {
                                                  file->column_limit);
             int32 suffix = last == count - 1 ? 2 : 1;
             int32 *best = last == first ? &single[last + 1]
-                                         : &multiple[last + 1];
+                                        : &multiple[last + 1];
 
             if (width < 0 || column + width + suffix > file->column_limit) {
                 break;

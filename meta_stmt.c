@@ -518,7 +518,8 @@ stmt_parse_one(StmtCursor *c) {
              * siblings. */
             c_ast_scope_push(c->ast);
             incomplete_if = shared
-                ? stmt_pp_shared_if_start(c, branch->body_tokens) : -1;
+                            ? stmt_pp_shared_if_start(c, branch->body_tokens)
+                            : -1;
             if (incomplete_if >= 0) {
                 inner.range.end = incomplete_if;
             }
@@ -781,7 +782,8 @@ stmt_parse_one(StmtCursor *c) {
         }
         return stmt_parse_label(c, first,
                                 stmt_at(c, first, "case")
-                                ? C_STMT_CASE : C_STMT_DEFAULT, colon);
+                                ? C_STMT_CASE
+                                : C_STMT_DEFAULT, colon);
     }
     token = &c->ast->tokenization->tokens[first];
     if ((token->kind == TOKEN_IDENT) && stmt_at(c, next, ":")) {

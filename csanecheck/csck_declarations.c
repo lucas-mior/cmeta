@@ -764,7 +764,8 @@ csane_decl_parameter_checks(CsaneFile *file, TokenRange args,
                                                 false);
                 }
                 cursor = csane_tokens_next(&nested, args_close > open
-                                                   ? args_close : close);
+                                                    ? args_close
+                                                    : close);
             }
         } while (false);
         do {

@@ -407,7 +407,7 @@ csane_stmt_parse(CsaneStatementStream *stream, int32 first, int32 limit,
             } else if (csane_stmt_is(stream, i, SL(":"))) {
                 bool is_case = csane_stmt_is(stream, first, SL("case"));
                 enum CsaneStatementKind kind = is_case ? CSANE_STMT_CASE
-                                                      : CSANE_STMT_DEFAULT;
+                                                       : CSANE_STMT_DEFAULT;
                 *result = csane_stmt_append(stream, kind, first, i + 1,
                                             parent, i + 1);
                 return i + 1;
@@ -677,9 +677,7 @@ csane_stmt_stream(CsaneStatements *statements, int32 function, int32 owner) {
                      goto _i54_done;
                      _i54_done: ;
                  } while (false);
-            _i52_predicate = branch_owner
-                 ? _i54_result
-                 : _i52_result == owner;
+            _i52_predicate = branch_owner ? _i54_result : _i52_result == owner;
             _i52_predicate = !_i52_predicate;
         }
         if (_i52_predicate) {

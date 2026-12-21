@@ -197,9 +197,9 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
                         group->endif_directive = directive_index;
                         group->source.end =
                             analysis->directives[directive_index].source.end;
-                        current_group =
-                            (parent >= 0)
-                            ? analysis->branches[parent].group_index : -1;
+                        current_group = (parent >= 0)
+                                        ? analysis->branches[parent].group_index
+                                        : -1;
                         current_branch = parent;
                     } else {
                         if (directive.kind == C_PREPROCESSOR_DIRECTIVE_ELSE) {
@@ -227,7 +227,8 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
                                        .directive_index);
         parent = group->parent_branch;
         current_group = (parent >= 0)
-                         ? analysis->branches[parent].group_index : -1;
+                        ? analysis->branches[parent].group_index
+                        : -1;
     }
     for (int32 i = 0; i < ARRAY_LEN(analysis->branches); i += 1) {
         CPreprocessorBranch *branch = &analysis->branches[i];
@@ -484,7 +485,8 @@ preproc_test_include(void *context, CMacroEnvironment *env,
     ASSERT_GE(directive->source.start, 0);
     str_append_byte(&test->events, possible ? '?' : '+');
     str_append_byte(&test->events, kind == C_PREPROCESSOR_INCLUDE_ANGLED
-                                   ? '<' : '"');
+                                   ? '<'
+                                   : '"');
     str_append(&test->events, path.text, path.len);
     if (TOKEN_IS(path, "config.h")) {
         return c_preprocessor_evaluate(test->header, env, "config.h",

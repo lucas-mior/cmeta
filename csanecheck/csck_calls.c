@@ -1554,7 +1554,7 @@ csane_calls_token_check(CsaneFile *file) {
                 } while (false);
                 top_macro = !macro && _i8_result;
                 rule = top_macro ? SFLIT("FMT-CALL-FIRST-TOPLEVEL")
-                                          : SFLIT("FMT-CALL-FIRST");
+                                 : SFLIT("FMT-CALL-FIRST");
 
                 if (!top_macro
                     || !csane_policy_macro_allowed(file->policy,

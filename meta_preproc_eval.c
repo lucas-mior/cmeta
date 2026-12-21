@@ -383,8 +383,9 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
             stop = a->groups[a->branches[lo].group_index].endif_directive;
             for (int32 j = lo; j >= 0; j = a->branches[j].next_branch) {
                 CPreprocessorBranch branch = a->branches[j];
-                int32 next = branch.next_branch < 0 ? stop :
-                             a->branches[branch.next_branch].directive_index;
+                int32 next = branch.next_branch < 0
+                             ? stop
+                             : a->branches[branch.next_branch].directive_index;
                 int64 truth = 1;
                 d = &a->directives[branch.directive_index];
                 c.range = d->tokens;
@@ -399,9 +400,10 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
                         break;
                     }
                     state = pp_lookup(env, name).state;
-                    truth = state == C_MACRO_UNKNOWN ? -1 :
-                        ((state == C_MACRO_DEFINED)
-                         == (d->kind == C_PREPROCESSOR_DIRECTIVE_IFDEF));
+                    truth = state == C_MACRO_UNKNOWN
+                            ? -1
+                            : ((state == C_MACRO_DEFINED)
+                               == (d->kind == C_PREPROCESSOR_DIRECTIVE_IFDEF));
                 } else if (d->kind != C_PREPROCESSOR_DIRECTIVE_ELSE) {
                     if (c.index == c.range.end) {
                         ok = false;

@@ -231,7 +231,7 @@ csane_control_if_assignment_wrap(CsaneFile *file, CsaneStatement *stmt) {
         int32 comma = csane_tokens_top_level(&args, arg - 1, SL(","));
         int32 end;
         int32 start = arg == first_arg ? line_start
-                                      : tokens->tokens[arg].offset;
+                                       : tokens->tokens[arg].offset;
 
         if (comma < 0) {
             return;

@@ -1752,7 +1752,9 @@ csane_style_sprintf_declaration(CsaneFile *file, TokenRange range,
         }
         next = csane_tokens_next(&segment, i);
         return pointer == 0 && next < parts[part].end
-               && TOKEN_IS(&file->tokens->tokens[next], "[") ? 1 : -1;
+               && TOKEN_IS(&file->tokens->tokens[next], "[")
+               ? 1
+               : -1;
     }
     return 0;
 }

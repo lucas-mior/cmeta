@@ -418,7 +418,8 @@ csane_top_parameters(CsaneTopStream *stream, CsaneTopItem *item) {
     Tokenization *tokens = stream->top->regions->tokens;
     SourceRange source = stream->top->regions->items[stream->owner].source;
     int32 limit = item->kind == CSANE_TOP_FUNCTION_DEFINITION
-                  ? item->body.first : item->header.end;
+                  ? item->body.first
+                  : item->header.end;
     CsaneTokenView view = csane_tokens_full(tokens);
     for (int32 i = item->header.first; i < limit; i += 1) {
         Token *token = &tokens->tokens[i];
@@ -581,7 +582,8 @@ csane_top_fragments(CsaneTopStream *stream, enum CsaneTopKind kind) {
                      && csane_top_fragment_valid(stream, content_first,
                                                  content_end, kind,
                                                  terminated)
-                     ? kind : CSANE_TOP_OPAQUE;
+                     ? kind
+                     : CSANE_TOP_OPAQUE;
         }
         csane_top_append(stream, result, begin, end, -1, -1);
         first = end;
@@ -843,7 +845,7 @@ csane_top_owner(CsaneTopLevels *top, int32 owner) {
                 } else if (TOKEN_IS(token, "{")) {
                     if (struct_or_union || is_enum) {
                         _i60_result = is_enum ? CSANE_TOP_ENUMERATOR
-                                       : CSANE_TOP_MEMBER_DECLARATION;
+                                              : CSANE_TOP_MEMBER_DECLARATION;
                         goto _i60_done;
                     }
                     break;
@@ -868,7 +870,8 @@ csane_top_owner(CsaneTopLevels *top, int32 owner) {
                                            - (csane_top_is(&stream,
                                                            count - 1,
                                                            SL(","))
-                                              ? 1 : 0))) {
+                                              ? 1
+                                              : 0))) {
         csane_top_append(&stream, CSANE_TOP_MACRO_INITIALIZER_FRAGMENT,
                          0, count, -1, -1);
     } else {

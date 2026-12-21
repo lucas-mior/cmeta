@@ -716,8 +716,9 @@ csane_pointer_check(CsaneFile *file) {
                     goto _i45_done;
                 }
                 nested_close = csane_tokens_match(&nested_view, nested_open);
-                next = nested_close < 0 ? -1 : csane_tokens_next(&nested_view,
-                                                                 nested_close);
+                next = nested_close < 0
+                       ? -1
+                       : csane_tokens_next(&nested_view, nested_close);
                 if (nested_close < 0 || next >= nested_view.range.end
                     || !TOKEN_IS(&tokens->tokens[next], ";")) {
                     _i45_result = false;

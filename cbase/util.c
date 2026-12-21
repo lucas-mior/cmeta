@@ -928,6 +928,14 @@ parse_option(char **parsed, char *arg, char *option_name) {
     return -1;
 }
 
+int32
+compare_double(void *left, void *right) {
+    double a = *(double *)left;
+    double b = *(double *)right;
+
+    return (a > b) - (a < b);
+}
+
 #if 0 == TESTING_util
 static inline void
 util_functions_sink(void) {

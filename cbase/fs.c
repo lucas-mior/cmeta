@@ -232,8 +232,7 @@ cbase_getcwd(char *buffer, int64 size) {
             return NULL;
         }
 
-        len = GetCurrentDirectoryA((DWORD)size, buffer);
-        if (len == 0) {
+        if ((len = GetCurrentDirectoryA((DWORD)size, buffer)) == 0) {
             windows_set_errno(GetLastError());
             return NULL;
         }

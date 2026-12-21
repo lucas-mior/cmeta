@@ -52,6 +52,7 @@ uint64 rapidhash(void *, int64);
 int64 ceil64(double);
 int64 floor64(double);
 int64 round64(double);
+int32 compare_double(void *left, void *right);
 
 int fdtruncate64(int32, int64);
 
@@ -1045,7 +1046,8 @@ void generic_array_set_count(void *, int32);
 
 #define ARRAY_PUSH(ARRAY, ...)                                               \
     (((ARRAY) && ARRAY_HEADER(ARRAY)->count < ARRAY_HEADER(ARRAY)->cap       \
-      ? (ARRAY) : ((ARRAY) = generic_array_grow((ARRAY), SIZEOF(*(ARRAY)))), \
+      ? (ARRAY)                                                              \
+      : ((ARRAY) = generic_array_grow((ARRAY), SIZEOF(*(ARRAY)))),           \
      (ARRAY)[ARRAY_HEADER(ARRAY)->count++] = (__VA_ARGS__)))
 #define ARRAY_INIT(ARRAY, CAPACITY)                              \
     ((ARRAY) = generic_array_init((CAPACITY), SIZEOF(*(ARRAY))))
