@@ -393,6 +393,7 @@ common_build_incremental_binary () {
         mkdir -p "$(dirname "$incremental_source_object")"
     done
 
+    common_cdepends_resolve || true
     common_cdepends_cache_compiler_profile "$CC"
     incremental_compile_pids=
 
@@ -716,6 +717,7 @@ common_test_prepare_cbase_archive () {
 
     mkdir -p "$test_cbase_objdir"
 
+    common_cdepends_resolve || true
     common_cdepends_cache_compiler_profile "$CC"
     test_cbase_compile_pids=
     for test_cbase_source in $test_cbase_sources; do
