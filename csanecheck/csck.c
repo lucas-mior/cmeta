@@ -226,7 +226,7 @@ csane_run(int32 argc, char **argv) {
                        "csanecheck PATH [PATH ...]\n"
                        "\n"
                        "Without paths, search the current project directory.\n"
-                       "Exit: 0 clean, 1 violations/required-coverage failure,\n"
+                       "Exit: 0 clean, 1 violations/required-coverage fail,\n"
                        "      2 usage/I/O error.\n");
             goto cleanup;
         }
