@@ -14,7 +14,7 @@ static bool
 csane_depth(char *text, int32 text_len, int32 *value) {
     char *end;
     long result;
-    if ((text == NULL) || (text_len == 0)) {
+    if ((text == NULL) || (text_len <= 0)) {
         return false;
     }
 
