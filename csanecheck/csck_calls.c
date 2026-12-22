@@ -368,7 +368,8 @@ csane_calls_related(Token *a, Token *b) {
     return csane_calls_word_pair(a, b, SL("start"), SL("stop"))
            || csane_calls_word_pair(a, b, SL("start"), SL("end"))
            || csane_calls_word_pair(a, b, SL("num"), SL("den"))
-           || csane_calls_word_pair(a, b, SL("numerator"), SL("denominator"));
+           || csane_calls_word_pair(a, b, SL("numerator"), SL("denominator"))
+           || csane_calls_word_pair(a, b, SL("rtol"), SL("atol"));
 }
 
 /* Call-layout and contextual rules use original token ranges rather than

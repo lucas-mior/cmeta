@@ -259,6 +259,36 @@ class RelatedArgumentsTests(unittest.TestCase):
             "num_denominator_mixed": (
                 "    work(prefix, num,\n"
                 "         denominator);\n", []),
+            "rtol_atol_pair": (
+                "    work(prefix, rtol,\n"
+                "         atol);\n", [3]),
+            "rtol_atol_separate_lines": (
+                "    work(prefix,\n"
+                "         &rtol,\n"
+                "         &atol);\n", [4]),
+            "rtol_atol_joined": (
+                "    work(prefix, rtol, atol);\n", []),
+            "rtol_atol_prefix_word": (
+                "    work(prefix, rtol_x0,\n"
+                "         atol_x0);\n", [3]),
+            "rtol_atol_suffix_word": (
+                "    work(prefix, ode_rtol,\n"
+                "         ode_atol);\n", [3]),
+            "rtol_atol_members": (
+                "    work(prefix, opts->rtol,\n"
+                "         opts->atol);\n", [3]),
+            "rtol_atol_different_suffix": (
+                "    work(prefix, rtol_a,\n"
+                "         atol_b);\n", []),
+            "rtol_atol_different_owners": (
+                "    work(prefix, a->rtol,\n"
+                "         b->atol);\n", []),
+            "rtol_atol_not_whole_words": (
+                "    work(prefix, xrtol,\n"
+                "         xatol);\n", []),
+            "rtol_atol_reversed": (
+                "    work(prefix, atol,\n"
+                "         rtol);\n", []),
             "length_shared_first_line": (
                 "    work(prefix, items,\n"
                 "         LENGTH(items));\n", [3]),
