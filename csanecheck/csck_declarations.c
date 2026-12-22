@@ -1428,8 +1428,9 @@ csane_decl_header(CsaneFile *file, CsaneTopItem *item) {
                 param_start = tokens->tokens[begin].offset;
                 param_end = tokens->tokens[last].offset
                             + tokens->tokens[last].len;
-                width = csane_wrap_flat_length(tokens->text, param_start,
-                                               param_end, file->column_limit);
+                width = csane_wrap_flat_length(tokens->text,
+                                               param_start, param_end,
+                                               file->column_limit);
                 fits = width >= 0 && (file->column_limit <= 0
                                       || column + width <= file->column_limit);
                 if (next >= close) {

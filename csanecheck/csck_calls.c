@@ -287,6 +287,32 @@ csane_calls_equal_token(Tokenization *tokens, int32 left, int32 right) {
            && !memcmp64(a->text, b->text, a->len);
 }
 
+/* Match names equal except for the word "start" in a and the given word in b,
+ * such as body_start and body_stop. */
+static bool
+csane_calls_start_pair(Token *a, Token *b, char *word, int32 word_len) {
+    int32 start_len = SFLIT("start")->len;
+
+    if (a->len - start_len != b->len - word_len) {
+        return false;
+    }
+
+    for (int32 i = 0; i + start_len <= a->len; i += 1) {
+        int32 suffix = i + start_len;
+
+        if ((i == 0 || a->text[i - 1] == '_')
+            && (suffix == a->len || a->text[suffix] == '_')
+            && STREQUAL(a->text + i, start_len, "start")
+            && STREQUAL(b->text + i, word_len, word, word_len)
+            && !memcmp64(a->text, b->text, i)
+            && !memcmp64(a->text + suffix, b->text + i + word_len,
+                         a->len - suffix)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static bool
 csane_calls_related(Token *a, Token *b) {
     int32 prefix;
@@ -339,23 +365,8 @@ csane_calls_related(Token *a, Token *b) {
             return true;
         }
     }
-    /* start and stop share a prefix, so compare at each word boundary. */
-    if (a->len == b->len + 1) {
-        for (int32 i = 0; i + 5 <= a->len; i += 1) {
-            int32 suffix = i + 5;
-
-            if ((i == 0 || a->text[i - 1] == '_')
-                && (suffix == a->len || a->text[suffix] == '_')
-                && STREQUAL(a->text + i, 5, "start")
-                && STREQUAL(b->text + i, 4, "stop")
-                && !memcmp64(a->text, b->text, i)
-                && !memcmp64(a->text + suffix, b->text + suffix - 1,
-                             a->len - suffix)) {
-                return true;
-            }
-        }
-    }
-    return false;
+    return csane_calls_start_pair(a, b, SL("stop"))
+           || csane_calls_start_pair(a, b, SL("end"));
 }
 
 /* Call-layout and contextual rules use original token ranges rather than

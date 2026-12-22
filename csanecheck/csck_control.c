@@ -289,8 +289,9 @@ csane_control_if_assignment_wrap(CsaneFile *file, CsaneStatement *stmt) {
                    || tokens->text[line_end - 1] == '\r')) {
             line_end -= 1;
         }
-        full_width = csane_wrap_flat_length(tokens->text, line_start,
-                                            line_end, file->column_limit);
+        full_width = csane_wrap_flat_length(tokens->text,
+                                            line_start, line_end,
+                                            file->column_limit);
 
         if (BETWEEN(full_width, 0, file->column_limit)) {
             return;
