@@ -190,6 +190,75 @@ class RelatedArgumentsTests(unittest.TestCase):
             "end_start_reversed": (
                 "    work(prefix, end,\n"
                 "         start);\n", []),
+            "num_den_pair": (
+                "    work(prefix, num,\n"
+                "         den);\n", [3]),
+            "num_den_separate_lines": (
+                "    work(prefix,\n"
+                "         &num,\n"
+                "         &den);\n", [4]),
+            "num_den_joined": (
+                "    work(prefix, num, den);\n", []),
+            "num_den_prefix_word": (
+                "    work(prefix, num_scale,\n"
+                "         den_scale);\n", [3]),
+            "num_den_suffix_word": (
+                "    work(prefix, tf_num,\n"
+                "         tf_den);\n", [3]),
+            "num_den_middle_word": (
+                "    work(prefix, a_num_b,\n"
+                "         a_den_b);\n", [3]),
+            "num_den_members": (
+                "    work(prefix, tf->num,\n"
+                "         tf->den);\n", [3]),
+            "num_den_different_suffix": (
+                "    work(prefix, num_a,\n"
+                "         den_b);\n", []),
+            "num_den_different_owners": (
+                "    work(prefix, a->num,\n"
+                "         b->den);\n", []),
+            "num_den_not_whole_words": (
+                "    work(prefix, xnum,\n"
+                "         xden);\n", []),
+            "num_den_reversed": (
+                "    work(prefix, den,\n"
+                "         num);\n", []),
+            "numerator_denominator_pair": (
+                "    work(prefix, numerator,\n"
+                "         denominator);\n", [3]),
+            "numerator_denominator_separate_lines": (
+                "    work(prefix,\n"
+                "         &numerator,\n"
+                "         &denominator);\n", [4]),
+            "numerator_denominator_joined": (
+                "    work(prefix, numerator, denominator);\n", []),
+            "numerator_denominator_prefix_word": (
+                "    work(prefix, numerator_scale,\n"
+                "         denominator_scale);\n", [3]),
+            "numerator_denominator_suffix_word": (
+                "    work(prefix, tf_numerator,\n"
+                "         tf_denominator);\n", [3]),
+            "numerator_denominator_middle_word": (
+                "    work(prefix, a_numerator_b,\n"
+                "         a_denominator_b);\n", [3]),
+            "numerator_denominator_members": (
+                "    work(prefix, tf->numerator,\n"
+                "         tf->denominator);\n", [3]),
+            "numerator_denominator_different_suffix": (
+                "    work(prefix, numerator_a,\n"
+                "         denominator_b);\n", []),
+            "numerator_denominator_different_owners": (
+                "    work(prefix, a->numerator,\n"
+                "         b->denominator);\n", []),
+            "numerator_denominator_not_whole_words": (
+                "    work(prefix, xnumerator,\n"
+                "         xdenominator);\n", []),
+            "numerator_denominator_reversed": (
+                "    work(prefix, denominator,\n"
+                "         numerator);\n", []),
+            "num_denominator_mixed": (
+                "    work(prefix, num,\n"
+                "         denominator);\n", []),
             "length_shared_first_line": (
                 "    work(prefix, items,\n"
                 "         LENGTH(items));\n", [3]),
