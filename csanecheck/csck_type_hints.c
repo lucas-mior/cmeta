@@ -21,6 +21,7 @@ csane_hint_add(CsaneTypeHints *hints, int32 token,
     if (candidate->kind != TOKEN_IDENT) {
         return;
     }
+
     for (int32 i = 0; i < ARRAY_LEN(hints->items); i += 1) {
         CsaneTypeHint *hint = &hints->items[i];
         if (hint->kind == kind && hint->macro_close < 0
@@ -44,6 +45,7 @@ csane_type_hints_has(CsaneTypeHints *hints, Token *token,
         || token->kind != TOKEN_IDENT) {
         return false;
     }
+
     for (int32 i = 0; i < ARRAY_LEN(hints->items); i += 1) {
         CsaneTypeHint *hint = &hints->items[i];
         if (hint->kind == kind && hint->macro_close < 0
@@ -83,11 +85,13 @@ csane_hint_macro_typedef(CsaneTypeHints *hints, CsaneTokenView *view,
     if (open < 0 || !TOKEN_IS(&tokens->tokens[open], "(")) {
         return;
     }
+
     name = csane_tokens_previous(view, open);
     if (name < view->range.first
         || !csane_token_macro_name(&tokens->tokens[name])) {
         return;
     }
+
     for (int32 i = 0; i < ARRAY_LEN(hints->items); i += 1) {
         CsaneTypeHint *hint = &hints->items[i];
         if (hint->token == name && hint->macro_close == close) {
@@ -112,11 +116,13 @@ csane_type_hints_macro_typedef(CsaneTypeHints *hints, CsaneTokenView *view,
         || !TOKEN_IS(&tokens->tokens[open], "(")) {
         return false;
     }
+
     name = csane_tokens_previous(view, open);
     if (name < view->range.first
         || !csane_token_macro_name(&tokens->tokens[name])) {
         return false;
     }
+
     for (int32 i = 0; i < ARRAY_LEN(hints->items); i += 1) {
         CsaneTypeHint *hint = &hints->items[i];
         CsaneTokenView alias;
@@ -154,11 +160,13 @@ csane_hint_alias_before(CsaneTokenView *view, int32 end) {
     if (i < view->range.first) {
         return -1;
     }
+
     if (TOKEN_IS(&tokens->tokens[i], "]")) {
         int32 open = csane_tokens_match(view, i);
         if (open < 0) {
             return -1;
         }
+
         i = csane_tokens_previous(view, open);
     }
     if (i < view->range.first || tokens->tokens[i].kind != TOKEN_IDENT) {
@@ -182,6 +190,7 @@ csane_hint_typedef(CsaneTypeHints *hints, CsaneTokenView *view, int32 first) {
             if (close < 0) {
                 return;
             }
+
             i = csane_tokens_next(view, close);
             continue;
         }
@@ -197,6 +206,7 @@ csane_hint_typedef(CsaneTypeHints *hints, CsaneTokenView *view, int32 first) {
             if (TOKEN_IS(token, ";")) {
                 return;
             }
+
             segment = csane_tokens_next(view, i);
         }
         i = csane_tokens_next(view, i);
@@ -244,6 +254,7 @@ csane_type_hints_free(CsaneTypeHints *hints) {
     if (hints == NULL) {
         return;
     }
+
     ARRAY_FREE(hints->items);
     *hints = (CsaneTypeHints){0};
     return;

@@ -24,6 +24,7 @@ csane_top_is(CsaneTopStream *stream, int32 pos, char *name, int32 name_len) {
     if (pos < 0 || pos >= ARRAY_LEN(stream->indices)) {
         return false;
     }
+
     token = &stream->top->regions->tokens->tokens[stream->indices[pos]];
     return TOKEN_IS(token, name, name_len);
 }
@@ -50,6 +51,7 @@ csane_top_append(CsaneTopStream *stream, enum CsaneTopKind kind,
     if (first >= end) {
         return;
     }
+
     top = stream->top;
     start = csane_top_token(stream, first);
     last = csane_top_token(stream, end - 1);
@@ -142,6 +144,7 @@ csane_top_trailing_attribute(CsaneTopStream *stream, int32 first, int32 pos) {
     if (_i57_predicate) {
         return false;
     }
+
     for (int32 i = first; i < pos; i += 1) {
         if (csane_top_is(stream, i, SL(")"))
             && stream->matches[i] >= first) {
@@ -188,6 +191,7 @@ csane_top_is_function(CsaneTopStream *stream, int32 first,
     if (_i56_predicate) {
         return false;
     }
+
     do {
         int32 in_end = end;
 
@@ -263,6 +267,7 @@ csane_top_classify(CsaneTopStream *stream, int32 first, int32 end,
     if (first >= end) {
         return CSANE_TOP_OPAQUE;
     }
+
     do {
         int32 close;
 
@@ -284,6 +289,7 @@ csane_top_classify(CsaneTopStream *stream, int32 first, int32 end,
         *name = first;
         return CSANE_TOP_MACRO_INVOCATION;
     }
+
     do {
         if (csane_top_is(stream, first, SL("typedef"))) {
             _i58_result = true;
@@ -343,6 +349,7 @@ csane_top_macro_boundary(CsaneTopStream *stream, int32 first, int32 close) {
         || !csane_token_macro_name(csane_top_token(stream, first))) {
         return false;
     }
+
     next = close + 1;
     if (next >= ARRAY_LEN(stream->indices)) {
         return true;
@@ -372,6 +379,7 @@ csane_top_recover(CsaneTopStream *stream, int32 first, int32 broken) {
             if (csane_top_is(stream, i, SL(";"))) {
                 return i + 1;
             }
+
             if (stream->matches[i] > i) {
                 i = stream->matches[i];
             }
@@ -393,6 +401,7 @@ csane_top_recover(CsaneTopStream *stream, int32 first, int32 broken) {
                 if (csane_top_is_function(stream, i, j, &name)) {
                     return i;
                 }
+
                 break;
             }
             if (stream->matches[j] > j) {
@@ -499,6 +508,7 @@ csane_top_fragment_valid(CsaneTopStream *stream, int32 first, int32 end,
         || csane_top_is(stream, first, SL("case"))) {
         return false;
     }
+
     for (int32 i = first; i < end; i += 1) {
         if (csane_top_token(stream, i)->kind == TOKEN_IDENT) {
             identifiers += 1;
@@ -507,6 +517,7 @@ csane_top_fragment_valid(CsaneTopStream *stream, int32 first, int32 end,
             if (stream->matches[i] <= i || stream->matches[i] >= end) {
                 return false;
             }
+
             i = stream->matches[i];
         } else if (csane_top_close(stream, i)) {
             return false;
@@ -901,11 +912,13 @@ csane_top_cpp_guard(CsaneTopLevels *top, CsaneTopItem *item) {
         || !region->complete) {
         return false;
     }
+
     group = &pp->groups[region->group_index];
     if (region->branch_index != group->first_branch
         || group->endif_directive < 0) {
         return false;
     }
+
     directive = pp->branches[group->first_branch].directive_index;
     source = pp->directives[directive].source;
     text = regions->tokens->text + source.start;
@@ -934,6 +947,7 @@ csane_top_branch_path(CsaneTopLevels *top, int32 owner, TokenRange bounds,
     if (!csane_token_path_init(path, regions->tokens, bounds)) {
         return false;
     }
+
     for (int32 i = 0; i < ARRAY_LEN(regions->items); i += 1) {
         CsaneSourceRegion *region = &regions->items[i];
         TokenRange part = region->tokens;
@@ -996,6 +1010,7 @@ csane_top_branch_owning_close(CsaneTopLevels *top, CsaneTopItem *item) {
         || !TOKEN_IS(&tokens->tokens[close], "}")) {
         return -1;
     }
+
     for (int32 owner = 0; owner < ARRAY_LEN(regions->items); owner += 1) {
         CsaneSourceRegion *branch = &regions->items[owner];
         CsaneTokenPath path;
@@ -1043,6 +1058,7 @@ csane_top_recovered_function_end(CsaneTopLevels *top, CsaneTopItem *item,
     if (!csane_top_branch_path(top, owner, bounds, &path)) {
         return -1;
     }
+
     if (csane_tokens_path_view(&view, &path)) {
         close = csane_tokens_match(&view, item->body.first);
     }
@@ -1085,11 +1101,13 @@ csane_toplevel_init(CsaneTopLevels *top, CsaneRegions *regions) {
     if (top == NULL) {
         return false;
     }
+
     *top = (CsaneTopLevels){0};
     if (regions == NULL || regions->tokens == NULL
         || ARRAY_LEN(regions->items) <= 0) {
         return false;
     }
+
     top->regions = regions;
     /* Iteration is parent-first because Step 3 appends regions in that order.
      * All conditional alternatives are scanned, never selected. */
@@ -1263,6 +1281,7 @@ csane_toplevel_free(CsaneTopLevels *top) {
     if (top == NULL) {
         return;
     }
+
     ARRAY_FREE(top->items);
     *top = (CsaneTopLevels){0};
     return;
@@ -1275,6 +1294,7 @@ csane_toplevel_at_token(CsaneTopLevels *top, int32 owner, int32 token) {
         || owner >= ARRAY_LEN(top->regions->items)) {
         return -1;
     }
+
     for (int32 i = 0; i < ARRAY_LEN(top->items); i += 1) {
         CsaneTopItem *item = &top->items[i];
         if (item->owner_region == owner && token >= item->tokens.first

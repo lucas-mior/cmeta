@@ -44,6 +44,7 @@ csane_stmt_append(CsaneStatementStream *stream, enum CsaneStatementKind kind,
     if (first >= end) {
         return -1;
     }
+
     start = csane_stmt_token(stream, first);
     last = csane_stmt_token(stream, end - 1);
     source = (SourceRange){start->offset, last->offset + last->len};
@@ -277,6 +278,7 @@ csane_stmt_recover(CsaneStatementStream *stream, int32 first, int32 limit) {
         if (csane_stmt_is(stream, i, SL("}"))) {
             return i > first ? i : i + 1;
         }
+
         if (stream->matches[i] > i) {
             i = stream->matches[i];
         }
@@ -322,6 +324,7 @@ csane_stmt_parse(CsaneStatementStream *stream, int32 first, int32 limit,
                                     limit, parent, first);
         return limit;
     }
+
     do {
         int32 close;
         if (!csane_token_macro_name(csane_stmt_token(stream, first))) {
@@ -391,11 +394,13 @@ csane_stmt_parse(CsaneStatementStream *stream, int32 first, int32 limit,
                                         end, parent, first);
             return end;
         }
+
         *result = csane_stmt_append(stream, CSANE_STMT_BLOCK, first,
                                     close + 1, parent, first + 1);
         csane_stmt_children(stream, first + 1, close, *result, depth + 1);
         return close + 1;
     }
+
     if (csane_stmt_is(stream, first, SL("case"))
         || csane_stmt_is(stream, first, SL("default"))) {
         int32 ternary = 0;
@@ -423,6 +428,7 @@ csane_stmt_parse(CsaneStatementStream *stream, int32 first, int32 limit,
                                     first + 2, parent, first + 2);
         return first + 2;
     }
+
     do {
         int32 in_position = first;
 
@@ -477,6 +483,7 @@ csane_stmt_parse(CsaneStatementStream *stream, int32 first, int32 limit,
                                             first, end, parent, first);
                 return end;
             }
+
             header_end = stream->matches[header_end] + 1;
         }
         id = csane_stmt_append(stream, control, first, header_end,
@@ -519,6 +526,7 @@ csane_stmt_parse(CsaneStatementStream *stream, int32 first, int32 limit,
         *result = id;
         return end;
     }
+
     for (int32 i = first; i < limit; i += 1) {
         if (csane_stmt_is(stream, i, SL(";"))) {
             enum CsaneStatementKind kind = malformed ? CSANE_STMT_OPAQUE
@@ -527,6 +535,7 @@ csane_stmt_parse(CsaneStatementStream *stream, int32 first, int32 limit,
                                         parent, first);
             return i + 1;
         }
+
         if (stream->matches[i] > i) {
             i = stream->matches[i];
         } else if (csane_stmt_open(stream, i)
@@ -567,6 +576,7 @@ csane_stmt_branch_needs_context(CsaneRegions *regions, int32 owner) {
         || !csane_token_path_init(&path, regions->tokens, branch->tokens)) {
         return false;
     }
+
     for (int32 child = branch->first_child; child >= 0;
          child = regions->items[child].next_sibling) {
         if (regions->items[child].kind == CSANE_REGION_CODE) {
@@ -612,6 +622,7 @@ csane_stmt_stream(CsaneStatements *statements, int32 function, int32 owner) {
     if (!csane_token_path_init(&path, tokens, top->body)) {
         return;
     }
+
     /* Code regions are leaves with contiguous token ranges. Start at the
      * region owning the first body token, not at the start of the file. */
     first_region = csane_regions_at_token(regions, top->body.first);
@@ -772,10 +783,12 @@ csane_statements_init(CsaneStatements *statements, CsaneTopLevels *top) {
     if (statements == NULL) {
         return false;
     }
+
     *statements = (CsaneStatements){0};
     if (top == NULL || top->regions == NULL || top->regions->tokens == NULL) {
         return false;
     }
+
     statements->toplevel = top;
     regions = top->regions;
     for (int32 i = 0; i < ARRAY_LEN(top->items); i += 1) {
@@ -805,6 +818,7 @@ csane_statements_free(CsaneStatements *statements) {
     if (statements == NULL) {
         return;
     }
+
     ARRAY_FREE(statements->items);
     *statements = (CsaneStatements){0};
 }
@@ -819,10 +833,12 @@ csane_statements_at_token(CsaneStatements *statements, int32 function,
     if (statements == NULL || statements->toplevel == NULL) {
         return -1;
     }
+
     tokens = statements->toplevel->regions->tokens;
     if (token < 0 || token >= ARRAY_LEN(tokens->tokens)) {
         return -1;
     }
+
     offset = tokens->tokens[token].offset;
     for (int32 i = 0; i < ARRAY_LEN(statements->items); i += 1) {
         CsaneStatement *item = &statements->items[i];

@@ -31,10 +31,12 @@ csane_control_block(CsaneFile *file, int32 index) {
     if (index < 0 || index >= ARRAY_LEN(file->statements->items)) {
         return false;
     }
+
     stmt = &file->statements->items[index];
     if (stmt->kind == CSANE_STMT_BLOCK) {
         return true;
     }
+
     /* An unmatched closing brace can make a block OPAQUE, but its opening
      * token still establishes that curly braces were present. */
     first = csane_control_first(file, stmt);
@@ -57,6 +59,7 @@ csane_control_large_artificial_block(CsaneFile *file, CsaneStatement *stmt) {
         || stmt->function >= ARRAY_LEN(file->toplevel->items)) {
         return false;
     }
+
     function = file->toplevel->items[stmt->function];
     if (function.kind != CSANE_TOP_FUNCTION_DEFINITION
         || function.body.first < 0
@@ -64,12 +67,14 @@ csane_control_large_artificial_block(CsaneFile *file, CsaneStatement *stmt) {
         || function.body.end > ARRAY_LEN(file->tokens->tokens)) {
         return false;
     }
+
     opening = function.body.first;
     closing = function.body.end - 1;
     if (!TOKEN_IS(&file->tokens->tokens[opening], "{")
         || !TOKEN_IS(&file->tokens->tokens[closing], "}")) {
         return false;
     }
+
     block_size = stmt->source.end - stmt->source.start;
     body_size = file->tokens->tokens[closing].offset
                 + file->tokens->tokens[closing].len
@@ -90,6 +95,7 @@ csane_control_for_empty(CsaneFile *file, int32 index) {
     if (index < 0 || index >= ARRAY_LEN(file->statements->items)) {
         return false;
     }
+
     body = &file->statements->items[index];
     first = csane_control_first(file, body);
     return body->kind == CSANE_STMT_SIMPLE && first >= 0
@@ -153,19 +159,23 @@ csane_control_if_assignment_wrap(CsaneFile *file, CsaneStatement *stmt) {
         || !csane_tokens_view(&view, tokens, stmt->header)) {
         return;
     }
+
     first = token_range_first_significant(tokens, stmt->header);
     last = token_range_last_significant(tokens, stmt->header);
     if (first < 0 || last <= first) {
         return;
     }
+
     open = csane_tokens_next(&view, first);
     if (open >= last || !TOKEN_IS(&tokens->tokens[open], "(")) {
         return;
     }
+
     close = csane_tokens_match(&view, open);
     if (close != last || !csane_wrap_safe(file, first, close, true)) {
         return;
     }
+
     for (int32 i = open + 1; i < close; i += 1) {
         if (!TOKEN_IS(&tokens->tokens[i], "=")) {
             continue;
@@ -173,31 +183,37 @@ csane_control_if_assignment_wrap(CsaneFile *file, CsaneStatement *stmt) {
         if (assignment >= 0) {
             return;
         }
+
         assignment = i;
     }
     if (assignment < 0) {
         return;
     }
+
     name = csane_tokens_next(&view, assignment);
     if (name >= close || tokens->tokens[name].kind != TOKEN_IDENT
         || tokenization_token_location(tokens, assignment).line
            == tokenization_token_location(tokens, name).line) {
         return;
     }
+
     call_open = csane_tokens_next(&view, name);
     if (call_open >= close || !TOKEN_IS(&tokens->tokens[call_open], "(")) {
         return;
     }
+
     call_close = csane_tokens_match(&view, call_open);
     if (call_close < 0 || call_close >= close
         || !csane_tokens_view(&args, tokens,
                               (TokenRange){call_open + 1, call_close})) {
         return;
     }
+
     first_arg = csane_tokens_next(&args, call_open);
     if (first_arg >= call_close) {
         return;
     }
+
     line_start = tokens->tokens[first].offset;
     while (line_start > 0 && tokens->text[line_start - 1] != '\n') {
         line_start -= 1;
@@ -227,6 +243,7 @@ csane_control_if_assignment_wrap(CsaneFile *file, CsaneStatement *stmt) {
     if (arg_column < 0 || arg_column >= file->column_limit) {
         return;
     }
+
     for (int32 arg = first_arg; arg < call_close;) {
         int32 comma = csane_tokens_top_level(&args, arg - 1, SL(","));
         int32 end;
@@ -236,6 +253,7 @@ csane_control_if_assignment_wrap(CsaneFile *file, CsaneStatement *stmt) {
         if (comma < 0) {
             return;
         }
+
         end = comma < call_close ? tokens->tokens[comma].offset + 1
                                  : tokens->tokens[close].offset
                                        + tokens->tokens[close].len;
@@ -246,6 +264,7 @@ csane_control_if_assignment_wrap(CsaneFile *file, CsaneStatement *stmt) {
             || (arg == first_arg && width > file->column_limit)) {
             return;
         }
+
         if (comma == call_close) {
             break;
         }
@@ -285,23 +304,28 @@ csane_control_if_comparator_wrap(CsaneFile *file, CsaneStatement *stmt) {
         || !csane_tokens_view(&view, tokens, stmt->header)) {
         return;
     }
+
     first = token_range_first_significant(tokens, stmt->header);
     last = token_range_last_significant(tokens, stmt->header);
     if (first < 0 || last <= first) {
         return;
     }
+
     open = csane_tokens_next(&view, first);
     if (open >= last || !TOKEN_IS(&tokens->tokens[open], "(")) {
         return;
     }
+
     close = csane_tokens_match(&view, open);
     if (close != last || !csane_wrap_safe(file, first, close, true)) {
         return;
     }
+
     condition = csane_tokens_unwrap(&view, (TokenRange){open + 1, close});
     if (!csane_tokens_view(&condition_view, tokens, condition)) {
         return;
     }
+
     for (int32 i = condition.first; i < condition.end; i += 1) {
         Token *token = &tokens->tokens[i];
 
@@ -309,16 +333,19 @@ csane_control_if_comparator_wrap(CsaneFile *file, CsaneStatement *stmt) {
             || TOKEN_IS(token, "?") || TOKEN_IS(token, ":")) {
             return;
         }
+
         if (csane_control_comparator(token)) {
             if (comparison >= 0) {
                 return;
             }
+
             comparison = i;
         }
     }
     if (comparison < 0) {
         return;
     }
+
     /* The comparison must be at the outer condition level, not inside a
      * call, subscript or parenthesized operand. */
     for (int32 i = csane_tokens_next(&condition_view, condition.first - 1);
@@ -345,6 +372,7 @@ csane_control_if_comparator_wrap(CsaneFile *file, CsaneStatement *stmt) {
            != comparison_line) {
         return;
     }
+
     comparison_start = tokens->tokens[comparison].offset;
     while (comparison_start > 0
            && tokens->text[comparison_start - 1] != '\n') {
@@ -377,6 +405,7 @@ csane_control_if_comparator_wrap(CsaneFile *file, CsaneStatement *stmt) {
     if (tail >= end || tokens->text[tail] != '{') {
         return;
     }
+
     tail += 1;
     while (tail < end && tokens->text[tail] == ' ') {
         tail += 1;
@@ -384,6 +413,7 @@ csane_control_if_comparator_wrap(CsaneFile *file, CsaneStatement *stmt) {
     if (tail != end) {
         return;
     }
+
     /* Report only when the entire header cannot already be flattened. */
     previous_start = tokens->tokens[first].offset;
     while (previous_start > 0
@@ -395,6 +425,7 @@ csane_control_if_comparator_wrap(CsaneFile *file, CsaneStatement *stmt) {
     if (width >= 0 && width <= file->column_limit) {
         return;
     }
+
     previous_start = comparison_start - 1;
     while (previous_start > 0
            && tokens->text[previous_start - 1] != '\n') {
@@ -434,6 +465,7 @@ csane_control_flag_return_loop(CsaneFile *file, int32 loop_index) {
         || !csane_tokens_view(&view, file->tokens, function->body)) {
         return false;
     }
+
     next = csane_tokens_next(&view, loop->tokens.end - 1);
     for (int32 i = 0; i < ARRAY_LEN(statements->items); i += 1) {
         CsaneStatement *candidate = &statements->items[i];
@@ -450,6 +482,7 @@ csane_control_flag_return_loop(CsaneFile *file, int32 loop_index) {
         || !csane_tokens_view(&view, file->tokens, guard->header)) {
         return false;
     }
+
     opening = csane_tokens_next(&view, guard->header.first);
     closing = csane_tokens_match(&view, opening);
     condition = csane_tokens_next(&view, opening);
@@ -458,6 +491,7 @@ csane_control_flag_return_loop(CsaneFile *file, int32 loop_index) {
                                                            view.range.end)) {
         return false;
     }
+
     if (TOKEN_IS(&file->tokens->tokens[condition], "!")) {
         condition = csane_tokens_next(&view, condition);
     }
@@ -466,23 +500,27 @@ csane_control_flag_return_loop(CsaneFile *file, int32 loop_index) {
         || csane_tokens_next(&view, condition) != closing) {
         return false;
     }
+
     name = &file->tokens->tokens[condition];
     block = &statements->items[guard->body];
     if (block->kind != CSANE_STMT_BLOCK || block->first_child < 0
         || block->first_child != block->last_child) {
         return false;
     }
+
     returned = &statements->items[block->first_child];
     if (returned->kind != CSANE_STMT_SIMPLE
         || !csane_tokens_view(&view, file->tokens, returned->tokens)) {
         return false;
     }
+
     first = csane_tokens_next(&view, view.range.first - 1);
     last = csane_tokens_previous(&view, view.range.end);
     if (!TOKEN_IS(&file->tokens->tokens[first], "return")
         || !TOKEN_IS(&file->tokens->tokens[last], ";")) {
         return false;
     }
+
     /* Reject side-effecting return expressions: they are real work after
      * the loop. Accept 'return;', 'return result;' and 'return 0;'. */
     next = csane_tokens_next(&view, first);
@@ -584,6 +622,7 @@ csane_control_final_fixed_member_set(CsaneFile *file, CsaneTokenView *view,
         || tokens->tokens[cursor].kind != TOKEN_IDENT) {
         return false;
     }
+
     cursor = csane_tokens_next(view, cursor);
     while (cursor < view->range.end
            && (TOKEN_IS(&tokens->tokens[cursor], "->")
@@ -594,12 +633,14 @@ csane_control_final_fixed_member_set(CsaneFile *file, CsaneTokenView *view,
             || tokens->tokens[cursor].kind != TOKEN_IDENT) {
             return false;
         }
+
         cursor = csane_tokens_next(view, cursor);
     }
     if (!has_member || cursor >= view->range.end
         || !TOKEN_IS(&tokens->tokens[cursor], "=")) {
         return false;
     }
+
     cursor = csane_tokens_next(view, cursor);
     if (cursor >= view->range.end
         || (!TOKEN_IS(&tokens->tokens[cursor], "true")
@@ -608,11 +649,13 @@ csane_control_final_fixed_member_set(CsaneFile *file, CsaneTokenView *view,
             && !TOKEN_IS(&tokens->tokens[cursor], "1"))) {
         return false;
     }
+
     cursor = csane_tokens_next(view, cursor);
     if (cursor >= view->range.end
         || !TOKEN_IS(&tokens->tokens[cursor], ";")) {
         return false;
     }
+
     *next = csane_tokens_next(view, cursor);
     return true;
 }
@@ -632,6 +675,7 @@ csane_control_do_while_zero(CsaneFile *file, CsaneStatement *stmt) {
         || !csane_tokens_view(&view, file->tokens, stmt->tokens)) {
         return false;
     }
+
     semicolon = csane_tokens_previous(&view, view.range.end);
     close = csane_tokens_previous(&view, semicolon);
     zero = csane_tokens_previous(&view, close);
@@ -659,6 +703,7 @@ csane_control_conditional_do_check(CsaneFile *file) {
         || ENDS_WITH(file->path, file->path_len, ".meta.h")) {
         return;
     }
+
     for (int32 i = 0; i < ARRAY_LEN(statements->items); i += 1) {
         CsaneStatement *loop = &statements->items[i];
         bool guarded_break = false;
@@ -734,6 +779,7 @@ csane_control_final_do_check(CsaneFile *file) {
     if (file->statements == NULL || file->toplevel == NULL) {
         return;
     }
+
     for (int32 i = 0; i < ARRAY_LEN(file->statements->items); i += 1) {
         CsaneStatement *stmt = &file->statements->items[i];
         CsaneTopItem *function = NULL;
@@ -820,6 +866,7 @@ csane_control_condition_simple(CsaneFile *file, int32 open, int32 close) {
     if (!csane_tokens_view(&view, tokens, condition)) {
         return false;
     }
+
     condition = csane_tokens_unwrap(&view, condition);
     for (int32 i = condition.first; i < condition.end; i += 1) {
         Token *token = &tokens->tokens[i];
@@ -855,6 +902,7 @@ csane_control_condition_simple(CsaneFile *file, int32 open, int32 close) {
                 if (i == comparison) {
                     return true;
                 }
+
                 if (token_is_open_delimiter(&tokens->tokens[i])) {
                     int32 match = csane_tokens_match(&view, i);
                     if (match < 0) {
@@ -879,6 +927,7 @@ csane_control_condition_simple(CsaneFile *file, int32 open, int32 close) {
         if (TOKEN_IS(token, ",")) {
             return false;
         }
+
         if (TOKEN_IS(token, "=")) {
             assignments += 1;
             if (assignments > 1) {
@@ -890,10 +939,137 @@ csane_control_condition_simple(CsaneFile *file, int32 open, int32 close) {
             if (match < 0) {
                 return false;
             }
+
             i = match;
         }
     }
     return true;
+}
+
+static bool
+csane_control_is_return(CsaneFile *file, CsaneStatement *stmt) {
+    int32 first;
+
+    if (stmt->kind != CSANE_STMT_SIMPLE) {
+        return false;
+    }
+
+    first = csane_control_first(file, stmt);
+    return first >= 0 && TOKEN_IS(&file->tokens->tokens[first], "return");
+}
+
+static bool
+csane_control_early_return_if(CsaneFile *file, CsaneStatement *stmt) {
+    CsaneStatement *items = file->statements->items;
+    CsaneStatement *body;
+
+    if (stmt->kind != CSANE_STMT_IF || stmt->alternative >= 0
+        || stmt->body < 0) {
+        return false;
+    }
+    if (stmt->parent >= 0 && items[stmt->parent].kind == CSANE_STMT_ELSE) {
+        return false;
+    }
+
+    body = &items[stmt->body];
+    if (body->kind == CSANE_STMT_BLOCK) {
+        return body->last_child >= 0
+               && csane_control_is_return(file, &items[body->last_child]);
+    }
+    return csane_control_is_return(file, body);
+}
+
+static void
+csane_control_early_return_pair(CsaneFile *file, CsaneStatement *stmt,
+                                CsaneStatement *next, int32 **reported) {
+    Tokenization *tokens = file->tokens;
+    char *text = tokens->text;
+    int32 stmt_last;
+    int32 next_first;
+    int32 r1;
+    int32 r2;
+    int32 start;
+    int32 end;
+    bool in_block = false;
+    bool in_line = false;
+    int32 newlines = 0;
+
+    if (!csane_control_early_return_if(file, stmt)
+        || next->kind == CSANE_STMT_CASE
+        || next->kind == CSANE_STMT_DEFAULT
+        || csane_control_early_return_if(file, next)
+        || csane_control_is_return(file, next)) {
+        return;
+    }
+
+    stmt_last = token_range_last_significant(tokens, stmt->tokens);
+    next_first = csane_control_first(file, next);
+    if (stmt_last < 0 || next_first < 0) {
+        return;
+    }
+
+    r1 = csane_regions_at_token(file->regions, stmt_last);
+    r2 = csane_regions_at_token(file->regions, next_first);
+    if (r1 < 0 || r1 != r2
+        || file->regions->items[r1].kind != CSANE_REGION_CODE) {
+        return;
+    }
+
+    start = tokens->tokens[stmt_last].offset + tokens->tokens[stmt_last].len;
+    end = tokens->tokens[next_first].offset;
+    for (int32 i = start; i < end;) {
+        char c = text[i];
+        if (in_line) {
+            if (c == '\n') {
+                in_line = false;
+                newlines = 1;
+            }
+            i += 1;
+            continue;
+        }
+        if (in_block) {
+            if (c == '*' && i + 1 < end && text[i + 1] == '/') {
+                in_block = false;
+                newlines = 0;
+                i += 2;
+            } else {
+                i += 1;
+            }
+            continue;
+        }
+        if (c == '/' && i + 1 < end && text[i + 1] == '/') {
+            in_line = true;
+            newlines = 0;
+            i += 2;
+        } else if (c == '/' && i + 1 < end && text[i + 1] == '*') {
+            in_block = true;
+            newlines = 0;
+            i += 2;
+        } else if (c == '\n') {
+            newlines += 1;
+            if (newlines >= 2) {
+                return;
+            }
+
+            i += 1;
+        } else if (c == ' ' || c == '\t' || c == '\r') {
+            i += 1;
+        } else {
+            newlines = 0;
+            i += 1;
+        }
+    }
+    for (int32 i = 0; i < ARRAY_LEN(*reported); i += 1) {
+        if ((*reported)[i] == stmt_last) {
+            return;
+        }
+    }
+
+    ARRAY_PUSH(*reported, stmt_last);
+    csane_rule_issue(file, tokens->tokens[stmt_last].offset,
+                     SL("FMT-EARLY-RETURN-NEWLINE"),
+                     "add an empty line after an early return if statement");
+    return;
 }
 
 void
@@ -902,6 +1078,7 @@ csane_control_check(CsaneFile *file) {
         || ENDS_WITH(file->path, file->path_len, ".meta.h")) {
         return;
     }
+
     csane_control_conditional_do_check(file);
     for (int32 stmt_i =
         0; stmt_i < ARRAY_LEN(file->statements->items); stmt_i += 1) {
@@ -1371,6 +1548,32 @@ csane_control_check(CsaneFile *file) {
             csane_rule_issue(file, tokens->tokens[first].offset,
                              SL("FMT-FOR-WRAP"), "for header fits on one line");
         }
+    }
+    {
+        CsaneStatements *statements = file->statements;
+        int32 *reported = NULL;
+        CsaneStatement *prev_root = NULL;
+
+        for (int32 i = 0; i < ARRAY_LEN(statements->items); i += 1) {
+            CsaneStatement *stmt = &statements->items[i];
+            if (stmt->parent >= 0) {
+                if (statements->items[stmt->parent].kind == CSANE_STMT_BLOCK
+                    && stmt->next_sibling >= 0) {
+                    CsaneStatement *next =
+                        &statements->items[stmt->next_sibling];
+                    csane_control_early_return_pair(file, stmt, next,
+                                                    &reported);
+                }
+                continue;
+            }
+            if (prev_root && stmt->function == prev_root->function
+                && stmt->owner_region == prev_root->owner_region) {
+                csane_control_early_return_pair(file, prev_root, stmt,
+                                                &reported);
+            }
+            prev_root = stmt;
+        }
+        ARRAY_FREE(reported);
     }
     csane_pointer_check(file);
     return;

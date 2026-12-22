@@ -300,6 +300,7 @@ csane_calls_related(Token *a, Token *b) {
         && !memcmp64(b->text + 1, a->text, a->len)) {
         return true;
     }
+
     if (a->len >= 1 && a->text[a->len - 1] == 'x') {
         prefix = a->len - 1;
         if ((prefix == 0 || a->text[prefix - 1] == '_')
@@ -374,6 +375,7 @@ csane_call_string(Token *token) {
     if (token->kind != TOKEN_LITERAL) {
         return false;
     }
+
     quote = literal_quote_index(token->text, token->len, 0);
     return quote >= 0 && token->text[quote] == '"';
 }
@@ -391,6 +393,7 @@ csane_call_literal_argument(CsaneFile *file, CsaneTokenView *view,
     if (!csane_tokens_subview(&argument, view, range)) {
         return false;
     }
+
     index = csane_tokens_next(&argument, range.first - 1);
     while (index < range.end) {
         if (c_preprocessor_token_is_line_splice(file->tokens, index)) {
@@ -400,6 +403,7 @@ csane_call_literal_argument(CsaneFile *file, CsaneTokenView *view,
         if (!csane_call_string(&file->tokens->tokens[index])) {
             return false;
         }
+
         found = true;
         index = csane_tokens_next(&argument, index);
     }
@@ -465,17 +469,20 @@ csane_call_literals(CsaneFile *file, TokenRange range) {
     if (csane_call_macro_fragments(file, range)) {
         return;
     }
+
     first = token_range_first_significant(file->tokens, range);
     if (first >= range.end
         || !csane_call_string(&file->tokens->tokens[first])) {
         return;
     }
+
     previous = first;
     for (int32 i = first + 1; i < range.end; i += 1) {
         Token *token = &file->tokens->tokens[i];
         if (token->kind == TOKEN_COMMENT) {
             return;
         }
+
         if (token_is_trivia(token)) {
             continue;
         }
@@ -490,6 +497,7 @@ csane_call_literals(CsaneFile *file, TokenRange range) {
                              "with first literal");
             return;
         }
+
         previous = i;
     }
 }
@@ -511,10 +519,12 @@ csane_call_arguments(CsaneFile *file, CsaneTokenView *view,
     if (capacity > 256 || capacity < 0) {
         return -1;
     }
+
     parts = csane_tokens_split(view, SL(","), ranges, capacity);
     if (parts < 0 || parts > capacity) {
         return -1;
     }
+
     for (int32 i = 0; i < parts; i += 1) {
         TokenRange range = ranges[i];
         int32 first = csane_call_next(file, range, range.first - 1);
@@ -550,22 +560,26 @@ csane_call_literal_kind(CsaneFile *file, CsaneTokenView *view,
     if (first >= range.end) {
         return CSANE_CALL_LITERAL_OTHER;
     }
+
     token = &file->tokens->tokens[first];
     if (TOKEN_IS(token, "NULL")
         && csane_call_next(file, range, first) == range.end) {
         return CSANE_CALL_LITERAL_NULL;
     }
+
     if (TOKEN_IS(token, "+") || TOKEN_IS(token, "-")) {
         first = csane_call_next(file, range, first);
         if (first >= range.end) {
             return CSANE_CALL_LITERAL_OTHER;
         }
+
         token = &file->tokens->tokens[first];
     }
     if (!token_is_number(token)
         || csane_call_next(file, range, first) != range.end) {
         return CSANE_CALL_LITERAL_OTHER;
     }
+
     /* Hexadecimal digits can contain e/E, but hex floats use p/P. */
     hex = token->len >= 2 && token->text[0] == '0'
           && (token->text[1] == 'x' || token->text[1] == 'X');
@@ -591,11 +605,13 @@ csane_call_numeric_pair(CsaneFile *file, CsaneTokenView *view,
     if (index == 0 || index + 1 >= count) {
         return false;
     }
+
     kind = csane_call_literal_kind(file, view, &args[index]);
     if (kind != CSANE_CALL_LITERAL_INTEGER
         && kind != CSANE_CALL_LITERAL_FLOAT) {
         return false;
     }
+
     previous = csane_call_literal_kind(file, view, &args[index - 1]);
     if (previous == kind || previous == CSANE_CALL_LITERAL_OTHER) {
         return false;
@@ -628,12 +644,14 @@ csane_call_matching_length(CsaneFile *file, CsaneTokenView *view,
             && !TOKEN_IS(&tokens->tokens[length->first], "strlen32"))) {
         return false;
     }
+
     open = csane_call_next(file, length_range, length->first);
     if (open >= length_range.end
         || !TOKEN_IS(&tokens->tokens[open], "(")
         || csane_tokens_match(view, open) != length->last) {
         return false;
     }
+
     operand = (TokenRange){open + 1, length->last};
     array_range = csane_tokens_unwrap(view, array_range);
     operand = csane_tokens_unwrap(view, operand);
@@ -646,6 +664,7 @@ csane_call_matching_length(CsaneFile *file, CsaneTokenView *view,
             || memcmp64(a->text, b->text, a->len)) {
             return false;
         }
+
         left = csane_call_next(file, array_range, left);
         right = csane_call_next(file, operand, right);
     }
@@ -667,6 +686,7 @@ csane_call_equal_tokens(CsaneFile *file, TokenRange a, TokenRange b) {
             || memcmp64(x->text, y->text, x->len)) {
             return false;
         }
+
         left = csane_call_next(file, a, left);
         right = csane_call_next(file, b, right);
     }
@@ -692,6 +712,7 @@ csane_call_related_names(CsaneFile *file, CsaneCallArgument *a,
     if (declaration) {
         return true;
     }
+
     if (TOKEN_IS(&tokens[left], "&")) {
         left = csane_call_next(file, arange, left);
     }
@@ -703,6 +724,7 @@ csane_call_related_names(CsaneFile *file, CsaneCallArgument *a,
             || !csane_calls_equal_token(file->tokens, left, right)) {
             return false;
         }
+
         left = csane_call_next(file, arange, left);
         right = csane_call_next(file, brange, right);
         if (left >= a->last || right >= b->last
@@ -711,6 +733,7 @@ csane_call_related_names(CsaneFile *file, CsaneCallArgument *a,
             || !csane_calls_equal_token(file->tokens, left, right)) {
             return false;
         }
+
         left = csane_call_next(file, arange, left);
         right = csane_call_next(file, brange, right);
     }
@@ -738,16 +761,19 @@ csane_call_sp_pair(CsaneFile *file, CsaneTokenView *view,
         || !TOKEN_IS(&tokens->tokens[string->last], "]")) {
         return false;
     }
+
     lopen = csane_tokens_match(view, length->last);
     sopen = csane_tokens_match(view, string->last);
     if (lopen < 0 || sopen < 0) {
         return false;
     }
+
     lname = csane_call_previous(file, lrange, lopen);
     sname = csane_call_previous(file, srange, sopen);
     if (lname < length->first || sname < string->first) {
         return false;
     }
+
     length_token = &tokens->tokens[lname];
     string_token = &tokens->tokens[sname];
     if (length_token->kind != TOKEN_IDENT || string_token->kind != TOKEN_IDENT
@@ -785,6 +811,7 @@ csane_call_sp_format(CsaneFile *file, CsaneTokenView *view,
         if (!csane_call_string(literal)) {
             return;
         }
+
         quote = literal_quote_index(literal->text, literal->len, 0);
         end = literal->len - 1;
         for (int32 j = quote + 1; j < end;) {
@@ -857,6 +884,7 @@ csane_call_sp_format(CsaneFile *file, CsaneTokenView *view,
             if (j >= end) {
                 return;
             }
+
             conversion = literal->text[j];
             if (conversion != 'd' && conversion != 'i'
                 && conversion != 'u' && conversion != 'o'
@@ -869,6 +897,7 @@ csane_call_sp_format(CsaneFile *file, CsaneTokenView *view,
                 && conversion != 'p' && conversion != 'n') {
                 return;
             }
+
             if (j == start + 3 && conversion == 's'
                 && literal->text[start + 1] == '.'
                 && literal->text[start + 2] == '*'
@@ -979,19 +1008,23 @@ csane_call_free2_strlen_operand(CsaneFile *file, CsaneTokenView *view,
     if (!csane_tokens_subview(&expression, view, operand)) {
         return false;
     }
+
     name = csane_call_next(file, operand, operand.first - 1);
     if (name >= operand.end
         || !TOKEN_IS(&tokens->tokens[name], "strlen32")) {
         return false;
     }
+
     open = csane_call_next(file, operand, name);
     if (open >= operand.end || !TOKEN_IS(&tokens->tokens[open], "(")) {
         return false;
     }
+
     close = csane_tokens_match(&expression, open);
     if (close < 0 || csane_call_next(file, operand, close) < operand.end) {
         return false;
     }
+
     argument = (TokenRange){open + 1, close};
     argument = csane_tokens_unwrap(&expression, argument);
     return csane_call_equal_tokens(file, pointer, argument);
@@ -1011,10 +1044,12 @@ csane_call_free2_strlen_size(CsaneFile *file, CsaneTokenView *view,
     if (!csane_tokens_subview(&expression, view, size)) {
         return false;
     }
+
     plus = csane_tokens_top_level(&expression, size.first - 1, SL("+"));
     if (plus < size.first || plus >= size.end) {
         return false;
     }
+
     first = csane_tokens_unwrap(&expression,
                                 (TokenRange){size.first, plus});
     second = csane_tokens_unwrap(&expression,
@@ -1025,6 +1060,7 @@ csane_call_free2_strlen_size(CsaneFile *file, CsaneTokenView *view,
         return csane_call_free2_strlen_operand(file, &expression,
                                                pointer, first);
     }
+
     one = csane_call_next(file, first, first.first - 1);
     return one < first.end && TOKEN_IS(&tokens->tokens[one], "1")
            && csane_call_next(file, first, one) >= first.end
@@ -1050,6 +1086,7 @@ csane_calls_check_format_wrap(CsaneFile *file, CsaneTokenView *view,
     if (on_line || fmt_i + 2 >= count) {
         return;
     }
+
     first_location = csane_calls_location(file, args[fmt_i + 1].first);
     for (int32 i = fmt_i + 1; i < count; i += 1) {
         SourceLocation first = csane_calls_location(file, args[i].first);
@@ -1058,6 +1095,7 @@ csane_calls_check_format_wrap(CsaneFile *file, CsaneTokenView *view,
         if (first.line != last.line) {
             return;
         }
+
         if (first.line != first_location.line) {
             split = true;
         }
@@ -1065,6 +1103,7 @@ csane_calls_check_format_wrap(CsaneFile *file, CsaneTokenView *view,
     if (!split) {
         return;
     }
+
     start = tokens->tokens[args[fmt_i + 1].first].offset;
     close_i = view->range.end;
     close_end = tokens->tokens[close_i].offset + tokens->tokens[close_i].len;
@@ -1091,6 +1130,7 @@ csane_calls_check_format_wrap(CsaneFile *file, CsaneTokenView *view,
     if (width < 0 || (max_width > 0 && width > max_width)) {
         return;
     }
+
     for (int32 i = args[fmt_i + 1].first; i <= close_i; i += 1) {
         if (tokens->tokens[i].kind == TOKEN_COMMENT) {
             return;
@@ -1113,11 +1153,13 @@ csane_calls_check_string_pair(CsaneFile *file, CsaneCallArgument *args,
     if (string_count != 2 || second_string != first_string + 1) {
         return;
     }
+
     first_line = csane_calls_location(file, args[first_string].first).line;
     second_line = csane_calls_location(file, args[second_string].first).line;
     if (first_line == second_line) {
         return;
     }
+
     for (int32 i = 0; i < count; i += 1) {
         int32 begin;
         int32 end;
@@ -1149,6 +1191,7 @@ csane_calls_token_check(CsaneFile *file) {
     if (csane_calls_generated(file->path, file->path_len)) {
         return;
     }
+
     for (int32 call_i = 0; call_i < ARRAY_LEN(tokens->tokens); call_i += 1) {
         bool _i10_predicate;
         bool _i11_predicate;

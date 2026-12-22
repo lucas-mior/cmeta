@@ -156,6 +156,7 @@ csane_regions_group_usable(CsaneRegions *regions, int32 index) {
     if (index < 0 || index >= ARRAY_LEN(pp->groups)) {
         return false;
     }
+
     group = &pp->groups[index];
     if (group->first_branch < 0
         || group->first_branch >= ARRAY_LEN(pp->branches)
@@ -164,6 +165,7 @@ csane_regions_group_usable(CsaneRegions *regions, int32 index) {
         || group->source.end <= group->source.start) {
         return false;
     }
+
     cursor = group->source.start;
     for (int32 b = group->first_branch; b >= 0;
          b = pp->branches[b].next_branch) {
@@ -174,11 +176,13 @@ csane_regions_group_usable(CsaneRegions *regions, int32 index) {
             || pp->branches[b].group_index != index) {
             return false;
         }
+
         branch = &pp->branches[b];
         if (branch->directive_index < 0
             || branch->directive_index >= ARRAY_LEN(pp->directives)) {
             return false;
         }
+
         directive = pp->directives[branch->directive_index].source;
         if (directive.start < cursor
             || branch->body_source.start != directive.end
@@ -186,6 +190,7 @@ csane_regions_group_usable(CsaneRegions *regions, int32 index) {
             || branch->body_source.end > group->source.end) {
             return false;
         }
+
         cursor = branch->body_source.end;
     }
     if (group->endif_directive >= 0) {
@@ -322,12 +327,14 @@ csane_regions_init(CsaneRegions *regions, Tokenization *tokens,
     if (regions == NULL) {
         return false;
     }
+
     *regions = (CsaneRegions){0};
     if (tokens == NULL || pp == NULL || pp->tokenization != tokens
         || tokens->text == NULL || tokens->text_len < 0
         || ARRAY_LEN(tokens->tokens) < 0) {
         return false;
     }
+
     regions->tokens = tokens;
     regions->preprocessor = pp;
     regions->complete = ARRAY_LEN(pp->issues) == 0;
@@ -372,6 +379,7 @@ csane_regions_free(CsaneRegions *regions) {
     if (regions == NULL) {
         return;
     }
+
     ARRAY_FREE(regions->items);
     if (regions->tokens != NULL) {
         free2(regions->token_regions,
@@ -390,6 +398,7 @@ csane_regions_at_offset(CsaneRegions *regions, int32 offset) {
         || offset >= regions->tokens->text_len) {
         return -1;
     }
+
     while (regions->items[region].first_child >= 0) {
         int32 child = regions->items[region].first_child;
         while (child >= 0) {
@@ -422,10 +431,12 @@ csane_regions_enclosing(CsaneRegions *regions, int32 region,
     if (regions == NULL || region < 0 || region >= ARRAY_LEN(regions->items)) {
         return -1;
     }
+
     while (region >= 0) {
         if (regions->items[region].kind == kind) {
             return region;
         }
+
         region = regions->items[region].parent;
     }
     return -1;

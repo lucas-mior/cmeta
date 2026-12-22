@@ -16,6 +16,7 @@ csane_string_prefix(Token *token) {
     if (token->kind != TOKEN_LITERAL || token->len < 2) {
         return -1;
     }
+
     if (token->text[0] == 'L' || token->text[0] == 'U'
         || token->text[0] == 'u') {
         prefix = 1;
@@ -28,6 +29,7 @@ csane_string_prefix(Token *token) {
         || token->text[token->len - 1] != '"') {
         return -1;
     }
+
     for (int32 i = 0; i < token->len; i += 1) {
         if (token->text[i] == '\n' || token->text[i] == '\r') {
             return -1;
@@ -67,6 +69,7 @@ csane_string_safe_boundary(Token *left, Token *right, int32 prefix) {
             || first == '<' || first == '>' || first == '-')) {
         return false;
     }
+
     if (first >= '0' && first <= '7') {
         start = end;
         while (start > prefix + 1 && end - start < 3
@@ -136,6 +139,7 @@ csane_string_ends_with_newline(Token *token) {
     if (last < 1 || token->text[last] != 'n') {
         return false;
     }
+
     for (int32 i = last - 1; i >= 0 && token->text[i] == '\\'; i -= 1) {
         slashes += 1;
     }
@@ -165,11 +169,13 @@ csane_string_format_close(CsaneFile *file, CsaneTokenView *view, int32 name) {
              || TOKEN_IS(macro, "BCYAN"))) {
         return -1;
     }
+
     open = csane_tokens_next(view, name);
     if (open >= ARRAY_LEN(tokens->tokens)
         || !TOKEN_IS(&tokens->tokens[open], "(")) {
         return -1;
     }
+
     close = csane_tokens_match(view, open);
     if (close < 0 || !csane_string_code(file, close)) {
         return -1;
@@ -279,6 +285,7 @@ csane_string_format_columns(CsaneFile *file, CsaneTokenView *view,
     if (end < 0) {
         return INT32_MAX;
     }
+
     {
         Token *head = &tokens->tokens[start];
         Token *tail = &tokens->tokens[end];
@@ -311,6 +318,7 @@ csane_string_literals_check(CsaneFile *file) {
     if (file->column_limit <= 0) {
         return;
     }
+
     for (int32 i = 0; i < count;) {
         Token *first = &tokens->tokens[i];
         int32 prefix = csane_string_prefix(first);

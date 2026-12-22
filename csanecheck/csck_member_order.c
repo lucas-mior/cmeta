@@ -69,6 +69,7 @@ csane_order_struct(CsaneFile *file, int32 open, int32 close) {
     if (!csane_tokens_view(&view, tokens, (TokenRange){open + 1, close})) {
         return;
     }
+
     for (int32 start = open + 1; start < close;) {
         int32 end = csane_tokens_top_level(&view, start, SL(";"));
         CsaneArrayOrderMember member = {.name_token = -1};

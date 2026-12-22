@@ -44,6 +44,7 @@ test_find_token(Tokenization *tokens,
         if (found == occurrence) {
             return i;
         }
+
         found += 1;
     }
     return -1;
@@ -55,6 +56,7 @@ test_range_first_reference(Tokenization *tokens, TokenRange range) {
     if (!token_range_is_valid(tokens, range)) {
         return -1;
     }
+
     for (int32 i = range.first; i < range.end; i += 1) {
         if (!token_is_trivia(&tokens->tokens[i])) {
             return i;
@@ -68,6 +70,7 @@ test_range_last_reference(Tokenization *tokens, TokenRange range) {
     if (!token_range_is_valid(tokens, range)) {
         return -1;
     }
+
     for (int32 i = range.end - 1; i >= range.first; i -= 1) {
         if (!token_is_trivia(&tokens->tokens[i])) {
             return i;
@@ -82,11 +85,13 @@ test_range_next_reference(Tokenization *tokens, TokenRange range,
     if (!token_range_is_valid(tokens, range)) {
         return -1;
     }
+
     int32 first = range.first;
     if (cursor >= range.first) {
         if (cursor >= range.end - 1) {
             return range.end;
         }
+
         first = cursor + 1;
     }
     for (int32 i = first; i < range.end; i += 1) {
@@ -106,6 +111,7 @@ test_range_previous_reference(Tokenization *tokens, TokenRange range,
     if (cursor <= range.first) {
         return range.first - 1;
     }
+
     int32 last = range.end - 1;
     if (cursor <= range.end) {
         last = cursor - 1;
@@ -696,6 +702,7 @@ test_path_contains_reference(CsaneTokenView *view, int32 index) {
     if (index < view->range.first || index >= view->range.end) {
         return false;
     }
+
     for (int32 i = 0; i < ARRAY_LEN(view->path->parts); i += 1) {
         TokenRange part = view->path->parts[i];
         if (index >= part.first && index < part.end) {
@@ -712,6 +719,7 @@ test_delimiter_kind_reference(Token *token) {
     if (token->len != 1) {
         return 0;
     }
+
     switch (token->text[0]) {
     case '(':
         return 1;
@@ -753,10 +761,12 @@ test_delimiter_match_reference(CsaneTokenView *view, int32 index) {
     if (!test_delimiter_visible_reference(view, index)) {
         return -1;
     }
+
     first_kind = test_delimiter_kind_reference(&view->tokens->tokens[index]);
     if (first_kind == 0) {
         return -1;
     }
+
     step = 1;
     if (first_kind < 0) {
         step = -1;
@@ -803,6 +813,7 @@ test_delimiter_index(Tokenization *tokens) {
     if (ARRAY_LEN(tokens->matching_delimiter) != count) {
         return;
     }
+
     for (int32 i = 0; i < count; i += 1) {
         int32 match = tokens->matching_delimiter[i];
         int32 kind = test_delimiter_kind_reference(&tokens->tokens[i]);

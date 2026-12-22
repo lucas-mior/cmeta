@@ -78,6 +78,7 @@ test_enclosing(CsaneRegions *regions,
     if (offset < 0) {
         return -1;
     }
+
     int32 leaf = csane_regions_at_offset(regions, offset);
     return csane_regions_enclosing(regions, leaf, kind);
 }

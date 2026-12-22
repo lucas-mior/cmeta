@@ -248,6 +248,7 @@ c_string_range_unescape(Tokenization *tokens, TokenRange range, String *out) {
             }
             return false;
         }
+
         found = true;
     }
     if (!found) {

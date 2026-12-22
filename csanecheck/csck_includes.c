@@ -17,6 +17,7 @@ csane_include_graph_find(CsaneIncludeGraph *graph, char *path) {
     if (graph == NULL || path == NULL) {
         return -1;
     }
+
     valid = stat(path, &st) == 0;
     for (int32 i = 0; i < ARRAY_LEN(graph->nodes); i += 1) {
         CsaneIncludeNode *node = &graph->nodes[i];
@@ -43,6 +44,7 @@ csane_include_graph_add(CsaneIncludeGraph *graph, char *path) {
     if (index >= 0) {
         return index;
     }
+
     node.path_len = strlen32(path);
     node.path = malloc2((int64)node.path_len + 1);
     memcpy64(node.path, path, node.path_len + 1);
@@ -73,6 +75,7 @@ csane_include_graph_scan(CsaneIncludeGraph *graph, int32 index) {
         graph->nodes[index].unresolved_source = true;
         return;
     }
+
     tokens = tokenize(source, length);
     valid = c_preprocessor_analysis_init(&pp, &tokens);
     if (!valid) {
@@ -210,6 +213,7 @@ csane_include_graph_build(CsaneIncludeGraph *graph, CsanePaths *roots) {
     if (graph == NULL || roots == NULL) {
         return false;
     }
+
     *graph = (CsaneIncludeGraph){0};
     for (int32 i = 0; i < strflex_list_len(&roots->strings); i += 1) {
         StrFlex *path = roots->strings.items[i];
@@ -270,10 +274,12 @@ csane_include_graph_foreign_reference(CsaneIncludeGraph *graph, char *path,
     if (graph == NULL) {
         return false;
     }
+
     definition = csane_include_graph_find(graph, path);
     if (definition < 0) {
         return true; /* Do not assert locality for an unindexed file. */
     }
+
     owner = &graph->nodes[definition];
     for (int32 i = 0; i < ARRAY_LEN(graph->nodes); i += 1) {
         CsaneIncludeNode *node = &graph->nodes[i];
@@ -303,6 +309,7 @@ csane_include_graph_foreign_reference(CsaneIncludeGraph *graph, char *path,
         if (node->unresolved_source) {
             return true;
         }
+
         if (i == definition || node->source == NULL) {
             continue;
         }
@@ -324,6 +331,7 @@ csane_include_graph_free(CsaneIncludeGraph *graph) {
     if (graph == NULL) {
         return;
     }
+
     for (int32 i = 0; i < ARRAY_LEN(graph->nodes); i += 1) {
         CsaneIncludeNode *node = &graph->nodes[i];
 
@@ -352,6 +360,7 @@ csane_include_graph_reach(CsaneIncludeGraph *graph, int32 from, int32 to) {
         || to >= ARRAY_LEN(graph->nodes)) {
         return result;
     }
+
     count = ARRAY_LEN(graph->nodes);
     seen = malloc2(2*count*SIZEOF(*seen));
     memset64(seen, 0, 2*count*SIZEOF(*seen));

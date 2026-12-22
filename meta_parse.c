@@ -73,6 +73,7 @@ unit_name(CAst *ast, int32 root) {
         if (d->kind == C_DECL_NAME) {
             return d->name_token;
         }
+
         root = d->inner;
     }
     return -1;
@@ -199,11 +200,13 @@ unit_preprocessor(UnitCursor *c, int32 first, int32 directive) {
         c->pos = unit_sig(c, d->tokens.end);
         return node;
     }
+
     g = &c->pp->groups[group];
     if ((g->endif_directive < 0)
         || (c->pp->directives[g->endif_directive].tokens.end > c->range.end)) {
         return unit_unsupported(c, first, C_PARSE_ISSUE_PREPROCESSOR, first);
     }
+
     node = unit_new(c, C_EXTERNAL_PP_GROUP,
                     (TokenRange){first,
                         c->pp->directives[g->endif_directive].tokens.end});
@@ -255,6 +258,7 @@ unit_maybe_function_body(UnitCursor *c, int32 first, int32 boundary) {
             /* A raw match crossing divergent #if branches is unsafe. */
             return (aware >= 0) && (raw == aware);
         }
+
         previous = i;
     }
     return false;
@@ -306,6 +310,7 @@ unit_partial_function_open(UnitCursor *c, int32 first) {
             if (parens == 0) {
                 return -1;
             }
+
             parens -= 1;
             saw_call = true;
         } else if (TOKEN_IS(token, "[")) {
@@ -381,6 +386,7 @@ unit_macro_invocation(UnitCursor *c, int32 first) {
     if (name->kind != TOKEN_IDENT) {
         return -1;
     }
+
     open = unit_sig(c, first + 1);
     if (open >= c->range.end || !TOKEN_IS(&tokens->tokens[open], "(")) {
         return -1;
@@ -396,6 +402,7 @@ unit_macro_invocation(UnitCursor *c, int32 first) {
     if (close < 0) {
         return -1;
     }
+
     next = unit_sig(c, close + 1);
     semicolon = (next < c->range.end)
                      && TOKEN_IS(&tokens->tokens[next], ";");
@@ -427,6 +434,7 @@ unit_macro_invocation(UnitCursor *c, int32 first) {
         c->pos = unit_sig(c, last_token + 1);
         return node;
     }
+
     defined = false;
     possible = false;
     for (int32 i = 0; i < ARRAY_LEN(c->pp->directives); i += 1) {
@@ -468,6 +476,7 @@ unit_macro_invocation(UnitCursor *c, int32 first) {
     if (!defined && !possible) {
         return -1;
     }
+
     end = unit_sig(c, semicolon ? next + 1 : close + 1);
     node = unit_new(c, C_EXTERNAL_UNSUPPORTED,
                     (TokenRange){first, end});
@@ -617,6 +626,7 @@ c_ast_parse_translation_unit(CAst *ast, TokenRange range,
         || ((pp) && (pp->tokenization != ast->tokenization))) {
         return result;
     }
+
     if (pp == NULL) {
         c_preprocessor_analysis_init(&local, ast->tokenization);
         pp = &local;

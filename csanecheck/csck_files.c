@@ -28,6 +28,7 @@ csane_paths_add(CsanePaths *paths, char *path, int32 path_len) {
         || strflex_list_len(&paths->strings) == INT32_MAX) {
         return false;
     }
+
     strflex_list_push(&paths->strings, path, path_len);
     return true;
 }
@@ -92,6 +93,7 @@ csane_source_allowed(char *path, int32 path_len) {
             && !(i == start + 2 && path[start + 1] == '.')) {
             return false;
         }
+
         start = i + 1;
     }
     if (ENDS_WITH(name, len, ".meta.h")) {
@@ -102,6 +104,7 @@ csane_source_allowed(char *path, int32 path_len) {
             && name[len - 1] != 'h' && name[len - 1] != 'H')) {
         return false;
     }
+
     for (int32 i = 0; i + 4 <= path_len && path + i < name; i += 1) {
         if ((i == 0 || path[i - 1] == '/')
             && BEGINS_WITH(path + i, path_len - i, "stc/")) {
@@ -181,6 +184,7 @@ csane_walk(CsanePaths *paths, char *directory, int32 directory_len,
                directory_len, directory, strerror(errno));
         return false;
     }
+
     for (int32 i = 0; i < count; i += 1) {
         char *name = entries[i].name;
         int32 name_len = entries[i].name_len;
@@ -247,6 +251,7 @@ csane_collect_root(CsanePaths *paths, char *root, int32 root_len,
         error2("%.*s: not a directory\n", root_len, root);
         return false;
     }
+
     /* Ordinary files directly in the project root. */
     if (!csane_walk(paths, root, root_len, 0, 0, skip_dirs)) {
         ok = false;
@@ -300,6 +305,7 @@ csane_collect_file_list(CsanePaths *paths, char *filename, int32 filename_len) {
     if (len < 0 || text == NULL) {
         return false;
     }
+
     for (int32 i = 0; i <= len; i += 1) {
         int32 end;
 

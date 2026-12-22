@@ -84,6 +84,7 @@ csane_structure_compare(void *a_, void *b_) {
     if (a->token != b->token) {
         return a->token < b->token ? -1 : 1;
     }
+
     result = strcmp(a->target, b->target);
     if (result != 0) {
         return result;
@@ -102,6 +103,7 @@ csane_coverage_report_structural(char *path, int32 path_len,
     if (capacity <= 0) {
         return;
     }
+
     items = malloc2(capacity*SIZEOF(*items));
     for (int32 i = 0; i < ARRAY_LEN(toplevel->items); i += 1) {
         CsaneTopItem *item = &toplevel->items[i];

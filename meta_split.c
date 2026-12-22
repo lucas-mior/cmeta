@@ -22,6 +22,7 @@ token_range_split_init(TokenRangeSplit *split, Tokenization *tokenization,
     if (split == NULL) {
         return false;
     }
+
     *split = (TokenRangeSplit){0};
     if (!token_range_is_valid(tokenization, range)
         || (separator == NULL) || (separator_len <= 0)
@@ -68,6 +69,7 @@ token_range_split_next_spans(TokenRangeSplit *split, TokenRange *result,
                 split->finished = true;
                 return false;
             }
+
             i = close;
             continue;
         }
@@ -117,6 +119,7 @@ token_range_split_collect(Tokenization *tokenization, TokenRange range,
     if ((capacity < 0) || ((capacity > 0) && (items == NULL)) || !valid) {
         return -1;
     }
+
     while (token_range_split_next(&split, &item)) {
         if (count < capacity) {
             items[count] = item;

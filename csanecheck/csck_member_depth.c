@@ -88,6 +88,7 @@ csane_member_depth_before(CsaneTokenView *view, int32 last, int32 *first,
                 && !TOKEN_IS(&tokens->tokens[last], "}"))) {
             return -1;
         }
+
         depth += 1;
         if (depth >= 6) {
             break;

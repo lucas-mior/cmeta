@@ -34,11 +34,13 @@ csane_bounds_call(CsaneFile *file, TokenRange range,
         || !csane_bounds_token(file, first, name, name_len)) {
         return false;
     }
+
     open = tokenization_next_significant(file->tokens, first);
     view = csane_tokens_full(file->tokens);
     if (open >= range.end || !csane_bounds_token(file, open, SL("("))) {
         return false;
     }
+
     close = csane_tokens_match(&view, open);
     if (close < 0 || close >= range.end
         || tokenization_next_significant(file->tokens, close) < range.end) {
@@ -62,6 +64,7 @@ csane_bounds_index_expression(CsaneFile *file, TokenRange range) {
     if (i < 0 || file->tokens->tokens[i].kind != TOKEN_IDENT) {
         return false;
     }
+
     i = tokenization_next_significant(file->tokens, i);
     view = csane_tokens_full(file->tokens);
     while (i < range.end) {
@@ -76,21 +79,25 @@ csane_bounds_index_expression(CsaneFile *file, TokenRange range) {
                 || file->tokens->tokens[i].kind != TOKEN_IDENT) {
                 return false;
             }
+
             i = tokenization_next_significant(file->tokens, i);
             continue;
         }
         if (!csane_bounds_token(file, i, SL("["))) {
             return false;
         }
+
         close = csane_tokens_match(&view, i);
         if (close < 0 || close >= range.end) {
             return false;
         }
+
         first = tokenization_next_significant(file->tokens, i);
         if (first < 0
             || tokenization_next_significant(file->tokens, first) != close) {
             return false;
         }
+
         index = &file->tokens->tokens[first];
         if (index->kind != TOKEN_IDENT && index->kind != TOKEN_LITERAL) {
             return false;
@@ -100,6 +107,7 @@ csane_bounds_index_expression(CsaneFile *file, TokenRange range) {
                 || index->text[0] > '9')) {
             return false;
         }
+
         i = tokenization_next_significant(file->tokens, close);
     }
     return true;
@@ -110,6 +118,7 @@ csane_bounds_check(CsaneFile *file) {
     if (file->is_ryu || file->regions == NULL) {
         return;
     }
+
     for (int32 tok_i = 0; tok_i < ARRAY_LEN(file->tokens->tokens); tok_i += 1) {
         if (csane_bounds_token(file, tok_i, SL("ASSERT"))) {
             Tokenization *tokens = file->tokens;

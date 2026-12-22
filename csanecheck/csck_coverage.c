@@ -15,6 +15,7 @@ csane_token_name_in(Token *token, CsanePaths *names) {
     if (token->kind != TOKEN_IDENT) {
         return false;
     }
+
     while (first < end) {
         int32 mid = first + (end - first)/2;
         StrFlex *name = names->strings.items[mid];
@@ -25,6 +26,7 @@ csane_token_name_in(Token *token, CsanePaths *names) {
             if (token->len == name->len) {
                 return true;
             }
+
             cmp = token->len < name->len ? -1 : 1;
         }
         if (cmp < 0) {
@@ -56,6 +58,7 @@ csane_coverage_unresolved(CsaneFile *file, CsaneRuleCounts *counts,
     if (!report) {
         return;
     }
+
     location = tokenization_token_location(file->tokens, token);
     fmt_printf("rule_coverage_unresolved file=%.*s group=%.*s "
                "line=%d column=%d reason=%s\n",
@@ -80,6 +83,7 @@ csane_coverage_opaque(CsaneFile *file, TokenRange range) {
     if (regions == NULL) {
         return true;
     }
+
     /* An incomplete directive does not poison a disjoint code region.
      * Descendant regions carry their own independent completeness flags. */
     for (int32 i = 0; i < ARRAY_LEN(regions->items); i += 1) {
@@ -132,6 +136,7 @@ csane_coverage_declaration_start(CsaneFile *file, TokenRange range) {
     if (first < 0) {
         return false;
     }
+
     token = &file->tokens->tokens[first];
     if (csane_type_name(token) || csane_type_hints_typedef(file->type_hints,
                                                            token)) {
@@ -153,12 +158,14 @@ csane_coverage_function_shape(CsaneFile *file, TokenRange range) {
     if (first < 0 || !csane_coverage_declaration_start(file, range)) {
         return false;
     }
+
     for (int32 i = first; i < range.end; i += 1) {
         int32 previous;
 
         if (csane_coverage_token(file, i, SL("="))) {
             return false;
         }
+
         if (!csane_coverage_token(file, i, SL("("))) {
             continue;
         }
@@ -193,12 +200,14 @@ csane_coverage_call_shape(CsaneFile *file, TokenRange range, bool *closed) {
     if (!csane_tokens_view(&view, tokens, range)) {
         return false;
     }
+
     first = csane_coverage_first(file, range);
     last = token_range_last_significant(tokens, range);
     if (first < 0 || last < first
         || !csane_coverage_token(file, last, SL(";"))) {
         return false;
     }
+
     name = first;
     if (csane_coverage_token(file, name, SL("return"))) {
         name = csane_tokens_next(&view, name);
@@ -222,11 +231,13 @@ csane_coverage_call_shape(CsaneFile *file, TokenRange range, bool *closed) {
     if (name < 0 || name >= last || tokens->tokens[name].kind != TOKEN_IDENT) {
         return false;
     }
+
     open = csane_tokens_next(&view, name);
     if (open < 0 || open >= last
         || !csane_coverage_token(file, open, SL("("))) {
         return false;
     }
+
     close = csane_tokens_match(&view, open);
     if (close < 0) {
         *closed = false;
@@ -235,6 +246,7 @@ csane_coverage_call_shape(CsaneFile *file, TokenRange range, bool *closed) {
     if (close >= last || csane_tokens_next(&view, close) != last) {
         return false;
     }
+
     *closed = true;
     return true;
 }
@@ -250,6 +262,7 @@ csane_coverage_assignment_shape(CsaneFile *file, TokenRange range,
     if (first < 0 || last < first || !csane_tokens_view(&view, tokens, range)) {
         return false;
     }
+
     *closed = csane_coverage_token(file, last, SL(";"));
     for (int32 i = first; i < last; i += 1) {
         if (csane_coverage_token(file, i, SL("="))) {

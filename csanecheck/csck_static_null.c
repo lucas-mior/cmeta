@@ -39,10 +39,12 @@ csane_static_null_parameter(CsaneTokenView *view, CsaneTopItem *item,
         || !TOKEN_IS(&tokens->tokens[open], "(")) {
         return -1;
     }
+
     count = csane_tokens_arguments(view, open, parameters, LENGTH(parameters));
     if (count < 0) {
         return -1;
     }
+
     for (int32 i = 0; i < count; i += 1) {
         CsaneTokenView parameter;
         int32 first;
@@ -53,6 +55,7 @@ csane_static_null_parameter(CsaneTokenView *view, CsaneTopItem *item,
         if (!csane_tokens_subview(&parameter, view, parameters[i])) {
             return -1;
         }
+
         last = csane_tokens_previous(&parameter, parameter.range.end);
         if (last < parameter.range.first
             || !csane_static_null_same(&tokens->tokens[last], name)) {
@@ -86,6 +89,7 @@ csane_static_null_guard(CsaneTokenView *view, int32 open) {
     if (!csane_tokens_group(view, open, &condition, NULL)) {
         return -1;
     }
+
     condition = csane_tokens_unwrap(view, condition);
     first = token_range_next_significant(tokens, condition,
                                          condition.first - 1);
@@ -128,6 +132,7 @@ csane_static_null_return(CsaneTokenView *view, int32 close) {
     if (first >= view->range.end) {
         return -1;
     }
+
     if (TOKEN_IS(&tokens->tokens[first], "{")) {
         int32 return_token = csane_tokens_next(view, first);
         int32 semicolon = csane_tokens_next(view, return_token);
@@ -188,6 +193,7 @@ csane_static_null_all_calls(CsaneFile *file, CsaneTopItem *item,
                 && other->kind == CSANE_TOP_FUNCTION_DEFINITION) {
                 return false;
             }
+
             if (other->kind == CSANE_TOP_TYPE_DECLARATION
                 && i >= other->tokens.first && i < other->tokens.end) {
                 int32 depth = 0;
@@ -224,10 +230,12 @@ csane_static_null_all_calls(CsaneFile *file, CsaneTopItem *item,
             || !TOKEN_IS(&tokens->tokens[next], "(")) {
             return false;
         }
+
         count = csane_tokens_arguments(&view, next, args, LENGTH(args));
         if (count < 0 || parameter >= count) {
             return false;
         }
+
         {
             TokenRange argument = csane_tokens_unwrap(&view, args[parameter]);
             int32 first = token_range_next_significant(tokens, argument,
@@ -257,6 +265,7 @@ csane_static_null_check(CsaneFile *file) {
         || !file->preprocessor_ok || file->include_graph == NULL) {
         return;
     }
+
     for (int32 i = 0; i < ARRAY_LEN(file->toplevel->items); i += 1) {
         CsaneTopItem *item = &file->toplevel->items[i];
         CsaneTokenView body;

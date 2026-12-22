@@ -40,6 +40,7 @@ csane_name_kind(Token *token) {
     if ((token == NULL) || token->kind != TOKEN_IDENT || token->len <= 0) {
         return CSANE_NAME_OTHER;
     }
+
     for (int32 i = 0; i < LENGTH(csane_class_primitives); i += 1) {
         StrFlex *word = csane_class_primitives[i];
         if (csane_class_word(token, word->data, word->len)) {
@@ -54,6 +55,7 @@ csane_name_kind(Token *token) {
     if (csane_class_word(token, SL("error"))) {
         return CSANE_NAME_MACRO;
     }
+
     for (int32 i = 0; i < token->len; i += 1) {
         char c = token->text[i];
         upper |= c >= 'A' && c <= 'Z';
@@ -97,6 +99,7 @@ csane_classify_statement(Tokenization *tokens, TokenRange range) {
         || range.first >= range.end) {
         return CSANE_LOCAL_UNKNOWN;
     }
+
     i = csane_significant(tokens, range, range.first);
     while (i < range.end) {
         bool qualifier = false;
@@ -136,10 +139,12 @@ csane_classify_invocation(Tokenization *tokens, TokenRange range, int32 name) {
         || tokens->tokens[name].kind != TOKEN_IDENT) {
         return CSANE_LOCAL_UNKNOWN;
     }
+
     next = csane_significant(tokens, range, name + 1);
     if (next >= range.end || !TOKEN_IS(&tokens->tokens[next], "(")) {
         return CSANE_LOCAL_UNKNOWN;
     }
+
     kind = csane_name_kind(&tokens->tokens[name]);
     if (kind == CSANE_NAME_MACRO) {
         return CSANE_LOCAL_MACRO_INVOCATION;
@@ -147,6 +152,7 @@ csane_classify_invocation(Tokenization *tokens, TokenRange range, int32 name) {
     if (kind == CSANE_NAME_PRIMITIVE || kind == CSANE_NAME_TYPE) {
         return CSANE_LOCAL_UNKNOWN;
     }
+
     /* A declaration header is not a call expression. */
     for (int32 i = name - 1; i >= range.first; i -= 1) {
         Token *previous = &tokens->tokens[i];
@@ -157,6 +163,7 @@ csane_classify_invocation(Tokenization *tokens, TokenRange range, int32 name) {
         if (csane_type_name(previous)) {
             return CSANE_LOCAL_UNKNOWN;
         }
+
         break;
     }
     return CSANE_LOCAL_CALL;

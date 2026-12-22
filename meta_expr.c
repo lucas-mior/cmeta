@@ -111,6 +111,7 @@ expr_parse_list(ExprCursor *c, int32 open, bool initializer, int32 callee) {
         ast->expressions[node].tokens.end = i + 1;
         return node;
     }
+
     while (c->status == C_EXPR_PARSE_OK) {
         TokenRange designator = {c->pos, c->pos};
         int32 value;
@@ -127,6 +128,7 @@ expr_parse_list(ExprCursor *c, int32 open, bool initializer, int32 callee) {
                         expr_fail(c, C_EXPR_PARSE_MALFORMED, name);
                         return -1;
                     }
+
                     i = expr_sig(c, name + 1);
                 } else {
                     int32 close = expr_match(c, i);
@@ -137,6 +139,7 @@ expr_parse_list(ExprCursor *c, int32 open, bool initializer, int32 callee) {
                         expr_fail(c, C_EXPR_PARSE_MALFORMED, i);
                         return -1;
                     }
+
                     i = expr_sig(c, close + 1);
                 }
             }
@@ -145,6 +148,7 @@ expr_parse_list(ExprCursor *c, int32 open, bool initializer, int32 callee) {
                 expr_fail(c, C_EXPR_PARSE_MALFORMED, i);
                 return -1;
             }
+
             c->pos = expr_sig(c, i + 1);
         }
         if (initializer) {
@@ -155,6 +159,7 @@ expr_parse_list(ExprCursor *c, int32 open, bool initializer, int32 callee) {
         if (value < 0) {
             return -1;
         }
+
         {
             int32 argument = ARRAY_LEN(ast->arguments);
 
@@ -179,6 +184,7 @@ expr_parse_list(ExprCursor *c, int32 open, bool initializer, int32 callee) {
             expr_fail(c, C_EXPR_PARSE_MALFORMED, i);
             return -1;
         }
+
         c->pos = expr_sig(c, i + 1);
         if (initializer && expr_at(c, expr_next(c), closer)) {
             i = expr_next(c);
@@ -217,6 +223,7 @@ expr_parse_prec(ExprCursor *c, int32 min_prec) {
         expr_fail(c, C_EXPR_PARSE_UNSUPPORTED, i);
         return -1;
     }
+
     c->depth += 1;
     node = -1;
     if (size || align) {
@@ -522,6 +529,7 @@ expr_parse_initializer(ExprCursor *c) {
             expr_fail(c, C_EXPR_PARSE_UNSUPPORTED, i);
             return -1;
         }
+
         c->depth += 1;
         list = expr_parse_list(c, i, true, -1);
         c->depth -= 1;
@@ -541,11 +549,13 @@ expr_parse_root(CAst *ast, TokenRange range, bool initializer) {
         || !token_range_is_valid(ast->tokenization, range)) {
         return result;
     }
+
     next = token_range_first_significant(ast->tokenization, range);
     if (next >= range.end) {
         result.status = C_EXPR_PARSE_NOT_EXPRESSION;
         return result;
     }
+
     previous_nodes = ARRAY_LEN(ast->expressions);
     previous_args = ARRAY_LEN(ast->arguments);
 

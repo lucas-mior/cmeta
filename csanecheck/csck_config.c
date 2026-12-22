@@ -31,12 +31,14 @@ csane_number(char *text, int32 text_len, int32 *out) {
     if (text == NULL || text_len == 0) {
         return false;
     }
+
     errno = 0;
     value = strtol(text, &end, 10);
     if (errno != 0 || end != text + text_len || value < 1
         || value >= INT32_MAX) {
         return false;
     }
+
     *out = (int32)value;
     return true;
 }
@@ -215,6 +217,7 @@ csane_policy_columns(CsanePolicy *policy, char *path, int32 path_len) {
     if (csane_policy_match(&policy->no_columns, path, path_len)) {
         return 0;
     }
+
     /* Match the legacy Perl checker's canonical cecup/src path, not the
      * diagnostic spelling (which may be just ./src/file.c).
      */
@@ -249,6 +252,7 @@ csane_policy_add_root(CsanePolicy *policy, char *path, int32 path_len) {
         error2("%.*s: cannot resolve cbase directory\n", path_len, path);
         return false;
     }
+
     resolved_len = strnlen32(resolved, PATH_MAX);
     return csane_paths_add(&policy->cbase_roots, resolved, resolved_len);
 }
@@ -270,6 +274,7 @@ csane_policy_in_cbase(CsanePolicy *policy, char *path, int32 path_len) {
     if (realpath(path, resolved) == NULL) {
         return false;
     }
+
     resolved_len = strnlen32(resolved, PATH_MAX);
     for (int32 i = 0;
          i < strflex_list_len(&policy->cbase_roots.strings); i += 1) {
@@ -291,6 +296,7 @@ csane_policy_in_ryu(CsanePolicy *policy, char *path, int32 path_len) {
     if (realpath(path, resolved) == NULL) {
         return false;
     }
+
     resolved_len = strnlen32(resolved, PATH_MAX);
     for (int32 i = 0;
          i < strflex_list_len(&policy->cbase_roots.strings); i += 1) {
@@ -354,6 +360,7 @@ csane_load_names(CsanePaths *names, char *path, int32 path_len) {
         error2("%.*s: unable to read policy names\n", path_len, path);
         return false;
     }
+
     csane_paths_free(names);
     for (int32 i = 0; i <= len; i += 1) {
         int32 begin;
@@ -402,12 +409,14 @@ csane_policy_project(CsanePolicy *policy, char *project, int32 project_len) {
                project_len, project);
         return false;
     }
+
     resolved_len = strnlen32(resolved, PATH_MAX);
     if (!csane_paths_add(&policy->project_roots, resolved, resolved_len)) {
         error2("%.*s: cannot resolve project directory\n",
                project_len, project);
         return false;
     }
+
     cbase = csane_join_path(project, project_len, SL("cbase"), &cbase_len);
     if (csane_exists(cbase, cbase_len)) {
         ok = csane_policy_add_root(policy, cbase, cbase_len) && ok;
@@ -484,6 +493,7 @@ csane_policy_source(CsanePolicy *policy, char *source, int32 source_len) {
     if (len >= PATH_MAX) {
         return false;
     }
+
     memcpy64(directory, source, len);
     directory[len] = '\0';
     for (int32 i = 0; i < len; i += 1) {
@@ -502,6 +512,7 @@ csane_policy_source(CsanePolicy *policy, char *source, int32 source_len) {
     if (realpath(directory, resolved) == NULL) {
         return true;
     }
+
     resolved_len = strnlen32(resolved, PATH_MAX);
     for (;;) {
         char *names;
@@ -562,6 +573,7 @@ csane_policy_source(CsanePolicy *policy, char *source, int32 source_len) {
         if (found) {
             return csane_policy_project(policy, resolved, resolved_len);
         }
+
         len = resolved_len;
         while (len > 1 && resolved[len - 1] != '/') {
             len -= 1;
@@ -635,6 +647,7 @@ csane_word(char *line, int32 line_len, int32 *offset, char **word) {
     if (end == start) {
         return 0;
     }
+
     *word = line + start;
     if (end < line_len) {
         line[end] = '\0';
@@ -650,6 +663,7 @@ csane_identifier(char *name, int32 len) {
              || (name[0] >= 'a' && name[0] <= 'z') || name[0] == '_')) {
         return false;
     }
+
     for (int32 i = 1; i < len; i += 1) {
         char c = name[i];
         if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
@@ -760,6 +774,7 @@ static StrFlex *csane_known_rules[] = {
     SFLIT("FMT-TRAILING-COMMA"),
     SFLIT("FMT-NESTED-BRACES"),
     SFLIT("FMT-CASE-NEWLINE"),
+    SFLIT("FMT-EARLY-RETURN-NEWLINE"),
     SFLIT("STYLE-INCDEC"),
     SFLIT("FMT-SIZEOF-FIRST"),
     SFLIT("STYLE-SIZEOF-LITERAL"),
@@ -805,6 +820,7 @@ csane_config_path(char *filename, int32 filename_len,
         *result_len = path_len;
         return xstrndup(path, path_len);
     }
+
     for (int32 i = 0; i < filename_len; i += 1) {
         if (filename[i] == '/') {
             slash = i;
@@ -814,6 +830,7 @@ csane_config_path(char *filename, int32 filename_len,
         *result_len = path_len;
         return xstrndup(path, path_len);
     }
+
     *result_len = slash + 1 + path_len;
     result = malloc2(*result_len + 1);
     memcpy64(result, filename, slash + 1);
@@ -835,6 +852,7 @@ csane_policy_config(CsanePolicy *policy, char *filename, int32 filename_len) {
                filename_len, filename);
         return false;
     }
+
     for (int32 i = 0; i <= len; i += 1) {
         bool _i13_result;
         bool _i13_predicate;
@@ -988,6 +1006,7 @@ csane_policy_filter(char *path, int32 path_len,
     if (filter == NULL || filter_len == 0) {
         return true;
     }
+
     for (int32 i = 0; i < path_len; i += 1) {
         if (path[i] == '/') {
             basename = path + i + 1;
@@ -1008,6 +1027,7 @@ csane_policy_filter(char *path, int32 path_len,
         || ENDS_WITH(basename, n, ".C")) {
         return true;
     }
+
     if (ENDS_WITH(basename, n, ".c")) {
         n -= 2;
     }
@@ -1017,6 +1037,7 @@ csane_policy_filter(char *path, int32 path_len,
     if (STREQUAL(basename, n, filter_base, m)) {
         return true;
     }
+
     do {
         int32 _i14_len = filter_len;
 

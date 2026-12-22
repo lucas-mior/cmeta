@@ -103,6 +103,7 @@ decl_skip_to(DeclCursor *c, int32 start, char *a, char *b) {
             if (close < 0) {
                 return c->range.end;
             }
+
             i = decl_sig(c, close + 1);
         } else {
             i = decl_sig(c, i + 1);
@@ -128,11 +129,13 @@ decl_upper_macro(DeclCursor *c, int32 token_index) {
     if (token_index >= c->range.end) {
         return false;
     }
+
     token = &c->ast->tokenization->tokens[token_index];
     if (token->kind != TOKEN_IDENT || c_ast_lookup(c->ast, token_index)
                                       != C_NAME_UNKNOWN) {
         return false;
     }
+
     for (int32 j = 0; j < token->len; j += 1) {
         char ch = token->text[j];
         if (ch >= 'A' && ch <= 'Z') {
@@ -160,6 +163,7 @@ decl_annotation_end(DeclCursor *c, int32 token_index) {
         if (!decl_at(c, next, "(")) {
             return -1;
         }
+
         close = decl_match(c, next);
         return close >= 0 ? decl_sig(c, close + 1) : -1;
     }
@@ -167,6 +171,7 @@ decl_annotation_end(DeclCursor *c, int32 token_index) {
         && !decl_at(c, token_index, "noreturn")) {
         return -1;
     }
+
     next = decl_sig(c, token_index + 1);
     if (decl_at(c, next, "(")) {
         close = decl_match(c, next);
@@ -218,6 +223,7 @@ decl_parse_enumerators(DeclCursor *c, int32 first, int32 end, int32 record) {
             decl_fail(c, C_DECL_PARSE_MALFORMED, name);
             return;
         }
+
         i = decl_sig(&inner, name + 1);
         e = ARRAY_LEN(ast->enumerators);
         ARRAY_PUSH(ast->enumerators, (CEnumerator){
@@ -238,6 +244,7 @@ decl_parse_enumerators(DeclCursor *c, int32 first, int32 end, int32 record) {
                 decl_fail(c, C_DECL_PARSE_MALFORMED, start);
                 return;
             }
+
             ast->enumerators[e].value = (TokenRange){start, i};
         }
         ast->enumerators[e].tokens.end = i;
@@ -246,6 +253,7 @@ decl_parse_enumerators(DeclCursor *c, int32 first, int32 end, int32 record) {
             decl_fail(c, inner.status, inner.issue);
             return;
         }
+
         if (i == end) {
             break;
         }
@@ -253,6 +261,7 @@ decl_parse_enumerators(DeclCursor *c, int32 first, int32 end, int32 record) {
             decl_fail(c, C_DECL_PARSE_MALFORMED, i);
             return;
         }
+
         inner.pos = decl_sig(&inner, i + 1);
         if (inner.status != C_DECL_PARSE_OK) {
             decl_fail(c, inner.status, inner.issue);
@@ -314,6 +323,7 @@ decl_parse_record(DeclCursor *c) {
         decl_fail(c, C_DECL_PARSE_MALFORMED, i);
         return -1;
     }
+
     record = ARRAY_LEN(c->ast->records);
     ARRAY_PUSH(c->ast->records, (CRecord){
         .tokens = {start, start}, .body = {start, start}, .kind = kind,
@@ -327,6 +337,7 @@ decl_parse_record(DeclCursor *c) {
         if (close < 0) {
             return record;
         }
+
         c->ast->records[record].body = (TokenRange){i, close + 1};
         if (kind == C_RECORD_ENUM) {
             decl_parse_enumerators(c, i + 1, close, record);
@@ -365,6 +376,7 @@ decl_parse_specifiers(DeclCursor *c, int32 d) {
                 if (close < 0) {
                     return false;
                 }
+
                 type_seen = true;
                 i = close;
             }
@@ -374,6 +386,7 @@ decl_parse_specifiers(DeclCursor *c, int32 d) {
                 decl_fail(c, C_DECL_PARSE_MALFORMED, next);
                 return false;
             }
+
             i = decl_match(c, next);
             if (i < 0) {
                 return false;
@@ -388,6 +401,7 @@ decl_parse_specifiers(DeclCursor *c, int32 d) {
             if (c->status != C_DECL_PARSE_OK) {
                 return false;
             }
+
             type_seen = true;
             i = c->pos;
             continue;
@@ -403,6 +417,7 @@ decl_parse_specifiers(DeclCursor *c, int32 d) {
                 decl_fail(c, C_DECL_PARSE_MALFORMED, i);
                 return false;
             }
+
             i = end;
             continue;
         } else if (decl_upper_macro(c, i)
@@ -458,6 +473,7 @@ decl_parse_specifiers(DeclCursor *c, int32 d) {
         decl_fail(c, C_DECL_PARSE_NOT_DECLARATION, first);
         return false;
     }
+
     ast->declarations[d].specifiers = (TokenRange){first, i};
     c->pos = i;
     return true;
@@ -479,6 +495,7 @@ decl_parse_parameters(DeclCursor *c, int32 node, int32 start, int32 end) {
         && (decl_sig(&inner, decl_sig(&inner, start) + 1) == end)) {
         return;
     }
+
     c_ast_scope_push(c->ast);
     while ((inner.status == C_DECL_PARSE_OK) && (inner.pos < end)) {
         int32 i = decl_skip_to(&inner, inner.pos, ",", NULL);
@@ -538,6 +555,7 @@ decl_parse_declarator(DeclCursor *c, bool abstract_allowed) {
         decl_fail(c, C_DECL_PARSE_UNSUPPORTED, i);
         return -1;
     }
+
     while (decl_at(c, i, "*")) {
         int32 start = i;
         i = decl_sig(c, i + 1);
@@ -552,6 +570,7 @@ decl_parse_declarator(DeclCursor *c, bool abstract_allowed) {
             decl_fail(c, C_DECL_PARSE_UNSUPPORTED, i);
             return -1;
         }
+
         pointer[pointer_count] = decl_make_node(c, C_DECL_POINTER, start, i,
                                                 -1, -1);
         pointer_count += 1;
@@ -582,6 +601,7 @@ decl_parse_declarator(DeclCursor *c, bool abstract_allowed) {
                 decl_fail(c, C_DECL_PARSE_MALFORMED, i);
                 return -1;
             }
+
             root = decl_make_node(c, C_DECL_PAREN, open, i + 1, nested, -1);
             i = decl_sig(c, i + 1);
         }
@@ -591,6 +611,7 @@ decl_parse_declarator(DeclCursor *c, bool abstract_allowed) {
             decl_fail(c, C_DECL_PARSE_MALFORMED, i);
             return -1;
         }
+
         root = decl_make_node(c, C_DECL_ABSTRACT, i, i, -1, -1);
     }
     while (decl_at(c, i, "[") || decl_at(c, i, "(")) {
@@ -599,6 +620,7 @@ decl_parse_declarator(DeclCursor *c, bool abstract_allowed) {
         if (close < 0) {
             return -1;
         }
+
         if (decl_at(c, i, "[")) {
             outer = decl_make_node(c, C_DECL_ARRAY,
                                    ast->declarators[root].tokens.first,
@@ -633,6 +655,7 @@ decl_name(CAst *ast, int32 root) {
         if (node->kind == C_DECL_NAME) {
             return node->name_token;
         }
+
         root = node->inner;
     }
     return -1;
@@ -652,11 +675,13 @@ decl_parse_one(DeclCursor *c, enum CDeclarationKind kind, bool require_semi) {
         decl_fail(c, C_DECL_PARSE_UNSUPPORTED, first);
         return -1;
     }
+
     c->inferred_type = -1;
     d = decl_make_declaration(c, kind);
     if (!decl_parse_specifiers(c, d)) {
         return -1;
     }
+
     while (c->status == C_DECL_PARSE_OK) {
         CAst *ast = c->ast;
         int32 i = decl_next(c);
@@ -674,6 +699,7 @@ decl_parse_one(DeclCursor *c, enum CDeclarationKind kind, bool require_semi) {
         if (root < 0) {
             return -1;
         }
+
         if (tail < 0) {
             ast->declarations[d].first_declarator = root;
         } else {
@@ -691,6 +717,7 @@ decl_parse_one(DeclCursor *c, enum CDeclarationKind kind, bool require_semi) {
                 decl_fail(c, C_DECL_PARSE_MALFORMED, start);
                 return -1;
             }
+
             ast->declarators[root].extra = (TokenRange){start, i};
             c->pos = i;
         }
@@ -706,6 +733,7 @@ decl_parse_one(DeclCursor *c, enum CDeclarationKind kind, bool require_semi) {
             if (end < 0) {
                 return -1;
             }
+
             if (!decl_at(c, end, ";") && !decl_at(c, end, "{")
                 && !decl_at(c, end, ",")
                 && !decl_upper_macro(c, end)
@@ -720,6 +748,7 @@ decl_parse_one(DeclCursor *c, enum CDeclarationKind kind, bool require_semi) {
             decl_fail(c, C_DECL_PARSE_UNSUPPORTED, i);
             return -1;
         }
+
         if (!decl_at(c, i, ",")) {
             break;
         }
@@ -731,6 +760,7 @@ decl_parse_one(DeclCursor *c, enum CDeclarationKind kind, bool require_semi) {
     if (c->status != C_DECL_PARSE_OK) {
         return -1;
     }
+
     {
         int32 i = decl_next(c);
         CAst *ast = c->ast;
@@ -757,6 +787,7 @@ decl_parse_one(DeclCursor *c, enum CDeclarationKind kind, bool require_semi) {
             if (close < 0) {
                 return -1;
             }
+
             ast->declarations[d].is_function_definition = true;
             ast->declarations[d].body = (TokenRange){i, close + 1};
             i = close + 1;

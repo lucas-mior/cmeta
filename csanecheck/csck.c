@@ -17,12 +17,14 @@ csane_depth(char *text, int32 text_len, int32 *value) {
     if ((text == NULL) || (text_len == 0)) {
         return false;
     }
+
     errno = 0;
     result = strtol(text, &end, 10);
     if ((errno != 0) || (end != text + text_len) || (result < 0)
         || (result >= INT32_MAX)) {
         return false;
     }
+
     *value = (int32)result;
     return true;
 }
@@ -94,6 +96,7 @@ csane_run(int32 argc, char **argv) {
         csane_policy_free(&options.policy);
         return 2;
     }
+
     arg_lens = malloc2(argc*SIZEOF(*arg_lens));
     if (arg_lens == NULL) {
         exit_status = 2;

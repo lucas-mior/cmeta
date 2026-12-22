@@ -43,6 +43,7 @@ csane_rule_issue(CsaneFile *file, int32 offset,
                                   code, code_len, NULL)) {
         return;
     }
+
     if (offset < 0) {
         offset = 0;
     }
@@ -141,6 +142,7 @@ csane_rule_comment_ratio(CsaneFile *file) {
         && !ENDS_WITH(file->path, file->path_len, ".c")) {
         return;
     }
+
     for (int32 start = 0; start < len;) {
         int32 end = start;
         bool nonblank = false;
@@ -217,6 +219,7 @@ csane_source_masked(Tokenization *tokens, int32 *cursor, int32 offset) {
     if (*cursor >= ARRAY_LEN(tokens->tokens)) {
         return false;
     }
+
     token = &tokens->tokens[*cursor];
     if (token->offset > offset) {
         return false;
@@ -442,6 +445,7 @@ csane_rule_sizeof(CsaneFile *file) {
     if (file->is_ryu) {
         return;
     }
+
     for (int32 i = 0; i < ARRAY_LEN(file->tokens->tokens); i += 1) {
         Token *token = &file->tokens->tokens[i];
         bool _i47_predicate = !csane_token_text(token, SL("sizeof"));
@@ -545,6 +549,7 @@ csane_api_known_type(CsaneFile *file, int32 index) {
     if (index < 0 || index >= ARRAY_LEN(file->tokens->tokens)) {
         return false;
     }
+
     token = &file->tokens->tokens[index];
     return csane_type_name(token)
            || csane_type_hints_typedef(file->type_hints, token);
@@ -562,6 +567,7 @@ csane_api_classify(CsaneFile *file, int32 index) {
     if (name->kind != TOKEN_IDENT) {
         return CSANE_API_NOT_CALL;
     }
+
     if (file->preprocessor->token_roles != NULL) {
         enum CPreprocessorTokenRole role =
             file->preprocessor->token_roles[index];
@@ -574,17 +580,20 @@ csane_api_classify(CsaneFile *file, int32 index) {
     if (next >= ARRAY_LEN(tokens->tokens)) {
         return CSANE_API_NOT_CALL;
     }
+
     if (TOKEN_IS(&tokens->tokens[next], ")")) {
         int32 opening = tokenization_previous_significant(tokens, index);
         if (opening < 0 || !TOKEN_IS(&tokens->tokens[opening], "(")) {
             return CSANE_API_NOT_CALL;
         }
+
         next = tokenization_next_significant(tokens, next);
     }
     if (next >= ARRAY_LEN(tokens->tokens)
         || !TOKEN_IS(&tokens->tokens[next], "(")) {
         return CSANE_API_NOT_CALL;
     }
+
     call_open = next;
     if (file->preprocessor->token_roles != NULL) {
         enum CPreprocessorTokenRole role =
@@ -601,10 +610,12 @@ csane_api_classify(CsaneFile *file, int32 index) {
             || TOKEN_IS(&tokens->tokens[before], "->"))) {
         return CSANE_API_NOT_CALL;
     }
+
     range = (TokenRange){0, ARRAY_LEN(tokens->tokens)};
     if (token_range_matching_delimiter_forward(tokens, range, call_open) < 0) {
         return CSANE_API_UNRESOLVED;
     }
+
     do {
         int32 nested_before;
         int32 _i49_name = index;

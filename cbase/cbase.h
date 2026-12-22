@@ -599,6 +599,7 @@ strequal2(char *a, int32 a_len, char *b, int32 b_len) {
     if (a_len == 0) {
         return true;
     }
+
     if (DEBUGGING) {
         if ((a == NULL) || (b == NULL)) {
             TRAP();
@@ -1068,6 +1069,7 @@ string_free(char **text, int32 text_len) {
     if (text == NULL) {
         return;
     }
+
     free2(*text, text_len + 1);
     *text = NULL;
     return;

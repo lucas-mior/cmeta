@@ -287,6 +287,7 @@ CAT(hash_destroy_, HASH_TYPE)(struct Map *map) {
     if (map == NULL) {
         return;
     }
+
     CAT(hash_deinit_, HASH_TYPE)(map);
     free(map);
     return;

@@ -25,6 +25,7 @@ csane_matrix_index_check(CsaneFile *file) {
     if (file->regions == NULL) {
         return;
     }
+
     for (int32 i = 0; i < ARRAY_LEN(tokens->tokens); i += 1) {
         CsaneTokenView local = whole;
         CsaneTokenView expression;

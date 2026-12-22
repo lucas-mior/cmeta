@@ -74,11 +74,13 @@ csane_pointer_declarations(CsaneFile *file, CsanePointerState *state,
     if (!csane_tokens_view(&view, file_tokens, range)) {
         return;
     }
+
     first = csane_tokens_next(&view, range.first - 1);
     end = token_range_last_significant(file_tokens, range);
     if (end < first) {
         return;
     }
+
     if (TOKEN_IS(&file_tokens->tokens[end], ";")) {
         view.range.end = end;
     }
@@ -158,6 +160,7 @@ csane_pointer_declarations(CsaneFile *file, CsanePointerState *state,
     if (_i38_predicate) {
         return;
     }
+
     part = first;
     while (part < view.range.end) {
         int32 _i39_result;
@@ -169,6 +172,7 @@ csane_pointer_declarations(CsaneFile *file, CsanePointerState *state,
         if (comma < 0) {
             return;
         }
+
         segment = (TokenRange){part, comma};
         do {
             CsaneTokenView *_i39_view = &view;
@@ -345,6 +349,7 @@ csane_pointer_ident(CsaneFile *file, CsaneTokenView *view, TokenRange range) {
     if (first >= range.end || tokens->tokens[first].kind != TOKEN_IDENT) {
         return -1;
     }
+
     after = csane_tokens_next(view, first);
     return after >= range.end ? first : -1;
 }
@@ -362,6 +367,7 @@ csane_pointer_lvalue(CsaneFile *file, CsaneTokenView *view, TokenRange range) {
         || TOKEN_IS(&tokens->tokens[i], "NULL")) {
         return false;
     }
+
     i = csane_tokens_next(view, i);
     while (i < range.end) {
         int32 member;
@@ -369,11 +375,13 @@ csane_pointer_lvalue(CsaneFile *file, CsaneTokenView *view, TokenRange range) {
             && !TOKEN_IS(&tokens->tokens[i], "->")) {
             return false;
         }
+
         member = csane_tokens_next(view, i);
         if (member >= range.end
             || tokens->tokens[member].kind != TOKEN_IDENT) {
             return false;
         }
+
         i = csane_tokens_next(view, member);
     }
     return true;
@@ -407,6 +415,7 @@ csane_pointer_ne_name(CsaneFile *file, CsaneTokenView *view, int32 op) {
     if (left < view->range.first || right >= view->range.end) {
         return -1;
     }
+
     lhs = (TokenRange){left, op};
     rhs = (TokenRange){right, right + 1};
     if (TOKEN_IS(&tokens->tokens[left], ")")) {
@@ -414,6 +423,7 @@ csane_pointer_ne_name(CsaneFile *file, CsaneTokenView *view, int32 op) {
         if (open < view->range.first) {
             return -1;
         }
+
         lhs.first = open;
     }
     if (TOKEN_IS(&tokens->tokens[right], "(")) {
@@ -421,6 +431,7 @@ csane_pointer_ne_name(CsaneFile *file, CsaneTokenView *view, int32 op) {
         if (close < 0) {
             return -1;
         }
+
         rhs.end = close + 1;
     }
     if (csane_pointer_null(file, view, lhs)) {
@@ -451,6 +462,7 @@ csane_pointer_condition(CsaneFile *file, CsanePointerState *state,
             if (close < 0 || close >= range.end) {
                 return;
             }
+
             if (!call) {
                 csane_pointer_condition(file, state, stmt, view,
                                         (TokenRange){i + 1, close});
@@ -506,6 +518,7 @@ csane_pointer_for(CsaneFile *file, CsanePointerState *state,
     if (!csane_tokens_view(&view, file->tokens, stmt->header)) {
         return;
     }
+
     first = csane_tokens_next(&view, stmt->header.first - 1);
     open = csane_tokens_next(&view, first);
     if (first >= view.range.end || open >= view.range.end
@@ -513,16 +526,19 @@ csane_pointer_for(CsaneFile *file, CsanePointerState *state,
         || !TOKEN_IS(&file->tokens->tokens[open], "(")) {
         return;
     }
+
     close = csane_tokens_match(&view, open);
     if (close < 0
         || !csane_tokens_subview(&init, &view,
                                  (TokenRange){open + 1, close})) {
         return;
     }
+
     semicolon = csane_tokens_top_level(&init, init.range.first - 1, SL(";"));
     if (semicolon < 0 || semicolon >= init.range.end) {
         return;
     }
+
     csane_pointer_declarations(file, state,
                                (TokenRange){open + 1, semicolon},
                                stmt->function, index,
@@ -537,6 +553,7 @@ csane_pointer_check(CsaneFile *file) {
         || file->is_ryu || csane_calls_generated(file->path, file->path_len)) {
         return;
     }
+
     for (int32 i = 0; i < ARRAY_LEN(file->toplevel->items); i += 1) {
         CsaneTopItem *item = &file->toplevel->items[i];
         if (item->kind == CSANE_TOP_DECLARATION

@@ -14,6 +14,7 @@ c_ast_init(CAst *ast, Tokenization *tokenization) {
         || (ARRAY_LEN(tokenization->tokens) < 0)) {
         return false;
     }
+
     *ast = (CAst){0};
     ast->tokenization = tokenization;
     ast->current_scope = -1;
@@ -60,6 +61,7 @@ c_ast_scope_pop(CAst *ast) {
     if ((ast == NULL) || (ast->current_scope <= 0)) {
         return false;
     }
+
     ast->current_scope = ast->scopes[ast->current_scope].parent;
     return true;
 }
@@ -69,6 +71,7 @@ c_ast_valid_identifier(char *text, int32 len) {
     if ((text == NULL) || (len <= 0) || !is_ident_start((uint8)text[0])) {
         return false;
     }
+
     for (int32 i = 1; i < len; i += 1) {
         if (!is_ident((uint8)text[i])) {
             return false;
@@ -89,6 +92,7 @@ c_ast_bind(CAst *ast, int32 name, enum CNameClass name_class) {
         || (name_class > C_NAME_MACRO)) {
         return false;
     }
+
     token = &ast->tokenization->tokens[name];
     ARRAY_PUSH(ast->bindings, (CBinding){
         .name_text = token->text,
@@ -109,6 +113,7 @@ c_ast_bind_text(CAst *ast, char *name, int32 name_len,
         || (name_class > C_NAME_MACRO)) {
         return false;
     }
+
     ARRAY_PUSH(ast->bindings, (CBinding){
         .name_text = name,
         .name_len = name_len,
@@ -125,6 +130,7 @@ c_ast_lookup_text_internal(CAst *ast, char *name, int32 name_len, bool tag) {
         || (name_len <= 0)) {
         return C_NAME_UNKNOWN;
     }
+
     for (int32 scope = ast->current_scope; scope >= 0;
          scope = ast->scopes[scope].parent) {
         for (int32 i = ARRAY_LEN(ast->bindings) - 1; i >= 0; i -= 1) {
@@ -149,6 +155,7 @@ c_ast_lookup_internal(CAst *ast, int32 name, bool tag) {
         || (name >= ARRAY_LEN(ast->tokenization->tokens))) {
         return C_NAME_UNKNOWN;
     }
+
     token = &ast->tokenization->tokens[name];
     if (token->kind != TOKEN_IDENT) {
         return C_NAME_UNKNOWN;

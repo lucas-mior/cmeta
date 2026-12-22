@@ -30,6 +30,7 @@ csane_single_use_code(CsaneFile *file, int32 index, bool definition) {
     if (!definition) {
         return true;
     }
+
     for (int32 current = pp->token_branches[index]; current >= 0;
          current = pp->branches[current].parent_branch) {
         CPreprocessorBranch *branch = &pp->branches[current];
@@ -66,6 +67,7 @@ csane_single_use_code(CsaneFile *file, int32 index, bool definition) {
         if (only_testing && has_testing) {
             return false;
         }
+
         for (int32 j = directive->keyword_token + 1;
              j < directive->tokens.end; j += 1) {
             Token *token = &tokens->tokens[j];
@@ -210,6 +212,7 @@ csane_single_use_local_prototype(CsaneFile *file, int32 statement, int32 name) {
                    != CSANE_LOCAL_DECLARATION) {
             return false;
         }
+
         for (int32 i = stmt->tokens.first; i < name; i += 1) {
             if (TOKEN_IS(&tokens->tokens[i], "=")) {
                 return false;

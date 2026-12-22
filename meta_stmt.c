@@ -44,6 +44,7 @@ stmt_directive(StmtCursor *c, int32 token) {
         || (token >= ARRAY_LEN(c->ast->tokenization->tokens))) {
         return -1;
     }
+
     d = c->pp->token_directives[token];
     if ((d >= 0) && (c->pp->directives[d].hash_token == token)) {
         return d;
@@ -57,6 +58,7 @@ stmt_boundary(StmtCursor *c, int32 start) {
     if (c->pp == NULL) {
         return c->range.end;
     }
+
     for (int32 i = start; i < c->range.end; i += 1) {
         if (stmt_directive(c, i) >= 0) {
             return i;
@@ -126,6 +128,7 @@ stmt_match(StmtCursor *c, int32 open) {
                     if (g->endif_directive < 0) {
                         return -1;
                     }
+
                     i = c->pp->directives[g->endif_directive].tokens.end - 1;
                     skipped_group = true;
                     break;
@@ -203,6 +206,7 @@ stmt_expression(StmtCursor *c, int32 node, TokenRange range) {
     if (first >= range.end) {
         return;
     }
+
     result = c_ast_parse_expression(c->ast, range);
     if (result.status == C_EXPR_PARSE_OK) {
         c->ast->statements[node].expression = result.expression;
@@ -241,6 +245,7 @@ stmt_ambiguous_pointer_decl(StmtCursor *c, int32 first, int32 semi) {
         || c_ast_lookup(ast, first) != C_NAME_UNKNOWN) {
         return false;
     }
+
     declarations = ARRAY_LEN(ast->declarations);
     declarators = ARRAY_LEN(ast->declarators);
     records = ARRAY_LEN(ast->records);
@@ -323,6 +328,7 @@ stmt_pp_shared_if_start(StmtCursor *c, TokenRange range) {
     if (last < range.first || !TOKEN_IS(&tokens->tokens[last], ")")) {
         return -1;
     }
+
     for (int32 i = token_range_first_significant(tokens, range);
          i < range.end;
          i = token_range_next_significant(tokens, range, i)) {
@@ -349,6 +355,7 @@ stmt_parse_compound(StmtCursor *c, int32 first) {
     if (end < 0) {
         return stmt_unsupported(c, first, C_PARSE_ISSUE_MALFORMED, first);
     }
+
     node = stmt_new(c, C_STMT_COMPOUND, first);
     c->ast->statements[node].tokens.end = end + 1;
     inner = *c;
@@ -372,10 +379,12 @@ stmt_parse_control(StmtCursor *c, int32 first, enum CStatementKind kind) {
     if (!stmt_at(c, open, "(")) {
         return stmt_unsupported(c, first, C_PARSE_ISSUE_MALFORMED, open);
     }
+
     close = stmt_match(c, open);
     if (close < 0) {
         return stmt_unsupported(c, first, C_PARSE_ISSUE_MALFORMED, open);
     }
+
     opaque_condition = stmt_boundary(c, open + 1) < close;
     node = stmt_new(c, kind, first);
     c->ast->statements[node].condition = (TokenRange){open + 1, close};
@@ -399,6 +408,7 @@ stmt_parse_control(StmtCursor *c, int32 first, enum CStatementKind kind) {
         c->ast->statements[node].tokens.end = close + 1;
         return node;
     }
+
     c->ast->statements[node].first_child = body;
     c->ast->statements[node].tokens.end = c->ast->statements[body].tokens.end;
     if ((kind == C_STMT_IF) && stmt_at(c, c->pos, "else")) {
@@ -455,6 +465,7 @@ stmt_parse_one(StmtCursor *c) {
     if (c->depth >= 128) {
         return stmt_unsupported(c, first, C_PARSE_ISSUE_UNSUPPORTED, first);
     }
+
     if (stmt_directive(c, first) >= 0) {
         {
             int32 directive = stmt_directive(c, first);
@@ -480,6 +491,7 @@ stmt_parse_one(StmtCursor *c) {
             c->pos = stmt_sig(c, d->tokens.end);
             return node;
         }
+
         g = &c->pp->groups[group];
         if ((g->endif_directive < 0)
             || (c->pp->directives[g->endif_directive].tokens.end
@@ -487,6 +499,7 @@ stmt_parse_one(StmtCursor *c) {
             return stmt_unsupported(c, first, C_PARSE_ISSUE_PREPROCESSOR,
                                     first);
         }
+
         node = stmt_new(c, C_STMT_PP_GROUP, first);
         c->ast->statements[node].directive = group;
         c->ast->statements[node].tokens.end =
@@ -583,6 +596,7 @@ stmt_parse_one(StmtCursor *c) {
             || !stmt_at(c, after, ";")) {
             return stmt_unsupported(c, first, C_PARSE_ISSUE_MALFORMED, first);
         }
+
         node = stmt_new(c, C_STMT_STATIC_ASSERT, first);
         c->ast->statements[node].tokens.end = after + 1;
         c->pos = stmt_sig(c, after + 1);
@@ -603,6 +617,7 @@ stmt_parse_one(StmtCursor *c) {
     if (stmt_at(c, first, "switch")) {
         return stmt_parse_control(c, first, C_STMT_SWITCH);
     }
+
     if (stmt_at(c, first, "for")) {
         {
         int32 open = stmt_sig(c, first + 1);
@@ -615,6 +630,7 @@ stmt_parse_one(StmtCursor *c) {
         if (!stmt_at(c, open, "(")) {
             return stmt_unsupported(c, first, C_PARSE_ISSUE_MALFORMED, open);
         }
+
         close = stmt_match(c, open);
         if (close < 0) {
             return stmt_unsupported(c, first, C_PARSE_ISSUE_MALFORMED, open);
@@ -642,17 +658,20 @@ stmt_parse_one(StmtCursor *c) {
             c_ast_scope_pop(c->ast);
             return node;
         }
+
         header = (TokenRange){open + 1, close};
         a = token_range_next_text_at_depth(c->ast->tokenization, header,
                                            open, zero, ";", 1);
         if (a >= close) {
             return stmt_unsupported(c, first, C_PARSE_ISSUE_MALFORMED, open);
         }
+
         b = token_range_next_text_at_depth(c->ast->tokenization, header,
                                            a, zero, ";", 1);
         if (b >= close) {
             return stmt_unsupported(c, first, C_PARSE_ISSUE_MALFORMED, a);
         }
+
         node = stmt_new(c, C_STMT_FOR, first);
         c->ast->statements[node].for_init = (TokenRange){open + 1, a};
         c->ast->statements[node].condition = (TokenRange){a + 1, b};
@@ -743,15 +762,18 @@ stmt_parse_one(StmtCursor *c) {
         if (!stmt_at(c, c->pos, "while")) {
             return stmt_unsupported(c, first, C_PARSE_ISSUE_MALFORMED, c->pos);
         }
+
         open = stmt_sig(c, c->pos + 1);
         close = stmt_at(c, open, "(") ? stmt_match(c, open) : -1;
         if (close < 0) {
             return stmt_unsupported(c, first, C_PARSE_ISSUE_MALFORMED, open);
         }
+
         semi = stmt_sig(c, close + 1);
         if (!stmt_at(c, semi, ";")) {
             return stmt_unsupported(c, first, C_PARSE_ISSUE_MALFORMED, semi);
         }
+
         node = stmt_new(c, C_STMT_DO, first);
         c->ast->statements[node].first_child = body;
         c->ast->statements[node].condition = (TokenRange){open + 1, close};
@@ -785,14 +807,17 @@ stmt_parse_one(StmtCursor *c) {
                                 ? C_STMT_CASE
                                 : C_STMT_DEFAULT, colon);
     }
+
     token = &c->ast->tokenization->tokens[first];
     if ((token->kind == TOKEN_IDENT) && stmt_at(c, next, ":")) {
         return stmt_parse_label(c, first, C_STMT_LABEL, next);
     }
+
     semi = stmt_semicolon(c, first);
     if (semi >= stmt_boundary(c, first)) {
         return stmt_unsupported(c, first, C_PARSE_ISSUE_MALFORMED, first);
     }
+
     if (stmt_at(c, first, "return") || stmt_at(c, first, "break")
         || stmt_at(c, first, "continue") || stmt_at(c, first, "goto")) {
         enum CStatementKind kind = C_STMT_RETURN;
@@ -860,6 +885,7 @@ c_ast_parse_statement(CAst *ast, TokenRange range, CPreprocessorAnalysis *pp) {
         result.issue = C_PARSE_ISSUE_MALFORMED;
         return result;
     }
+
     if (pp == NULL) {
         c_preprocessor_analysis_init(&local, ast->tokenization);
         pp = &local;

@@ -218,6 +218,7 @@ void caller(void) { int x; clear(&x); clear(&x); }
         path = Path(self.temp.name) / "sample.c"
         path.write_text("""static void clear(int *x) {
     if (x == NULL) { return; }
+
     *x = 1;
 }
 void caller(void) { int a; clear(&a); clear(&a); }

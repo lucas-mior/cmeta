@@ -60,11 +60,13 @@ csane_token_macro_name(Token *token) {
     if (token->kind != TOKEN_IDENT || token->len <= 0) {
         return false;
     }
+
     for (int32 i = 0; i < token->len; i += 1) {
         char c = token->text[i];
         if (c >= 'a' && c <= 'z') {
             return false;
         }
+
         if (c >= 'A' && c <= 'Z') {
             has_upper = true;
         }
@@ -78,10 +80,12 @@ csane_token_path_init(CsaneTokenPath *path, Tokenization *tokens,
     if (path == NULL) {
         return false;
     }
+
     *path = (CsaneTokenPath){0};
     if (!token_range_is_valid(tokens, bounds)) {
         return false;
     }
+
     path->tokens = tokens;
     path->bounds = bounds;
     return true;
@@ -98,6 +102,7 @@ csane_token_path_append(CsaneTokenPath *path, TokenRange range) {
     if (range.first == range.end) {
         return true;
     }
+
     if (ARRAY_LEN(path->parts) > 0) {
         last = &path->parts[ARRAY_LEN(path->parts) - 1];
         if (range.first < last->end) {
@@ -117,6 +122,7 @@ csane_token_path_free(CsaneTokenPath *path) {
     if (path == NULL) {
         return;
     }
+
     ARRAY_FREE(path->parts);
     *path = (CsaneTokenPath){0};
     return;
@@ -127,11 +133,13 @@ csane_tokens_path_view(CsaneTokenView *view, CsaneTokenPath *path) {
     if (view == NULL) {
         return false;
     }
+
     *view = (CsaneTokenView){0};
     if (path == NULL || path->tokens == NULL
         || !token_range_is_valid(path->tokens, path->bounds)) {
         return false;
     }
+
     *view = (CsaneTokenView){path->tokens, path->bounds, path};
     return true;
 }
@@ -142,10 +150,12 @@ csane_tokens_view(CsaneTokenView *view, Tokenization *tokens,
     if (view == NULL) {
         return false;
     }
+
     *view = (CsaneTokenView){0};
     if (!token_range_is_valid(tokens, range)) {
         return false;
     }
+
     *view = (CsaneTokenView){tokens, range, NULL};
     return true;
 }
@@ -156,6 +166,7 @@ csane_tokens_subview(CsaneTokenView *child, CsaneTokenView *parent,
     if (child == NULL) {
         return false;
     }
+
     *child = (CsaneTokenView){0};
     if (parent == NULL || parent->tokens == NULL
         || !token_range_is_valid(parent->tokens, range)
@@ -163,6 +174,7 @@ csane_tokens_subview(CsaneTokenView *child, CsaneTokenView *parent,
         || range.end > parent->range.end) {
         return false;
     }
+
     *child = *parent;
     child->range = range;
     return true;
@@ -185,6 +197,7 @@ csane_tokens_part(CsaneTokenView *view, int32 part, TokenRange *result) {
         || part < 0 || part >= ARRAY_LEN(view->path->parts)) {
         return false;
     }
+
     range = view->path->parts[part];
     if (range.first < view->range.first) {
         range.first = view->range.first;
@@ -195,6 +208,7 @@ csane_tokens_part(CsaneTokenView *view, int32 part, TokenRange *result) {
     if (range.first >= range.end) {
         return false;
     }
+
     *result = range;
     return true;
 }
@@ -214,6 +228,7 @@ csane_tokens_contains(CsaneTokenView *view, int32 index) {
         return index >= view->path->parts[0].first
                && index < view->path->parts[0].end;
     }
+
     end = ARRAY_LEN(view->path->parts);
     while (first < end) {
         int32 middle = first + (end - first)/2;
@@ -240,6 +255,7 @@ csane_tokens_next(CsaneTokenView *view, int32 cursor) {
     if (cursor >= view->range.end) {
         return view->range.end;
     }
+
     if (ARRAY_LEN(view->path->parts) == 2) {
         if (view->path->parts[0].end <= cursor) {
             first = 1;
@@ -280,6 +296,7 @@ csane_tokens_previous(CsaneTokenView *view, int32 cursor) {
     if (cursor <= view->range.first) {
         return view->range.first - 1;
     }
+
     last = ARRAY_LEN(view->path->parts) - 1;
     if (ARRAY_LEN(view->path->parts) == 2) {
         if (cursor <= view->path->parts[1].first) {
@@ -328,12 +345,14 @@ csane_tokens_match_forward(CsaneTokenView *view, int32 index) {
             if (close < 0) {
                 return -1;
             }
+
             i = csane_tokens_next(view, close);
             continue;
         }
         if (token_is_close_delimiter(token)) {
             return csane_tokens_pair(open, token) ? i : -1;
         }
+
         i = csane_tokens_next(view, i);
     }
     return -1;
@@ -350,12 +369,14 @@ csane_tokens_match_reverse(CsaneTokenView *view, int32 index) {
             if (open < 0) {
                 return -1;
             }
+
             i = csane_tokens_previous(view, open);
             continue;
         }
         if (token_is_open_delimiter(token)) {
             return csane_tokens_pair(token, close) ? i : -1;
         }
+
         i = csane_tokens_previous(view, i);
     }
     return -1;
@@ -369,6 +390,7 @@ csane_tokens_match(CsaneTokenView *view, int32 index) {
     if (!csane_tokens_contains(view, index)) {
         return -1;
     }
+
     token = &view->tokens->tokens[index];
     tokens = view->tokens;
     range = view->range;
@@ -401,10 +423,12 @@ csane_tokens_group(CsaneTokenView *view, int32 open,
         || !token_is_open_delimiter(&view->tokens->tokens[open])) {
         return false;
     }
+
     close = csane_tokens_match(view, open);
     if (close < 0) {
         return false;
     }
+
     if (content) {
         *content = (TokenRange){open + 1, close};
     }
@@ -423,6 +447,7 @@ csane_tokens_unwrap(CsaneTokenView *view, TokenRange range) {
     if (!csane_tokens_subview(&local, view, range)) {
         return range;
     }
+
     for (;;) {
         TokenRange in_result_trim;
         do {
@@ -467,6 +492,7 @@ csane_tokens_balanced(CsaneTokenView *view) {
     if (view->path == NULL) {
         return token_range_is_balanced(view->tokens, view->range);
     }
+
     i = csane_tokens_next(view, view->range.first - 1);
     while (i >= view->range.first && i < view->range.end) {
         Token *token = &view->tokens->tokens[i];
@@ -475,12 +501,14 @@ csane_tokens_balanced(CsaneTokenView *view) {
             if (close < 0) {
                 return false;
             }
+
             i = csane_tokens_next(view, close);
             continue;
         }
         if (token_is_close_delimiter(token)) {
             return false;
         }
+
         i = csane_tokens_next(view, i);
     }
     return true;
@@ -514,6 +542,7 @@ csane_tokens_top_level(CsaneTokenView *view, int32 cursor,
         || !token_range_is_valid(view->tokens, view->range)) {
         return -1;
     }
+
     result = view->range.end;
     i = csane_tokens_scan_first(view);
     while (i < view->range.end) {
@@ -527,6 +556,7 @@ csane_tokens_top_level(CsaneTokenView *view, int32 cursor,
             if (close < 0) {
                 return -1;
             }
+
             i = close;
         } else if (token_is_close_delimiter(token)) {
             return -1;
@@ -542,6 +572,7 @@ csane_tokens_empty(CsaneTokenView *view) {
     if (view == NULL || view->tokens == NULL) {
         return true;
     }
+
     first = csane_tokens_next(view, view->range.first - 1);
     return first < view->range.first || first >= view->range.end;
 }
@@ -560,6 +591,7 @@ csane_tokens_split(CsaneTokenView *view, char *separator, int32 len,
     if (csane_tokens_empty(view)) {
         return 0;
     }
+
     first = view->range.first;
     i = csane_tokens_scan_first(view);
     while (i < view->range.end) {
@@ -569,6 +601,7 @@ csane_tokens_split(CsaneTokenView *view, char *separator, int32 len,
             if (close < 0) {
                 return -1;
             }
+
             i = close;
         } else if (token_is_close_delimiter(token)) {
             return -1;
@@ -605,10 +638,12 @@ csane_tokens_arguments(CsaneTokenView *view, int32 open,
     if (csane_tokens_empty(&inner)) {
         return 0;
     }
+
     count = csane_tokens_split(&inner, SL(","), args, capacity);
     if (count < 0 || count > capacity) {
         return -1;
     }
+
     for (int32 i = 0; i < count; i += 1) {
         CsaneTokenView argument;
         if (!csane_tokens_subview(&argument, &inner, args[i])
@@ -638,6 +673,7 @@ csane_tokens_assignment(CsaneTokenView *view, TokenRange *left,
         || !token_range_is_valid(view->tokens, view->range)) {
         return false;
     }
+
     chosen = view->range.end;
     i = csane_tokens_scan_first(view);
     while (i < view->range.end) {
@@ -647,6 +683,7 @@ csane_tokens_assignment(CsaneTokenView *view, TokenRange *left,
             if (close < 0) {
                 return false;
             }
+
             i = close;
         } else if (token_is_close_delimiter(token)) {
             return false;
@@ -664,6 +701,7 @@ csane_tokens_assignment(CsaneTokenView *view, TokenRange *left,
     if (chosen == view->range.end) {
         return false;
     }
+
     lhs = (TokenRange){view->range.first, chosen};
     rhs = (TokenRange){chosen + 1, view->range.end};
     if (!csane_tokens_subview(&lhs_view, view, lhs)
@@ -671,6 +709,7 @@ csane_tokens_assignment(CsaneTokenView *view, TokenRange *left,
         || csane_tokens_empty(&lhs_view) || csane_tokens_empty(&rhs_view)) {
         return false;
     }
+
     if (left) {
         *left = lhs;
     }

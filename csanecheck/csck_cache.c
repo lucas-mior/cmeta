@@ -26,6 +26,7 @@ csane_cache_stat(uint64 hash, char *path) {
     if (stat(path, &st) != 0) {
         return csane_cache_hash(hash, path, strlen32(path));
     }
+
     hash = csane_cache_hash(hash, (char *)&st.st_dev, SIZEOF(st.st_dev));
     hash = csane_cache_hash(hash, (char *)&st.st_ino, SIZEOF(st.st_ino));
     hash = csane_cache_hash(hash, (char *)&st.st_size, SIZEOF(st.st_size));
@@ -67,6 +68,7 @@ csane_cache_signature(char *path, CsaneCacheRecord *record) {
     if (stat(path, &st) != 0 || !S_ISREG(st.st_mode)) {
         return false;
     }
+
     record->source_size = (uint64)st.st_size;
     record->source_mtime = (uint64)st.st_mtim.tv_sec*UINT64_C(1000000000)
                            + (uint64)st.st_mtim.tv_nsec;
@@ -86,6 +88,7 @@ csane_cache_read(char *name, CsaneCacheRecord *expected,
     if (file == NULL) {
         return false;
     }
+
     valid = fread(&saved, SIZEOF(saved), 1, file) == 1
             && saved.magic == expected->magic
             && saved.fingerprint == expected->fingerprint
@@ -135,10 +138,12 @@ csane_cache_write(char *name, CsaneCacheRecord *record, FILE *output) {
     if (fseek(output, 0, SEEK_SET) != 0) {
         return;
     }
+
     file = fopen(temporary, "wb");
     if (file == NULL) {
         return;
     }
+
     good = fwrite(record, SIZEOF(*record), 1, file) == 1;
     remaining = record->output_len;
     while (good && remaining > 0) {

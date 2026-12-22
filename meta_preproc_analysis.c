@@ -73,12 +73,14 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
     if (analysis == NULL) {
         return false;
     }
+
     *analysis = (CPreprocessorAnalysis){0};
     if ((tokenization == NULL) || (tokenization->text == NULL)
         || (tokenization->text_len < 0)
         || (ARRAY_LEN(tokenization->tokens) < 0)) {
         return false;
     }
+
     analysis->tokenization = tokenization;
     count = ARRAY_LEN(tokenization->tokens);
     if (count > 0) {
@@ -248,6 +250,7 @@ c_preprocessor_analysis_free(CPreprocessorAnalysis *analysis) {
     if (analysis == NULL) {
         return;
     }
+
     ARRAY_FREE(analysis->directives);
     ARRAY_FREE(analysis->branches);
     ARRAY_FREE(analysis->groups);
@@ -276,6 +279,7 @@ c_preprocessor_token_context(CPreprocessorAnalysis *analysis,
         || (token_index >= ARRAY_LEN(analysis->tokenization->tokens))) {
         return false;
     }
+
     if (role) {
         *role = analysis->token_roles[token_index];
     }

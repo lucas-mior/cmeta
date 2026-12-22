@@ -28,6 +28,7 @@ pp_lookup(CMacroEnvironment *env, Token name) {
     if (item) {
         return *item;
     }
+
     if (name.kind == TOKEN_IDENT && (env->unknown_defaults || reserved)) {
         state = C_MACRO_UNKNOWN;
     }
@@ -65,6 +66,7 @@ pp_join(CMacroEnvironment *result, CMacroEnvironment *arm, bool first) {
         }
         return;
     }
+
     for (int32 i = 0; i < ARRAY_LEN(arm->bindings); i += 1) {
         Token name = arm->bindings[i].name;
         if (!pp_binding(result, name)) {
@@ -100,6 +102,7 @@ pp_expand(CMacroEnvironment *env, Token token) {
         if (item.state != C_MACRO_DEFINED) {
             return (Token){0};
         }
+
         token = item.value;
     }
     return token;
@@ -139,6 +142,7 @@ pp_integer_suffix_valid(char *suffix) {
             if (has_u) {
                 return false;
             }
+
             has_u = true;
         } else if ((*p == 'l') || (*p == 'L')) {
             if ((l_count == 2) || ((l_count == 1) && (*p != l_char))) {
@@ -147,6 +151,7 @@ pp_integer_suffix_valid(char *suffix) {
             if ((l_count == 1) && (p[-1] != l_char)) {
                 return false;
             }
+
             l_char = *p;
             l_count += 1;
         } else {
@@ -183,6 +188,7 @@ pp_eval_has_include(PpCursor *c, CMacroEnvironment *env) {
     if ((env->has_include == NULL) || !TOKEN_IS(pp_take(c), "(")) {
         return -1;
     }
+
     t = pp_take(c);
     if ((t.kind == TOKEN_LITERAL) && (t.len > 2) && (t.text[0] == '"')
         && (t.text[t.len - 1] == '"')) {
@@ -204,6 +210,7 @@ pp_eval_has_include(PpCursor *c, CMacroEnvironment *env) {
         if (end <= start) {
             return -1;
         }
+
         kind = C_PREPROCESSOR_INCLUDE_ANGLED;
         path = (Token){
             .text = c->tokens->text + start,
@@ -214,12 +221,14 @@ pp_eval_has_include(PpCursor *c, CMacroEnvironment *env) {
         if ((path.kind != TOKEN_LITERAL) || (path.len < 3)) {
             return -1;
         }
+
         if ((path.text[0] == '"') && (path.text[path.len - 1] == '"')) {
             kind = C_PREPROCESSOR_INCLUDE_QUOTED;
         } else if ((path.text[0] == '<') && (path.text[path.len - 1] == '>')) {
             if (!pp_angle_operand_is_literal(env, path)) {
                 return -1;
             }
+
             kind = C_PREPROCESSOR_INCLUDE_ANGLED;
         } else {
             return -1;
@@ -244,6 +253,7 @@ pp_expression(PpCursor *c, CMacroEnvironment *env, int32 minimum, int32 depth) {
     if (depth >= 64) {
         return -1;
     }
+
     t = pp_take(c);
     if (TOKEN_IS(t, "!")) {
         value = pp_expression(c, env, 11, depth + 1);
@@ -266,6 +276,7 @@ pp_expression(PpCursor *c, CMacroEnvironment *env, int32 minimum, int32 depth) {
         if (t.kind != TOKEN_IDENT || (parens && !TOKEN_IS(pp_take(c), ")"))) {
             return -1;
         }
+
         if (TOKEN_IS(t, "__has_include") && (env->has_include != NULL)) {
             value = 1;
         } else {
@@ -354,6 +365,7 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
     if (depth >= 128) {
         return false;
     }
+
     for (int32 i = start; i < end; i += 1) {
         CPreprocessorDirective *d = &a->directives[i];
         PpCursor c = {
@@ -440,6 +452,7 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
             if (!ok) {
                 return false;
             }
+
             i = stop;
             break;
         }
@@ -449,6 +462,7 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
             if (!c_preprocessor_define_info(tokens, d, &def)) {
                 return false;
             }
+
             item.name = tokens->tokens[def.name_token];
             if (!def.function_like
                 && def.replacement.first < def.replacement.end) {
@@ -477,6 +491,7 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
             if (name.kind != TOKEN_IDENT || c.index != c.range.end) {
                 return false;
             }
+
             c_macro_set(env, (CMacroBinding){.name = name});
             break;
         }
@@ -486,6 +501,7 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
             if (!c_preprocessor_include_info(tokens, d, &info)) {
                 return false;
             }
+
             path = (Token){
                 .text = tokens->text + info.path_source.start,
                 .len = info.path_source.end - info.path_source.start,
@@ -496,6 +512,7 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
                     || path.len < 3) {
                     return false;
                 }
+
                 if (path.text[0] == '"' && path.text[path.len - 1] == '"') {
                     info.kind = C_PREPROCESSOR_INCLUDE_QUOTED;
                 } else if (path.text[0] == '<'
@@ -505,6 +522,7 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
                     if (!pp_angle_operand_is_literal(env, path)) {
                         return false;
                     }
+
                     info.kind = C_PREPROCESSOR_INCLUDE_ANGLED;
                 } else {
                     return false;
@@ -519,6 +537,7 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
                                possible)) {
                 return false;
             }
+
             break;
         }
         case C_PREPROCESSOR_DIRECTIVE_PRAGMA: {
@@ -571,6 +590,7 @@ c_preprocessor_evaluate(CPreprocessorAnalysis *analysis, CMacroEnvironment *env,
         || ARRAY_LEN(analysis->issues)) {
         return false;
     }
+
     /* Raw analysis keeps physical tokens. Joining token spellings across
      * a splice (e.g. a macro name) requires translation-phase tokenization. */
     for (int32 i = 0; i < analysis->tokenization->text_len; i += 1) {
@@ -596,6 +616,7 @@ c_preprocessor_evaluate(CPreprocessorAnalysis *analysis, CMacroEnvironment *env,
                                          d->keyword_token) != d->tokens.end) {
             return false;
         }
+
         if (d->kind == C_PREPROCESSOR_DIRECTIVE_UNKNOWN
             && d->keyword_token >= 0) {
             Token keyword = analysis->tokenization->tokens[d->keyword_token];
@@ -622,6 +643,7 @@ c_preprocessor_evaluate(CPreprocessorAnalysis *analysis, CMacroEnvironment *env,
     if (seen == C_MACRO_UNKNOWN) {
         return false;
     }
+
     walk = (PpWalk){analysis, id, include, context};
     return pp_walk(&walk, env, 0, ARRAY_LEN(analysis->directives), possible, 0);
 }

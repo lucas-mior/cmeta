@@ -193,10 +193,12 @@ csane_layout_cast(CsaneFile *file, CsaneTokenView *view, int32 close) {
     if (!csane_layout_is(tokens, close, SL(")"))) {
         return false;
     }
+
     open = csane_tokens_match(view, close);
     if (open < 0) {
         return false;
     }
+
     previous = csane_tokens_previous(view, open);
     if (previous >= view->range.first
         && (TOKEN_IS(&tokens->tokens[previous], "if")
@@ -210,10 +212,12 @@ csane_layout_cast(CsaneFile *file, CsaneTokenView *view, int32 close) {
             || TOKEN_IS(&tokens->tokens[previous], "_Generic"))) {
         return false;
     }
+
     first = csane_tokens_next(view, open);
     if (first >= close) {
         return false;
     }
+
     for (int32 i = first; i >= 0 && i < close;) {
         Token *part = &tokens->tokens[i];
         bool primitive = csane_name_kind(part) == CSANE_NAME_PRIMITIVE;
@@ -223,11 +227,13 @@ csane_layout_cast(CsaneFile *file, CsaneTokenView *view, int32 close) {
             if (!base) {
                 return false;
             }
+
             pointer = true;
         } else if (tag) {
             if (part->kind != TOKEN_IDENT) {
                 return false;
             }
+
             tag = false;
             base = true;
             named = true;
@@ -236,6 +242,7 @@ csane_layout_cast(CsaneFile *file, CsaneTokenView *view, int32 close) {
             if (base) {
                 return false;
             }
+
             tag = true;
         } else if (csane_layout_qualifier(part)) {
             /* Qualifiers do not identify the base type by themselves. */
@@ -243,11 +250,13 @@ csane_layout_cast(CsaneFile *file, CsaneTokenView *view, int32 close) {
             if (named) {
                 return false;
             }
+
             base = true;
         } else if (type_name) {
             if (base) {
                 return false;
             }
+
             base = true;
             named = true;
         } else if (!base && part->kind == TOKEN_IDENT) {
@@ -300,6 +309,7 @@ csane_layout_type_prefix(CsaneTokenView *view, int32 first, int32 type_end) {
             && csane_name_kind(part) != CSANE_NAME_MACRO) {
             return false;
         }
+
         i = csane_tokens_next(view, i);
         if (i != type_end && (i < 0 || i >= view->range.end)) {
             return false;
@@ -459,6 +469,7 @@ csane_layout_local_prefix(CsaneTokenView *view, int32 before) {
     if (!csane_layout_type_prefix(view, first, before)) {
         return false;
     }
+
     previous = csane_tokens_previous(view, first);
     return previous < view->range.first
            || TOKEN_IS(&tokens->tokens[previous], ";")
@@ -490,6 +501,7 @@ csane_layout_inside_brackets(CsaneTokenView *view, int32 first, int32 index) {
         if (close > index) {
             return true;
         }
+
         if (close >= 0) {
             i = close;
         }
@@ -525,6 +537,7 @@ csane_layout_declarator_type(CsaneFile *file, CsaneTokenView *view,
         || tokens->tokens[close].kind != TOKEN_IDENT) {
         return false;
     }
+
     type = csane_tokens_previous(view, close);
     if (csane_layout_is(tokens, type, SL("*"))) {
         type = csane_tokens_previous(view, type);
@@ -559,6 +572,7 @@ csane_layout_pointer(CsaneFile *file, CsaneTokenView *view, int32 index,
                            SL("("))) {
         return CSANE_LAYOUT_DECLARATOR;
     }
+
     do {
         Tokenization *tokens = view->tokens;
         int32 open = -1;
@@ -744,6 +758,7 @@ csane_layout_pointer(CsaneFile *file, CsaneTokenView *view, int32 index,
     if (csane_layout_tag_prefix(view, before)) {
         return CSANE_LAYOUT_DECLARATOR;
     }
+
     if (TOKEN_IS(name, "(") && csane_layout_known_type(file, view, before)
         && (csane_layout_statement_prefix(file, view, index, before)
             || csane_layout_local_prefix(view, before))) {
@@ -776,10 +791,12 @@ csane_layout_pointer(CsaneFile *file, CsaneTokenView *view, int32 index,
     if (TOKEN_IS(name, "*")) {
         return CSANE_LAYOUT_DECLARATOR;
     }
+
     following = csane_tokens_next(view, after);
     if (following >= view->range.end) {
         return CSANE_LAYOUT_UNRESOLVED;
     }
+
     tail = &layout_tokens->tokens[following];
     if (TOKEN_IS(tail, "=") || TOKEN_IS(tail, ",")
         || TOKEN_IS(tail, "[") || TOKEN_IS(tail, "(")) {
@@ -795,6 +812,7 @@ csane_layout_pointer(CsaneFile *file, CsaneTokenView *view, int32 index,
             || csane_layout_tag_prefix(view, before)) {
             return CSANE_LAYOUT_DECLARATOR;
         }
+
         if (file->toplevel != NULL) {
             for (int32 i = 0; i < ARRAY_LEN(file->toplevel->items); i += 1) {
                 CsaneTopItem *top = &file->toplevel->items[i];
@@ -823,10 +841,12 @@ csane_layout_control_close(CsaneTokenView *view, int32 before) {
     if (!csane_layout_is(tokens, before, SL(")"))) {
         return false;
     }
+
     open = csane_tokens_match(view, before);
     if (open < 0) {
         return false;
     }
+
     keyword = csane_tokens_previous(view, open);
     return csane_layout_is(tokens, keyword, SL("if"))
            || csane_layout_is(tokens, keyword, SL("while"))
@@ -854,6 +874,7 @@ csane_layout_classify(CsaneFile *file, int32 index) {
     if (!csane_layout_code(file, index)) {
         return CSANE_LAYOUT_SKIP;
     }
+
     op = &tokens->tokens[index];
     multiply = TOKEN_IS(op, "*");
     binary = TOKEN_IS(op, "+") || TOKEN_IS(op, "-")
@@ -880,12 +901,14 @@ csane_layout_classify(CsaneFile *file, int32 index) {
     if (!multiply && !binary && !assign) {
         return CSANE_LAYOUT_SKIP;
     }
+
     region = csane_regions_at_token(file->regions, index);
     if (region < 0
         || !csane_tokens_view(&view, tokens,
                               csane_rt_tokens(file, region))) {
         return CSANE_LAYOUT_UNRESOLVED;
     }
+
     before = csane_tokens_previous(&view, index);
     after = csane_tokens_next(&view, index);
     if (before < view.range.first || after >= view.range.end) {
@@ -894,6 +917,7 @@ csane_layout_classify(CsaneFile *file, int32 index) {
         }
         return CSANE_LAYOUT_UNRESOLVED;
     }
+
     left = &tokens->tokens[before];
     right = &tokens->tokens[after];
     /* A bare operator used as one call argument has no operands in the
@@ -905,6 +929,7 @@ csane_layout_classify(CsaneFile *file, int32 index) {
             || TOKEN_IS(&tokens->tokens[after], ","))) {
         return CSANE_LAYOUT_SKIP;
     }
+
     if (!assign && (multiply || TOKEN_IS(op, "+")
                     || TOKEN_IS(op, "-") || TOKEN_IS(op, "&"))) {
         if (!csane_layout_operand_end(left)
@@ -912,6 +937,7 @@ csane_layout_classify(CsaneFile *file, int32 index) {
             || csane_layout_control_close(&view, before)) {
             return CSANE_LAYOUT_SKIP;
         }
+
         if (multiply) {
             enum CsaneLayoutOperator pointer =
                 csane_layout_pointer(file, &view, index, before, after);
@@ -944,6 +970,7 @@ csane_layout_gap(CsaneFile *file, int32 start, int32 end,
     if (start < 0 || end < start || end > file->tokens->text_len) {
         return false;
     }
+
     for (int32 i = start; i < end; i += 1) {
         if (text[i] == ' ' || text[i] == '\t') {
             space = true;
@@ -979,11 +1006,13 @@ csane_layout_spacing(CsaneFile *file, int32 index, bool tight) {
     if (!csane_tokens_view(&view, tokens, csane_rt_tokens(file, region))) {
         return false;
     }
+
     before = csane_tokens_previous(&view, index);
     after = csane_tokens_next(&view, index);
     if (before < view.range.first || after >= view.range.end) {
         return false;
     }
+
     left = &tokens->tokens[before];
     op = &tokens->tokens[index];
     right = &tokens->tokens[after];
@@ -1012,6 +1041,7 @@ csane_layout_horizontal_gap(CsaneFile *file, Token *left, Token *right) {
         if (text[i] == '\n' || text[i] == '\r') {
             return false;
         }
+
         if (text[i] == ' ' || text[i] == '\t') {
             horizontal = true;
         }
@@ -1047,6 +1077,7 @@ csane_layout_return_pointer(CsaneFile *file, int32 index) {
     if (file->toplevel == NULL) {
         return false;
     }
+
     for (int32 i = 0; i < ARRAY_LEN(file->toplevel->items); i += 1) {
         CsaneTopItem *item = &file->toplevel->items[i];
         if ((item->kind == CSANE_TOP_FUNCTION_DEFINITION
@@ -1100,6 +1131,7 @@ csane_layout_function_header_close(CsaneFile *file, int32 close) {
     if (file->toplevel == NULL) {
         return false;
     }
+
     for (int32 i = 0; i < ARRAY_LEN(file->toplevel->items); i += 1) {
         CsaneTopItem *item = &file->toplevel->items[i];
         if ((item->kind == CSANE_TOP_FUNCTION_DEFINITION
@@ -1121,6 +1153,7 @@ csane_layout_zero_initializer(Tokenization *tokens, CsaneTokenView *view,
         || tokens->tokens[first].text[0] != '0') {
         return false;
     }
+
     next = csane_tokens_next(view, first);
     return next == close;
 }
@@ -1160,6 +1193,7 @@ csane_layout_array_declaration_list(CsaneFile *file, CsaneTokenView *view,
     if (range.end <= index) {
         return false;
     }
+
     first = csane_tokens_next(view, range.first - 1);
     while (first < index && !csane_layout_known_type(file, view, first)
            && (csane_layout_qualifier(&tokens->tokens[first])
@@ -1170,6 +1204,7 @@ csane_layout_array_declaration_list(CsaneFile *file, CsaneTokenView *view,
     if (first >= index || !csane_layout_known_type(file, view, first)) {
         return false;
     }
+
     for (int32 i = csane_tokens_next(view, first); i < index;) {
         if (csane_layout_is(tokens, i, SL("="))) {
             initializer = true;
@@ -1182,6 +1217,7 @@ csane_layout_array_declaration_list(CsaneFile *file, CsaneTokenView *view,
             if (match < 0 || match >= index) {
                 return false;
             }
+
             i = match;
         }
         i = csane_tokens_next(view, i);
@@ -1205,12 +1241,14 @@ csane_layout_array_declaration(CsaneFile *file, CsaneTokenView *view,
                            SL("("))) {
         return true;
     }
+
     /* Walk back through earlier dimensions of the same declarator. */
     while (csane_layout_is(tokens, before, SL("]"))) {
         int32 open = csane_tokens_match(view, before);
         if (open < 0) {
             return false;
         }
+
         before = csane_tokens_previous(view, open);
     }
     /* Parenthesized pointer-to-array declarators: int32 (*p)[N]. */
@@ -1220,12 +1258,14 @@ csane_layout_array_declaration(CsaneFile *file, CsaneTokenView *view,
         if (open < 0 || !csane_layout_is(tokens, star, SL("*"))) {
             return false;
         }
+
         type = csane_tokens_previous(view, open);
     } else {
         if (before < view->range.first
             || tokens->tokens[before].kind != TOKEN_IDENT) {
             return false;
         }
+
         type = csane_tokens_previous(view, before);
         while (csane_layout_is(tokens, type, SL("*"))) {
             type = csane_tokens_previous(view, type);
@@ -1261,6 +1301,7 @@ csane_layout_array_alignment_check(CsaneFile *file, CsaneTokenView *view,
             if (match <= i || match >= close) {
                 return;
             }
+
             i = match;
             continue;
         }
@@ -1304,6 +1345,7 @@ csane_layout_array_wrap_check(CsaneFile *file, CsaneTokenView *view,
         || !csane_wrap_safe(file, open, close, false)) {
         return;
     }
+
     while (start > 0 && tokens->text[start - 1] != '\n') {
         start -= 1;
     }
@@ -1347,6 +1389,7 @@ csane_layout_arith_consume(CsaneArithParser *parser,
                             text, text_len)) {
         return false;
     }
+
     parser->current = csane_tokens_next(&parser->view, parser->current);
     return true;
 }
@@ -1363,6 +1406,7 @@ csane_layout_arith_operand(CsaneArithParser *parser, int32 depth) {
     if (first >= parser->end || depth > 64) {
         return -1;
     }
+
     if (csane_layout_is(tokens, first, SL("+"))
         || csane_layout_is(tokens, first, SL("-"))
         || csane_layout_is(tokens, first, SL("*"))
@@ -1393,6 +1437,7 @@ csane_layout_arith_operand(CsaneArithParser *parser, int32 depth) {
             if (close <= index || close >= parser->end) {
                 return -1;
             }
+
             parser->current = csane_tokens_next(&parser->view, close);
         } else if (csane_layout_is(tokens, index, SL("."))
                    || csane_layout_is(tokens, index, SL("->"))) {
@@ -1401,6 +1446,7 @@ csane_layout_arith_operand(CsaneArithParser *parser, int32 depth) {
                 || tokens->tokens[field].kind != TOKEN_IDENT) {
                 return -1;
             }
+
             parser->current = csane_tokens_next(&parser->view, field);
         } else {
             break;
@@ -1416,6 +1462,7 @@ csane_layout_arith_expression(CsaneArithParser *parser, int32 precedence,
     if (first < 0) {
         return -1;
     }
+
     while (parser->current < parser->end) {
         int32 right;
         int32 rank;
@@ -1443,6 +1490,7 @@ csane_layout_arith_expression(CsaneArithParser *parser, int32 precedence,
         if (right >= parser->end) {
             return -1;
         }
+
         {
             CsaneArithParser *in_parser = parser;
             int32 in_anchor = first;
@@ -1523,20 +1571,24 @@ csane_layout_trailing_comma_check(CsaneFile *file, int32 in_open) {
                               csane_rt_tokens(file, region))) {
         return;
     }
+
     equal = csane_tokens_previous(&view, in_open);
     if (equal < view.range.first
         || !TOKEN_IS(&tokens->tokens[equal], "=")) {
         return;
     }
+
     close = csane_tokens_match(&view, in_open);
     if (close < 0
         || csane_layout_zero_initializer(tokens, &view, in_open, close)) {
         return;
     }
+
     last = csane_tokens_previous(&view, close);
     if (last <= in_open || TOKEN_IS(&tokens->tokens[last], ",")) {
         return;
     }
+
     for (int32 i = csane_tokens_previous(&view, equal);
          i >= view.range.first; i = csane_tokens_previous(&view, i)) {
         if (TOKEN_IS(&tokens->tokens[i], ";")
@@ -1594,11 +1646,13 @@ csane_layout_designated_initializer_check(CsaneFile *file, int32 in_open) {
         || !csane_tokens_view(&view, tokens, csane_rt_tokens(file, region))) {
         return;
     }
+
     close = csane_tokens_match(&view, in_open);
     if (close < 0
         || csane_layout_zero_initializer(tokens, &view, in_open, close)) {
         return;
     }
+
     for (int32 i = csane_tokens_next(&view, in_open); i < close;
          i = csane_tokens_next(&view, i)) {
         if (TOKEN_IS(&tokens->tokens[i], ".")) {
@@ -1620,12 +1674,14 @@ csane_layout_designated_initializer_check(CsaneFile *file, int32 in_open) {
             if (match < 0 || match >= close) {
                 return;
             }
+
             i = match;
         }
     }
     if (!designator) {
         return;
     }
+
     first = csane_tokens_next(&view, in_open);
     last = csane_tokens_previous(&view, close);
     start = tokenization_token_location(tokens, in_open);
@@ -1687,6 +1743,7 @@ csane_layout_compound_literal_start(CsaneFile *file, CsaneTokenView *view,
     if (open_brace < view->range.first) {
         return -1;
     }
+
     cast_close = csane_layout_ternary_prev(view, open_brace);
     if (cast_close < view->range.first
         || !csane_layout_is(tokens, cast_close, SL(")"))
@@ -1720,6 +1777,7 @@ csane_layout_ternary_bounds(CsaneFile *file, CsaneTokenView *view,
             if (close <= i || close >= view->range.end) {
                 return false;
             }
+
             i = csane_layout_ternary_next(view, close);
             continue;
         }
@@ -1727,6 +1785,7 @@ csane_layout_ternary_bounds(CsaneFile *file, CsaneTokenView *view,
             || TOKEN_IS(token, "}") || TOKEN_IS(token, ";")) {
             return false;
         }
+
         if (TOKEN_IS(token, "?")) {
             nested += 1;
         } else if (TOKEN_IS(token, ":")) {
@@ -1754,6 +1813,7 @@ csane_layout_ternary_bounds(CsaneFile *file, CsaneTokenView *view,
                 if (open < view->range.first) {
                     return false;
                 }
+
                 cond_start = open;
                 cur = open;
                 expect_operand = false;
@@ -1765,6 +1825,7 @@ csane_layout_ternary_bounds(CsaneFile *file, CsaneTokenView *view,
                 if (open < view->range.first) {
                     return false;
                 }
+
                 cond_start = open;
                 cur = open;
                 expect_operand = false;
@@ -1784,6 +1845,7 @@ csane_layout_ternary_bounds(CsaneFile *file, CsaneTokenView *view,
             }
             return false;
         }
+
         prev = csane_layout_ternary_prev(view, cur);
         if (prev < view->range.first) {
             break;
@@ -1812,6 +1874,7 @@ csane_layout_ternary_bounds(CsaneFile *file, CsaneTokenView *view,
                 if (open < view->range.first) {
                     return false;
                 }
+
                 cond_start = open;
                 cur = open;
                 continue;
@@ -1850,6 +1913,7 @@ csane_layout_ternary_bounds(CsaneFile *file, CsaneTokenView *view,
             if (open < view->range.first) {
                 return false;
             }
+
             cond_start = open;
             cur = open;
             continue;
@@ -1899,6 +1963,7 @@ csane_layout_ternary_bounds(CsaneFile *file, CsaneTokenView *view,
                 if (close <= i || close >= view->range.end) {
                     return false;
                 }
+
                 false_end = close;
                 i = csane_layout_ternary_next(view, close);
                 continue;
@@ -1913,6 +1978,7 @@ csane_layout_ternary_bounds(CsaneFile *file, CsaneTokenView *view,
                 if (close <= i || close >= view->range.end) {
                     return false;
                 }
+
                 false_end = close;
                 i = csane_layout_ternary_next(view, close);
                 continue;
@@ -1959,6 +2025,7 @@ csane_layout_ternary_bounds(CsaneFile *file, CsaneTokenView *view,
         if (nested_false != 0 || false_end < 0) {
             return false;
         }
+
         *false_end_out = false_end;
     }
 
@@ -1990,6 +2057,7 @@ csane_layout_ternary_check(CsaneFile *file, int32 question) {
                != C_PP_TOKEN_MACRO_REPLACEMENT)) {
         return;
     }
+
     region = csane_regions_at_token(file->regions, question);
     if (region < 0
         || !csane_tokens_view(&view, tokens, csane_rt_tokens(file, region))
@@ -2063,6 +2131,7 @@ csane_layout_tokens_equal(Tokenization *tokens, TokenRange a, TokenRange b) {
         || !csane_tokens_view(&vb, tokens, b)) {
         return false;
     }
+
     ia = csane_layout_ternary_next(&va, va.range.first - 1);
     ib = csane_layout_ternary_next(&vb, vb.range.first - 1);
     while (ia < va.range.end && ib < vb.range.end) {
@@ -2072,6 +2141,7 @@ csane_layout_tokens_equal(Tokenization *tokens, TokenRange a, TokenRange b) {
             || memcmp64(ta->text, tb->text, ta->len) != 0) {
             return false;
         }
+
         any = true;
         ia = csane_layout_ternary_next(&va, ia);
         ib = csane_layout_ternary_next(&vb, ib);
@@ -2091,10 +2161,12 @@ csane_layout_cond_contains_seq(Tokenization *tokens, TokenRange cond,
         || !csane_tokens_view(&vs, tokens, seq)) {
         return false;
     }
+
     first_s = csane_layout_ternary_next(&vs, vs.range.first - 1);
     if (first_s >= vs.range.end) {
         return false;
     }
+
     for (int32 i = csane_layout_ternary_next(&vc, vc.range.first - 1);
          i < vc.range.end; i = csane_layout_ternary_next(&vc, i)) {
         bool member = prev >= 0
@@ -2131,6 +2203,7 @@ csane_layout_ternary_mutated(CsaneFile *file, TokenRange stmt_range,
     if (!csane_tokens_view(&view, tokens, stmt_range)) {
         return false;
     }
+
     for (int32 i = csane_layout_ternary_next(&view, view.range.first - 1);
          i < view.range.end; i = csane_layout_ternary_next(&view, i)) {
         Token *token = &tokens->tokens[i];
@@ -2228,6 +2301,7 @@ csane_layout_ternary_mutated(CsaneFile *file, TokenRange stmt_range,
                                                (TokenRange){lhs_first, i})) {
                 return true;
             }
+
             continue;
         }
         {
@@ -2365,6 +2439,7 @@ csane_layout_check(CsaneFile *file) {
     if (file->is_ryu || csane_layout_generated(file->path, file->path_len)) {
         return;
     }
+
     for (int32 i = 0; i < ARRAY_LEN(file->tokens->tokens); i += 1) {
         Token *outer_op = &file->tokens->tokens[i];
         enum CsaneLayoutOperator kind = CSANE_LAYOUT_SKIP;

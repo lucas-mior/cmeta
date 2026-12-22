@@ -54,6 +54,7 @@ c_preprocessor_token_is_line_splice(Tokenization *tokenization,
     if ((token_index < 0) || (token_index >= ARRAY_LEN(tokenization->tokens))) {
         return false;
     }
+
     token = &tokenization->tokens[token_index];
     if (!TOKEN_IS(token, "\\")) {
         return false;
@@ -85,6 +86,7 @@ c_preprocessor_next_token(Tokenization *tokenization, TokenRange range,
     if (!token_range_is_valid(tokenization, range)) {
         return -1;
     }
+
     if (token_index < range.first) {
         result = range.first;
     } else {
@@ -105,10 +107,12 @@ preprocessor_trim_range(Tokenization *tokenization, TokenRange range) {
     if (!token_range_is_valid(tokenization, range)) {
         return (TokenRange){-1, -1};
     }
+
     first = c_preprocessor_next_token(tokenization, range, range.first - 1);
     if (first >= range.end) {
         return (TokenRange){range.end, range.end};
     }
+
     last = range.end - 1;
     while ((last >= range.first)
            && preprocessor_token_is_trivia(tokenization, last)) {
@@ -176,6 +180,7 @@ preprocessor_directive_from_source(Tokenization *tokenization,
         || (source.end > tokenization->text_len)) {
         return false;
     }
+
     tokens.first = tokenization_token_at_or_after_offset(tokenization,
                                                          source.start);
     tokens.end = tokenization_token_at_or_after_offset(tokenization,
@@ -183,6 +188,7 @@ preprocessor_directive_from_source(Tokenization *tokenization,
     if (!token_range_is_valid(tokenization, tokens)) {
         return false;
     }
+
     first = c_preprocessor_next_token(tokenization, tokens, tokens.first - 1);
     if ((first >= tokens.end)
         || !preprocessor_token_is_hash(&tokenization->tokens[first])) {
@@ -217,15 +223,18 @@ c_preprocessor_directive_at(Tokenization *tokenization, int32 token_index,
         || (token_index >= ARRAY_LEN(tokenization->tokens))) {
         return false;
     }
+
     token = &tokenization->tokens[token_index];
     if (!preprocessor_token_is_hash(token)) {
         return false;
     }
+
     start = tokenization_logical_line_start_offset(tokenization, token->offset);
     end = preprocessor_logical_line_end_offset(tokenization, start);
     if (end < 0) {
         return false;
     }
+
     source = (SourceRange){start, end};
     if (!preprocessor_directive_from_source(tokenization, source, result)) {
         return false;
@@ -247,12 +256,14 @@ c_preprocessor_directive_containing(Tokenization *tokenization,
         || (token_index >= ARRAY_LEN(tokenization->tokens))) {
         return false;
     }
+
     token = &tokenization->tokens[token_index];
     start = tokenization_logical_line_start_offset(tokenization, token->offset);
     end = preprocessor_logical_line_end_offset(tokenization, start);
     if (end < 0) {
         return false;
     }
+
     source = (SourceRange){start, end};
     return preprocessor_directive_from_source(tokenization, source, result);
 }
@@ -276,6 +287,7 @@ c_preprocessor_define_info(Tokenization *tokenization,
         || !token_range_is_valid(tokenization, directive->tokens)) {
         return false;
     }
+
     name = c_preprocessor_next_token(tokenization, directive->tokens,
                                      directive->keyword_token);
     if ((name >= directive->tokens.end)
@@ -325,6 +337,7 @@ c_preprocessor_define_info(Tokenization *tokenization,
         if (close < 0) {
             return false;
         }
+
         info.function_like = true;
         info.open_paren_token = next;
         info.close_paren_token = close;
@@ -365,6 +378,7 @@ c_preprocessor_define_parameter_count(Tokenization *tokenization,
         || !token_range_is_valid(tokenization, define->parameters)) {
         return 0;
     }
+
     parameters = preprocessor_trim_range(tokenization, define->parameters);
     if (parameters.first >= parameters.end) {
         return 0;
@@ -394,6 +408,7 @@ c_preprocessor_define_parameter(Tokenization *tokenization,
         || !token_range_is_valid(tokenization, define->parameters)) {
         return false;
     }
+
     parameters = preprocessor_trim_range(tokenization, define->parameters);
     if (parameters.first >= parameters.end) {
         return false;
@@ -418,6 +433,7 @@ c_preprocessor_define_parameter(Tokenization *tokenization,
         if (comma >= parameters.end) {
             return false;
         }
+
         first = comma + 1;
     }
 }
@@ -435,6 +451,7 @@ c_preprocessor_include_info(Tokenization *tokenization,
         || !token_range_is_valid(tokenization, directive->tokens)) {
         return false;
     }
+
     first = c_preprocessor_next_token(tokenization, directive->tokens,
                                       directive->keyword_token);
     if (first >= directive->tokens.end) {
@@ -483,6 +500,7 @@ c_preprocessor_include_info(Tokenization *tokenization,
         if (close < 0) {
             return false;
         }
+
         start = first_token->offset + first_token->len;
         end = tokenization->tokens[close].offset;
         if (end <= start) {
@@ -509,6 +527,7 @@ c_preprocessor_include_info(Tokenization *tokenization,
         if (trimmed.first >= trimmed.end) {
             return false;
         }
+
         info.kind = C_PREPROCESSOR_INCLUDE_COMPUTED;
         info.path_tokens = trimmed;
         info.path_source = token_range_source_range(tokenization, trimmed);

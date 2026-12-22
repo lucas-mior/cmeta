@@ -31,6 +31,7 @@ csane_status_reference(CsaneFile *file, int32 token_index, TokenRange body) {
         && file->preprocessor->token_directives[token_index] >= 0) {
         return false;
     }
+
     previous = tokenization_previous_significant(file->tokens, token_index);
     next = tokenization_next_significant(file->tokens, token_index);
     if ((previous >= body.first
@@ -63,6 +64,7 @@ csane_status_check(CsaneFile *file) {
     if (file->toplevel == NULL || file->regions == NULL) {
         return;
     }
+
     if (!file->in_cbase && realpath(file->path, resolved) != NULL) {
         int32 resolved_len = strlen32(resolved);
         int32 longest = -1;

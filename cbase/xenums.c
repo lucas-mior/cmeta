@@ -664,6 +664,7 @@ CAT(ENUM_PREFIX_, parse_loose)(char *string, int32 string_len) {
         if (!matched) {
             return XENUM_INVALID_PARSE_RESULT;
         }
+
         matched_any = true;
     }
 
