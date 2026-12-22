@@ -612,8 +612,8 @@ parameters or arguments on the same line. If they span lines, put each one
 alone on its line. This includes a string and its `<string>_len`, a value and
 `LENGTH(value)`, and a string with `opt_strlen32(string)` or
 `strlen32(string)`. The same layout rule applies to other related names, such
-as `items`/`nitems`, `axis_x`/`axis_y`, `box_width`/`box_height`, `upper` and
-`lower`, etc.
+as `items`/`nitems`, `axis_x`/`axis_y`, `box_width`/`box_height`,
+`start`/`stop`, `upper` and `lower`, etc.
 
 ### Public name/path APIs with optional explicit lengths
 

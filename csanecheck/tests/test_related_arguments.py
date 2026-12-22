@@ -106,6 +106,48 @@ class RelatedArgumentsTests(unittest.TestCase):
             "existing_width_height_pair": (
                 "    work(prefix, box_width,\n"
                 "         box_height);\n", [3]),
+            "start_stop_pair": (
+                "    work(prefix, start,\n"
+                "         stop);\n", [3]),
+            "start_stop_separate_lines": (
+                "    work(prefix,\n"
+                "         &start,\n"
+                "         &stop);\n", [4]),
+            "start_stop_joined": (
+                "    work(prefix, start, stop);\n", []),
+            "start_stop_suffix_word": (
+                "    work(prefix, body_start,\n"
+                "         body_stop);\n", [3]),
+            "start_stop_prefix_word": (
+                "    work(prefix, start_token,\n"
+                "         stop_token);\n", [3]),
+            "start_stop_middle_word": (
+                "    work(prefix, a_start_b,\n"
+                "         a_stop_b);\n", [3]),
+            "start_stop_repeated_word": (
+                "    work(prefix, start_start,\n"
+                "         start_stop);\n", [3]),
+            "start_stop_members": (
+                "    work(prefix, range->start,\n"
+                "         range->stop);\n", [3]),
+            "start_stop_different_owners": (
+                "    work(prefix, a->start,\n"
+                "         b->stop);\n", []),
+            "start_stop_different_prefix": (
+                "    work(prefix, a_start,\n"
+                "         b_stop);\n", []),
+            "start_stop_different_suffix": (
+                "    work(prefix, start_a,\n"
+                "         stop_b);\n", []),
+            "start_stop_not_whole_words": (
+                "    work(prefix, restart,\n"
+                "         restop);\n", []),
+            "start_stop_longer_words": (
+                "    work(prefix, started,\n"
+                "         stoped);\n", []),
+            "stop_start_reversed": (
+                "    work(prefix, stop,\n"
+                "         start);\n", []),
             "length_shared_first_line": (
                 "    work(prefix, items,\n"
                 "         LENGTH(items));\n", [3]),
@@ -287,6 +329,9 @@ class RelatedArgumentsTests(unittest.TestCase):
                 "header_xy_pair": (
                     "void work(int32 prefix, int32 axis_x,\n"
                     "          int32 axis_y) {}\n", [2]),
+                "declaration_start_stop_pair": (
+                    "void work(int32 prefix, int32 start,\n"
+                    "          int32 stop);\n", [2]),
                 "declaration_separate_lines": (
                     "void work(int32 prefix,\n"
                     "          char *string,\n"

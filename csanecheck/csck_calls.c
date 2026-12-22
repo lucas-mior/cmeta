@@ -339,6 +339,22 @@ csane_calls_related(Token *a, Token *b) {
             return true;
         }
     }
+    /* start and stop share a prefix, so compare at each word boundary. */
+    if (a->len == b->len + 1) {
+        for (int32 i = 0; i + 5 <= a->len; i += 1) {
+            int32 suffix = i + 5;
+
+            if ((i == 0 || a->text[i - 1] == '_')
+                && (suffix == a->len || a->text[suffix] == '_')
+                && STREQUAL(a->text + i, 5, "start")
+                && STREQUAL(b->text + i, 4, "stop")
+                && !memcmp64(a->text, b->text, i)
+                && !memcmp64(a->text + suffix, b->text + suffix - 1,
+                             a->len - suffix)) {
+                return true;
+            }
+        }
+    }
     return false;
 }
 
