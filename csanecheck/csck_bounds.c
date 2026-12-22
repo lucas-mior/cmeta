@@ -113,6 +113,142 @@ csane_bounds_index_expression(CsaneFile *file, TokenRange range) {
     return true;
 }
 
+/* Match a repeatable value expression for BETWEEN: optional leading '*',
+ * identifier, member accesses, and balanced subscripts without calls or
+ * side-effect operators. */
+static bool
+csane_bounds_value_expression(CsaneFile *file, TokenRange range) {
+    Tokenization *tokens = file->tokens;
+    CsaneTokenView view;
+    int32 i;
+
+    range = csane_bounds_unwrap(file, range);
+    i = token_range_first_significant(tokens, range);
+    if (i < 0 || i >= range.end) {
+        return false;
+    }
+
+    while (i < range.end && csane_bounds_token(file, i, SL("*"))) {
+        i = tokenization_next_significant(tokens, i);
+    }
+    if (i >= range.end || tokens->tokens[i].kind != TOKEN_IDENT) {
+        return false;
+    }
+
+    i = tokenization_next_significant(tokens, i);
+    view = csane_tokens_full(tokens);
+    while (i < range.end) {
+        int32 close;
+
+        if (csane_bounds_token(file, i, SL("."))
+            || csane_bounds_token(file, i, SL("->"))) {
+            i = tokenization_next_significant(tokens, i);
+            if (i >= range.end || tokens->tokens[i].kind != TOKEN_IDENT) {
+                return false;
+            }
+
+            i = tokenization_next_significant(tokens, i);
+            continue;
+        }
+        if (!csane_bounds_token(file, i, SL("["))) {
+            return false;
+        }
+
+        close = csane_tokens_match(&view, i);
+        if (close < 0 || close >= range.end) {
+            return false;
+        }
+
+        for (int32 k = tokenization_next_significant(tokens, i); k < close;
+             k = tokenization_next_significant(tokens, k)) {
+            Token *part = &tokens->tokens[k];
+            if (TOKEN_IS(part, "(") || TOKEN_IS(part, "++")
+                || TOKEN_IS(part, "--") || c_token_assign_op(part)) {
+                return false;
+            }
+        }
+        i = tokenization_next_significant(tokens, close);
+    }
+    return true;
+}
+
+typedef struct CsaneBoundsClause {
+    bool valid;
+    int32 first_token;
+    enum CBinaryOp op;
+    TokenRange lhs;
+    TokenRange rhs;
+} CsaneBoundsClause;
+
+static int32
+csane_bounds_next(CsaneTokenView *view, int32 index) {
+    Tokenization *tokens = view->tokens;
+    int32 next = csane_tokens_next(view, index);
+
+    while (next < view->range.end && TOKEN_IS(&tokens->tokens[next], "\\")) {
+        next = csane_tokens_next(view, next);
+    }
+    return next;
+}
+
+static int32
+csane_bounds_prev(CsaneTokenView *view, int32 index) {
+    Tokenization *tokens = view->tokens;
+    int32 prev = csane_tokens_previous(view, index);
+
+    while (prev >= view->range.first && TOKEN_IS(&tokens->tokens[prev], "\\")) {
+        prev = csane_tokens_previous(view, prev);
+    }
+    return prev;
+}
+
+static bool
+csane_bounds_boundary(Token *token, bool is_and) {
+    return TOKEN_IS(token, ";") || TOKEN_IS(token, ",")
+           || TOKEN_IS(token, "?") || TOKEN_IS(token, ":")
+           || (is_and && TOKEN_IS(token, "||"))
+           || c_token_assign_op(token)
+           || TOKEN_IS(token, "return") || TOKEN_IS(token, "case");
+}
+
+static bool
+csane_bounds_pair_match(CsaneFile *file, CsaneBoundsClause *a,
+                        CsaneBoundsClause *b, bool is_and, bool lhs_only) {
+    Tokenization *tokens = file->tokens;
+    TokenRange a_vals[2] = {a->lhs, a->rhs};
+    TokenRange b_vals[2] = {b->lhs, b->rhs};
+    bool a_lower[2];
+    bool b_lower[2];
+    int32 sides = (lhs_only || !is_and) ? 1 : 2;
+
+    if (!a->valid || !b->valid) {
+        return false;
+    }
+
+    if (is_and) {
+        a_lower[0] = a->op == C_BINARY_OP_GE;
+        a_lower[1] = a->op == C_BINARY_OP_LE;
+        b_lower[0] = b->op == C_BINARY_OP_GE;
+        b_lower[1] = b->op == C_BINARY_OP_LE;
+    } else {
+        a_lower[0] = a->op == C_BINARY_OP_LT;
+        a_lower[1] = a->op == C_BINARY_OP_GT;
+        b_lower[0] = b->op == C_BINARY_OP_LT;
+        b_lower[1] = b->op == C_BINARY_OP_GT;
+    }
+    for (int32 sa = 0; sa < sides; sa += 1) {
+        for (int32 sb = 0; sb < sides; sb += 1) {
+            if (a_lower[sa] != b_lower[sb]
+                && token_range_significant_equal(tokens, a_vals[sa],
+                                                 tokens, b_vals[sb])
+                && csane_bounds_value_expression(file, a_vals[sa])) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 void
 csane_bounds_check(CsaneFile *file) {
     if (file->is_ryu || file->regions == NULL) {
@@ -431,6 +567,229 @@ csane_bounds_check(CsaneFile *file) {
                              "use ASSERT_BETWEEN for adjacent bounds");
             _i5_done: ;
         } while (false);
+    }
+    if (ENDS_WITH(file->path, file->path_len, ".meta.h")) {
+        return;
+    }
+
+    for (int32 op_i = 0; op_i < ARRAY_LEN(file->tokens->tokens); op_i += 1) {
+        Tokenization *tokens = file->tokens;
+        Token *op_tok = &tokens->tokens[op_i];
+        bool is_and = TOKEN_IS(op_tok, "&&");
+        bool is_or = TOKEN_IS(op_tok, "||");
+        int32 region;
+        CsaneSourceRegion *source;
+        CsaneTokenView view;
+        int32 left_start;
+        int32 left_delim = -1;
+        int32 cursor;
+        bool has_earlier = false;
+        TokenRange raw[32];
+        CsaneBoundsClause clauses[32];
+        bool used[32] = {0};
+        int32 count = 0;
+
+        if (!is_and && !is_or) {
+            continue;
+        }
+        region = csane_regions_at_token(file->regions, op_i);
+        if (region < 0) {
+            continue;
+        }
+        source = &file->regions->items[region];
+        if (source->kind != CSANE_REGION_CODE
+            && source->kind != CSANE_REGION_MACRO_REPLACEMENT) {
+            continue;
+        }
+        if (source->kind == CSANE_REGION_MACRO_REPLACEMENT
+            && file->preprocessor && file->preprocessor->token_directives) {
+            CPreprocessorAnalysis *pp = file->preprocessor;
+            int32 dir_i = pp->token_directives[op_i];
+            CPreprocessorDefine def = {0};
+            if (dir_i >= 0 && dir_i < ARRAY_LEN(pp->directives)) {
+                CPreprocessorDirective *dir = &pp->directives[dir_i];
+                if (c_preprocessor_define_info(tokens, dir, &def)
+                    && def.name_token >= 0) {
+                    Token *m = &tokens->tokens[def.name_token];
+                    if (TOKEN_IS(m, "BETWEEN")
+                        || TOKEN_IS(m, "ASSERT_BETWEEN")) {
+                        continue;
+                    }
+                }
+            }
+        }
+        if (!csane_tokens_view(&view, tokens, source->tokens)) {
+            continue;
+        }
+
+        cursor = csane_bounds_prev(&view, op_i);
+        left_start = op_i;
+        while (cursor >= view.range.first) {
+            Token *tok = &tokens->tokens[cursor];
+            if (TOKEN_IS(tok, ")") || TOKEN_IS(tok, "]")
+                || TOKEN_IS(tok, "}")) {
+                int32 open = csane_tokens_match(&view, cursor);
+                if (open < view.range.first) {
+                    break;
+                }
+                left_start = open;
+                cursor = csane_bounds_prev(&view, open);
+                continue;
+            }
+            if (TOKEN_IS(tok, "(") || TOKEN_IS(tok, "[")
+                || TOKEN_IS(tok, "{")) {
+                left_delim = cursor;
+                break;
+            }
+            if (TOKEN_IS(tok, op_tok->text, op_tok->len)) {
+                has_earlier = true;
+                break;
+            }
+            if (csane_bounds_boundary(tok, is_and)) {
+                break;
+            }
+            left_start = cursor;
+            cursor = csane_bounds_prev(&view, cursor);
+        }
+        if (has_earlier || left_start >= op_i) {
+            continue;
+        }
+
+        raw[0] = (TokenRange){left_start, op_i};
+        count = 1;
+        cursor = csane_bounds_next(&view, op_i);
+        {
+            int32 clause_start = cursor;
+            while (cursor < view.range.end && count < LENGTH(raw)) {
+                Token *tok = &tokens->tokens[cursor];
+                if (TOKEN_IS(tok, "(") || TOKEN_IS(tok, "[")
+                    || TOKEN_IS(tok, "{")) {
+                    int32 close = csane_tokens_match(&view, cursor);
+                    if (close <= cursor || close >= view.range.end) {
+                        break;
+                    }
+                    cursor = csane_bounds_next(&view, close);
+                    continue;
+                }
+                if (TOKEN_IS(tok, ")") || TOKEN_IS(tok, "]")
+                    || TOKEN_IS(tok, "}")
+                    || csane_bounds_boundary(tok, is_and)) {
+                    break;
+                }
+                if (TOKEN_IS(tok, op_tok->text, op_tok->len)) {
+                    raw[count] = (TokenRange){clause_start, cursor};
+                    count += 1;
+                    cursor = csane_bounds_next(&view, cursor);
+                    clause_start = cursor;
+                    continue;
+                }
+                cursor = csane_bounds_next(&view, cursor);
+            }
+            if (count < LENGTH(raw) && clause_start < cursor) {
+                raw[count] = (TokenRange){clause_start, cursor};
+                count += 1;
+            }
+        }
+        if (count < 2) {
+            continue;
+        }
+        if (is_and && count == 2 && left_delim >= view.range.first
+            && TOKEN_IS(&tokens->tokens[left_delim], "(")) {
+            int32 callee = csane_bounds_prev(&view, left_delim);
+            if (callee >= view.range.first
+                && TOKEN_IS(&tokens->tokens[callee], "ASSERT")) {
+                continue;
+            }
+        }
+
+        for (int32 c = 0; c < count; c += 1) {
+            TokenRange range = raw[c];
+            CsaneTokenView comp;
+            int32 rel_idx = -1;
+            int32 rel_prec = c_binary_op_precedence(C_BINARY_OP_GE);
+            int32 j;
+
+            clauses[c] = (CsaneBoundsClause){0};
+            if (source->kind == CSANE_REGION_MACRO_REPLACEMENT) {
+                int32 f = csane_bounds_next(&view, range.first - 1);
+                if (f < range.end) {
+                    range.first = f;
+                }
+            }
+            range = csane_tokens_unwrap(&view, range);
+            if (!csane_tokens_subview(&comp, &view, range)) {
+                continue;
+            }
+            for (j = csane_bounds_next(&comp, range.first - 1); j < range.end;
+                 j = csane_bounds_next(&comp, j)) {
+                Token *tok = &tokens->tokens[j];
+                enum CBinaryOp bop = c_token_binary_op(tok);
+                int32 prec = c_binary_op_precedence(bop);
+                bool wanted;
+
+                if (is_and) {
+                    wanted = bop == C_BINARY_OP_GE || bop == C_BINARY_OP_LE;
+                } else {
+                    wanted = bop == C_BINARY_OP_LT || bop == C_BINARY_OP_GT;
+                }
+
+                if (token_is_open_delimiter(tok)) {
+                    j = csane_tokens_match(&comp, j);
+                    if (j < 0) {
+                        break;
+                    }
+                } else if (wanted && rel_idx < 0) {
+                    rel_idx = j;
+                    clauses[c].op = bop;
+                } else if ((prec > 0 && prec <= rel_prec)
+                           || c_token_assign_op(tok)
+                           || TOKEN_IS(tok, "?") || TOKEN_IS(tok, ":")
+                           || TOKEN_IS(tok, ",")) {
+                    break;
+                }
+            }
+            if (j < range.end || rel_idx < 0
+                || csane_bounds_next(&comp, rel_idx) >= range.end) {
+                continue;
+            }
+            clauses[c].first_token = csane_bounds_next(&comp, range.first - 1);
+            clauses[c].lhs = csane_tokens_unwrap(&comp,
+                                                 (TokenRange){range.first,
+                                                              rel_idx});
+            clauses[c].rhs = csane_tokens_unwrap(&comp,
+                                                 (TokenRange){rel_idx + 1,
+                                                              range.end});
+            clauses[c].valid = clauses[c].first_token < range.end;
+        }
+
+        for (int32 pass = 0; pass < 2; pass += 1) {
+            bool lhs_only = pass == 0;
+            for (int32 a = 0; a < count; a += 1) {
+                if (used[a] || !clauses[a].valid) {
+                    continue;
+                }
+                for (int32 b = a + 1; b < count; b += 1) {
+                    if (used[b] || !clauses[b].valid) {
+                        continue;
+                    }
+                    if (csane_bounds_pair_match(file, &clauses[a], &clauses[b],
+                                                is_and, lhs_only)) {
+                        int32 offset =
+                            tokens->tokens[clauses[a].first_token].offset;
+                        char *message = is_and
+                                        ? "use BETWEEN(value, min, max) for "
+                                          "inclusive bounds"
+                                        : "use !BETWEEN(value, min, max) for "
+                                          "out-of-range bounds";
+                        used[a] = true;
+                        used[b] = true;
+                        csane_rule_issue(file, offset, SL("STYLE-BETWEEN"),
+                                         message);
+                        break;
+                    }
+                }
+            }
+        }
     }
 }
 
