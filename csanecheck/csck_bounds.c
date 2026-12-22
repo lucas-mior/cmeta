@@ -212,6 +212,48 @@ csane_bounds_boundary(Token *token, bool is_and) {
 }
 
 static bool
+csane_bounds_is_char_literal(CsaneFile *file, TokenRange range) {
+    Tokenization *tokens = file->tokens;
+    CsaneTokenView view = csane_tokens_full(tokens);
+    int32 first;
+    int32 next;
+    Token *token;
+    int32 quote;
+
+    range = csane_bounds_unwrap(file, range);
+    first = token_range_first_significant(tokens, range);
+    if (first < 0 || first >= range.end) {
+        return false;
+    }
+
+    while (first < range.end && TOKEN_IS(&tokens->tokens[first], "(")) {
+        int32 close = csane_tokens_match(&view, first);
+        if (close < 0 || close >= range.end) {
+            return false;
+        }
+
+        range = csane_bounds_unwrap(file, (TokenRange){close + 1, range.end});
+        first = token_range_first_significant(tokens, range);
+        if (first < 0 || first >= range.end) {
+            return false;
+        }
+    }
+
+    next = tokenization_next_significant(tokens, first);
+    if (next < range.end) {
+        return false;
+    }
+
+    token = &tokens->tokens[first];
+    if (token->kind != TOKEN_LITERAL) {
+        return false;
+    }
+
+    quote = literal_quote_index(token->text, token->len, 0);
+    return quote >= 0 && token->text[quote] == '\'';
+}
+
+static bool
 csane_bounds_pair_match(CsaneFile *file, CsaneBoundsClause *a,
                         CsaneBoundsClause *b, bool is_and, bool lhs_only) {
     Tokenization *tokens = file->tokens;
@@ -242,6 +284,11 @@ csane_bounds_pair_match(CsaneFile *file, CsaneBoundsClause *a,
                 && token_range_significant_equal(tokens, a_vals[sa],
                                                  tokens, b_vals[sb])
                 && csane_bounds_value_expression(file, a_vals[sa])) {
+                if (csane_bounds_is_char_literal(file, a_vals[1 - sa])
+                    || csane_bounds_is_char_literal(file, b_vals[1 - sb])) {
+                    return false;
+                }
+
                 return true;
             }
         }
