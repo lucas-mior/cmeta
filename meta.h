@@ -76,25 +76,25 @@
     XX(C_ASSIGN_OP_BIT_XOR, "^=")      \
     XX(C_ASSIGN_OP_BIT_OR,  "|=")
 
-#define C_BINARY_OP_FIELDS              \
-    XX(C_BINARY_OP_MUL, "*")            \
-    XX(C_BINARY_OP_DIV, "/")            \
-    XX(C_BINARY_OP_MOD, "%")            \
-    XX(C_BINARY_OP_ADD, "+")            \
-    XX(C_BINARY_OP_SUB, "-")            \
-    XX(C_BINARY_OP_SHL, "<<")           \
-    XX(C_BINARY_OP_SHR, ">>")           \
-    XX(C_BINARY_OP_LT, "<")             \
-    XX(C_BINARY_OP_LE, "<=")            \
-    XX(C_BINARY_OP_GT, ">")             \
-    XX(C_BINARY_OP_GE, ">=")            \
-    XX(C_BINARY_OP_EQ, "==")            \
-    XX(C_BINARY_OP_NE, "!=")            \
-    XX(C_BINARY_OP_BIT_AND, "&")        \
-    XX(C_BINARY_OP_BIT_XOR, "^")        \
-    XX(C_BINARY_OP_BIT_OR, "|")         \
-    XX(C_BINARY_OP_LOGICAL_AND, "&&")   \
-    XX(C_BINARY_OP_LOGICAL_OR, "||")
+#define C_BINARY_OP_FIELDS                             \
+    XX(C_BINARY_OP_MUL,         "*")                   \
+    XX(C_BINARY_OP_DIV,         "/")                   \
+    XX(C_BINARY_OP_MOD,         "%")                   \
+    XX(C_BINARY_OP_ADD,         "+")                   \
+    XX(C_BINARY_OP_SUB,         "-")                   \
+    XX(C_BINARY_OP_SHL,         "<<")                  \
+    XX(C_BINARY_OP_SHR,         ">>")                  \
+    XX(C_BINARY_OP_LT,          "<")                   \
+    XX(C_BINARY_OP_LE,          "<=")                  \
+    XX(C_BINARY_OP_GT,          ">")                   \
+    XX(C_BINARY_OP_GE,          ">=")                  \
+    XX(C_BINARY_OP_EQ,          "==")                  \
+    XX(C_BINARY_OP_NE,          "!=")                  \
+    XX(C_BINARY_OP_BIT_AND,     "&")                   \
+    XX(C_BINARY_OP_BIT_XOR,     "^")                   \
+    XX(C_BINARY_OP_BIT_OR,      "|")                   \
+    XX(C_BINARY_OP_LOGICAL_AND, "&&")                  \
+    XX(C_BINARY_OP_LOGICAL_OR,  "||")
 
 #define C_MEMBER_OP_FIELDS      \
     XX(C_MEMBER_OP_DOT, ".")    \
