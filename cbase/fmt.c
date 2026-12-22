@@ -837,7 +837,7 @@ fmt_integer_prefix(FormatSpec *spec, FormatIntegerValue value,
         return 0;
     }
     if (spec->conversion == 'o') {
-        if (value.magnitude == 0 && digit_len == 0) {
+        if (value.magnitude == 0 && digit_len <= 0) {
             prefix[0] = '0';
             return 1;
         }
