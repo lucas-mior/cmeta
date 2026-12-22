@@ -728,7 +728,9 @@ csane_run(int32 argc, char **argv) {
             while ((count = fread(buffer, 1, SIZEOF(buffer), capture)) > 0) {
                 fwrite(buffer, 1, count, stdout);
             }
+            /* Failed name loads suppress findings only for this run. */
             if (status != 2 && BETWEEN(output_len, 0, 16*1024*1024)
+                && !(is_c && graph.scan_load_failed)
                 && csane_cache_signature(path, &after)
                 && after.source_size == record.source_size
                 && after.source_mtime == record.source_mtime

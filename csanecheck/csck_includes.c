@@ -154,6 +154,131 @@ csane_include_resolve_quoted(CsaneIncludeGraph *graph, int32 index,
     return;
 }
 
+/* References can also be physically written in an included header.
+ * Retain original source text to compare names without hash collisions. */
+static void
+csane_include_names_collect(CsaneIncludeNode *node, Tokenization *tokens) {
+    for (int32 i = 0; i < ARRAY_LEN(tokens->tokens); i += 1) {
+        Token *token = &tokens->tokens[i];
+        CsaneIncludeName reference;
+        int32 previous;
+
+        if (token->kind != TOKEN_IDENT) {
+            continue;
+        }
+        previous = tokenization_previous_significant(tokens, i);
+        if (previous >= 0
+            && (TOKEN_IS(&tokens->tokens[previous], ".")
+                || TOKEN_IS(&tokens->tokens[previous], "->")
+                || TOKEN_IS(&tokens->tokens[previous], "struct")
+                || TOKEN_IS(&tokens->tokens[previous], "union")
+                || TOKEN_IS(&tokens->tokens[previous], "enum")
+                || TOKEN_IS(&tokens->tokens[previous], "goto"))) {
+            continue;
+        }
+        reference.offset = token->offset;
+        reference.len = token->len;
+        ARRAY_PUSH(node->names, reference);
+    }
+    return;
+}
+
+#if OS_UNIX
+static bool
+csane_include_node_unchanged(CsaneIncludeNode *node) {
+    struct stat st;
+
+    return stat(node->path, &st) == 0 && S_ISREG(st.st_mode)
+           && node->device == (uint64)st.st_dev
+           && node->inode == (uint64)st.st_ino
+           && node->source_size == (uint64)st.st_size
+           && node->source_mtime
+              == (uint64)st.st_mtim.tv_sec*UINT64_C(1000000000)
+                 + (uint64)st.st_mtim.tv_nsec
+           && node->source_ctime
+              == (uint64)st.st_ctim.tv_sec*UINT64_C(1000000000)
+                 + (uint64)st.st_ctim.tv_nsec;
+}
+
+/* Load and validate the whole name section before the index borrows from it. */
+static bool
+csane_scan_names_load(CsaneIncludeGraph *graph, CsaneIncludeNode *node) {
+    char scan_path[128];
+    FILE *file;
+    CsaneScanCacheHeader hdr;
+    uint32 pos = 0;
+    bool ok;
+
+    if (node->scan_name_bytes == 0) {
+        return false;
+    }
+
+    csane_scan_cache_path(node, scan_path, SIZEOF(scan_path));
+    file = fopen(scan_path, "rb");
+    if (file == NULL) {
+        return false;
+    }
+
+    ok = fread(&hdr, SIZEOF(hdr), 1, file) == 1
+         && hdr.magic == CSANE_SCAN_MAGIC
+         && hdr.exe_fingerprint == graph->scan_exe_fingerprint
+         && hdr.source_size == node->source_size
+         && hdr.source_mtime == node->source_mtime
+         && hdr.source_ctime == node->source_ctime
+         && hdr.name_count == node->scan_name_count
+         && hdr.name_bytes == node->scan_name_bytes
+         && fseek(file, (long)node->scan_name_offset, SEEK_SET) == 0;
+    if (ok) {
+        node->scan_name_blob = malloc2(node->scan_name_bytes);
+        ok = fread(node->scan_name_blob, 1, node->scan_name_bytes, file)
+             == node->scan_name_bytes
+             && fgetc(file) == EOF;
+    }
+    fclose(file);
+    for (uint32 i = 0; ok && i < node->scan_name_count; i += 1) {
+        uint32 nlen;
+
+        if (node->scan_name_bytes - pos < 4) {
+            ok = false;
+            break;
+        }
+        memcpy64(&nlen, node->scan_name_blob + pos, 4);
+        pos += 4;
+        if (nlen == 0 || nlen > node->scan_name_bytes - pos) {
+            ok = false;
+            break;
+        }
+        pos += nlen;
+    }
+    return ok && pos == node->scan_name_bytes;
+}
+
+/* A lost or damaged summary must not change findings: recover the names from
+ * the source, provided it is still the file the graph was built from. */
+static bool
+csane_scan_names_recover(CsaneIncludeNode *node) {
+    char *source = NULL;
+    int32 length = read_entire_file(node->path, &source);
+    Tokenization tokens;
+
+    if (length < 0 || source == NULL) {
+        return false;
+    }
+    if ((uint64)length != node->source_size
+        || !csane_include_node_unchanged(node)) {
+        free2(source, (int64)length + 1);
+        return false;
+    }
+
+    tokens = tokenize(source, length);
+    csane_include_names_collect(node, &tokens);
+    free_tokenization(&tokens);
+    node->source = source;
+    node->source_len = length;
+    return true;
+}
+#endif
+
 static void
 csane_include_graph_scan(CsaneIncludeGraph *graph, int32 index) {
     char *source = NULL;
@@ -181,7 +306,7 @@ csane_include_graph_scan(CsaneIncludeGraph *graph, int32 index) {
                               SIZEOF(scan_path));
         file = fopen(scan_path, "rb");
         if (file != NULL) {
-            CsaneScanCacheHeader hdr;
+            CsaneScanCacheHeader hdr = {0};
             bool ok = fread(&hdr, SIZEOF(hdr), 1, file) == 1
                       && hdr.magic == CSANE_SCAN_MAGIC
                       && hdr.exe_fingerprint == graph->scan_exe_fingerprint
@@ -368,47 +493,14 @@ csane_include_graph_scan(CsaneIncludeGraph *graph, int32 index) {
         csane_include_resolve_quoted(graph, index, argument->text + 1,
                                      name_len, conditional, c_include);
     }
-    /* References can also be physically written in a included header.
-     * Retain original source text to compare names without hash collisions. */
-    for (int32 i = 0; i < ARRAY_LEN(tokens.tokens); i += 1) {
-        Token *token = &tokens.tokens[i];
-        CsaneIncludeName reference;
-        int32 previous;
-
-        if (token->kind != TOKEN_IDENT) {
-            continue;
-        }
-        previous = tokenization_previous_significant(&tokens, i);
-        if (previous >= 0
-            && (TOKEN_IS(&tokens.tokens[previous], ".")
-                || TOKEN_IS(&tokens.tokens[previous], "->")
-                || TOKEN_IS(&tokens.tokens[previous], "struct")
-                || TOKEN_IS(&tokens.tokens[previous], "union")
-                || TOKEN_IS(&tokens.tokens[previous], "enum")
-                || TOKEN_IS(&tokens.tokens[previous], "goto"))) {
-            continue;
-        }
-        reference.offset = token->offset;
-        reference.len = token->len;
-        ARRAY_PUSH(graph->nodes[index].names, reference);
-    }
+    csane_include_names_collect(&graph->nodes[index], &tokens);
     graph->nodes[index].source = source;
     graph->nodes[index].source_len = length;
 #if OS_UNIX
     if (graph->scan_cache_enabled && graph->nodes[index].identity_valid
         && graph->nodes[index].signature_valid) {
         CsaneIncludeNode *node = &graph->nodes[index];
-        struct stat st;
-        bool stable = stat(node->path, &st) == 0 && S_ISREG(st.st_mode)
-                      && node->device == (uint64)st.st_dev
-                      && node->inode == (uint64)st.st_ino
-                      && node->source_size == (uint64)st.st_size
-                      && node->source_mtime
-                         == (uint64)st.st_mtim.tv_sec*UINT64_C(1000000000)
-                            + (uint64)st.st_mtim.tv_nsec
-                      && node->source_ctime
-                         == (uint64)st.st_ctim.tv_sec*UINT64_C(1000000000)
-                            + (uint64)st.st_ctim.tv_nsec;
+        bool stable = csane_include_node_unchanged(node);
 
         if (stable && req_bytes <= 4*1024*1024) {
             int32 cap = 256;
@@ -739,6 +831,29 @@ csane_graph_foreign_ref(CsaneIncludeGraph *graph, int32 definition,
         for (int32 i = 0; i < ARRAY_LEN(graph->nodes); i += 1) {
             CsaneIncludeNode *node = &graph->nodes[i];
 
+#if OS_UNIX
+            if (node->scan_cached && node->scan_name_count > 0) {
+                if (csane_scan_names_load(graph, node)) {
+                    uint32 pos = 0;
+
+                    for (uint32 j = 0; j < node->scan_name_count; j += 1) {
+                        uint32 nlen;
+
+                        memcpy64(&nlen, node->scan_name_blob + pos, 4);
+                        csane_graph_index_insert(graph, i,
+                                                 node->scan_name_blob + pos + 4,
+                                                 (int32)nlen);
+                        pos += 4 + nlen;
+                    }
+                    graph->scan_name_loads += 1;
+                    continue;
+                }
+                if (!csane_scan_names_recover(node)) {
+                    graph->scan_load_failed = true;
+                    return true;
+                }
+            }
+#endif
             if (node->source != NULL) {
                 for (int32 j = 0; j < ARRAY_LEN(node->names); j += 1) {
                     CsaneIncludeName *ref = &node->names[j];
@@ -748,66 +863,6 @@ csane_graph_foreign_ref(CsaneIncludeGraph *graph, int32 definition,
                                              ref->len);
                 }
             }
-#if OS_UNIX
-            else if (node->scan_cached && node->scan_name_bytes > 0) {
-                char scan_path[128];
-                FILE *file;
-                CsaneScanCacheHeader hdr;
-                bool ok = false;
-
-                csane_scan_cache_path(node, scan_path, SIZEOF(scan_path));
-                file = fopen(scan_path, "rb");
-                if (file != NULL) {
-                    ok = fread(&hdr, SIZEOF(hdr), 1, file) == 1
-                         && hdr.magic == CSANE_SCAN_MAGIC
-                         && hdr.exe_fingerprint == graph->scan_exe_fingerprint
-                         && hdr.source_size == node->source_size
-                         && hdr.source_mtime == node->source_mtime
-                         && hdr.source_ctime == node->source_ctime
-                         && hdr.name_count == node->scan_name_count
-                         && hdr.name_bytes == node->scan_name_bytes
-                         && fseek(file, (long)node->scan_name_offset,
-                                  SEEK_SET) == 0;
-                    if (ok) {
-                        node->scan_name_blob = malloc2(node->scan_name_bytes);
-                        ok = fread(node->scan_name_blob, 1,
-                                   node->scan_name_bytes, file)
-                             == node->scan_name_bytes;
-                    }
-                    fclose(file);
-                }
-                if (ok) {
-                    uint32 pos = 0;
-
-                    for (uint32 j = 0; j < node->scan_name_count; j += 1) {
-                        uint32 nlen;
-
-                        if (pos + 4 > node->scan_name_bytes) {
-                            ok = false;
-                            break;
-                        }
-                        memcpy64(&nlen, node->scan_name_blob + pos, 4);
-                        if (nlen == 0
-                            || nlen > node->scan_name_bytes - (pos + 4)) {
-                            ok = false;
-                            break;
-                        }
-                        csane_graph_index_insert(graph, i,
-                                                 node->scan_name_blob + pos + 4,
-                                                 (int32)nlen);
-                        pos += 4 + nlen;
-                    }
-                    if (pos != node->scan_name_bytes) {
-                        ok = false;
-                    }
-                }
-                if (!ok) {
-                    graph->scan_load_failed = true;
-                    return true;
-                }
-                graph->scan_name_loads += 1;
-            }
-#endif
         }
     }
 

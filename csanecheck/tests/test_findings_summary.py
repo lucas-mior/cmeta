@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Verify that csanecheck summarizes emitted rule findings."""
 
+import os
 from pathlib import Path
+import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -283,6 +286,109 @@ class FindingsSummaryTests(unittest.TestCase):
         self.assertEqual(updated.returncode, 0,
                          updated.stdout + updated.stderr)
         self.assertNotIn("STYLE-STATIC-ONCE", updated.stdout)
+
+    def run_profiled(self, *names):
+        cmd = [str(CSANE), "--no-project-config", "--config",
+               str(self.policy)]
+        for name in names:
+            cmd += ["--file", name]
+        result = subprocess.run(
+            cmd, cwd=self.root, text=True, capture_output=True, check=False,
+            env=dict(os.environ, CSANECHECK_PROFILE="1"))
+        self.assertIn(result.returncode, (0, 1), result.stderr)
+        graph = re.search(r"^profile graph_nodes=.*$", result.stderr, re.M)
+        self.assertIsNotNone(graph, result.stderr)
+        counters = {key: int(value) for key, value
+                    in re.findall(r"(\w+)=(\d+)", graph.group())}
+        return result, counters
+
+    def assert_matches_fresh(self, warm, *names):
+        shutil.rmtree(self.root / ".cache")
+        fresh, _ = self.run_profiled(*names)
+        self.assertEqual((warm.returncode, warm.stdout),
+                         (fresh.returncode, fresh.stdout))
+
+    def scan_file_for(self, name):
+        directory = self.root / ".cache" / "csanecheck"
+        matches = [path for path in directory.glob("*.scan")
+                   if name.encode("utf-8") in path.read_bytes()]
+        self.assertEqual(len(matches), 1, matches)
+        return matches[0]
+
+    @unittest.skipUnless(os.name == "posix", "cache requires POSIX")
+    def test_scan_summaries_supply_foreign_names(self):
+        definition = self.root / "definition.c"
+        consumer = self.root / "consumer.c"
+        names = ("definition.c", "consumer.c")
+        definition.write_text("static int helper(void) { return 1; }\n",
+                              encoding="utf-8")
+        cases = (
+            ("int caller(void) { return helper(); }\n", False),
+            # Members and tags are not references to the function.
+            ("struct helper;\n"
+             "int caller(struct helper *p) { return p->helper; }\n", True),
+        )
+        for body, expected in cases:
+            with self.subTest(expected=expected):
+                consumer.write_text('#include "definition.c"\n' + body,
+                                    encoding="utf-8")
+                self.run_profiled(*names)
+                unchanged, counters = self.run_profiled(*names)
+                self.assertEqual(counters["graph_tokenized_bytes"], 0)
+                self.assertEqual(counters["scan_hits"], 2)
+
+                with definition.open("a", encoding="utf-8") as file:
+                    file.write("/* edited */\n")
+                edited, counters = self.run_profiled(*names)
+                self.assertEqual(counters["scan_hits"], 1)
+                self.assertEqual(counters["scan_misses"], 1)
+                self.assertEqual(counters["scan_name_loads"], 1)
+                self.assertEqual("STYLE-STATIC-ONCE" in edited.stdout,
+                                 expected, edited.stdout)
+                self.assert_matches_fresh(edited, *names)
+
+    @unittest.skipUnless(os.name == "posix", "cache requires POSIX")
+    def test_damaged_scan_summary_does_not_suppress_findings(self):
+        definition = self.root / "definition.c"
+        consumer = self.root / "consumer.c"
+        names = ("definition.c", "consumer.c")
+        definition.write_text("static int helper(void) { return 1; }\n",
+                              encoding="utf-8")
+        consumer.write_text('#include "definition.c"\n'
+                            "int consumer_marker;\n", encoding="utf-8")
+        initial, _ = self.run_profiled(*names)
+        self.assertIn("STYLE-STATIC-ONCE", initial.stdout)
+
+        # The include section stays valid; only the name section is damaged.
+        summary = self.scan_file_for("consumer_marker")
+        summary.write_bytes(summary.read_bytes()[:-1])
+        with definition.open("a", encoding="utf-8") as file:
+            file.write("/* edited */\n")
+        edited, counters = self.run_profiled(*names)
+        self.assertEqual(counters["scan_hits"], 1)
+        self.assertEqual(counters["scan_name_loads"], 0)
+        self.assertIn("STYLE-STATIC-ONCE", edited.stdout)
+        self.assert_matches_fresh(edited, *names)
+
+    @unittest.skipUnless(os.name == "posix", "symlinks require POSIX")
+    def test_scan_summary_resolves_includes_from_the_current_path(self):
+        # One physical file has different relative includes per directory.
+        for name in ("one", "two"):
+            (self.root / name).mkdir()
+        (self.root / "one/shared.c").write_text(
+            '#include "local.c"\nstatic int helper(void) { return 1; }\n',
+            encoding="utf-8")
+        (self.root / "two/shared.c").symlink_to("../one/shared.c")
+        (self.root / "one/local.c").write_text(
+            "int caller(void) { return helper(); }\n", encoding="utf-8")
+        (self.root / "two/local.c").write_text("int other;\n",
+                                               encoding="utf-8")
+        used, _ = self.run_profiled("one/shared.c")
+        self.assertNotIn("STYLE-STATIC-ONCE", used.stdout)
+        alias, counters = self.run_profiled("two/shared.c")
+        self.assertEqual(counters["scan_hits"], 1)
+        self.assertIn("STYLE-STATIC-ONCE", alias.stdout)
+        self.assert_matches_fresh(alias, "two/shared.c")
 
     def test_statistics_and_summary_agree(self):
         result = self.run_checker("--stats")
