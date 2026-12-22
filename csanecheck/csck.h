@@ -33,6 +33,13 @@ typedef struct CsanePatterns {
     CsanePattern *items;
 } CsanePatterns;
 
+/* Leading function parameters, with '|' marking where the first line break
+ * must be when the parameters do not fit on a single line. */
+typedef struct CsaneParamBreak {
+    Tokenization pattern;
+    String message;
+} CsaneParamBreak;
+
 typedef struct CsanePolicy {
     CsanePaths never_names;
     CsanePaths cbase_names;
@@ -45,6 +52,7 @@ typedef struct CsanePolicy {
     CsanePatterns rule_exemptions;
     CsanePatterns macro_exemptions;
     CsanePatterns typedef_exemptions;
+    CsaneParamBreak *param_breaks;
     int32 default_columns;
     bool skip_project_config;
 } CsanePolicy;

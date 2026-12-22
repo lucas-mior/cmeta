@@ -391,6 +391,31 @@ csane_load_names(CsanePaths *names, char *path, int32 path_len) {
     return ok;
 }
 
+/* Load an automatically discovered policy file, if it exists, only once. */
+static bool
+csane_policy_load(CsanePolicy *policy, char *path, int32 path_len) {
+    char resolved[PATH_MAX];
+    int32 resolved_len;
+
+    if (policy->skip_project_config || !csane_exists(path, path_len)) {
+        return true;
+    }
+    if (realpath(path, resolved) == NULL) {
+        return false;
+    }
+
+    resolved_len = strnlen32(resolved, PATH_MAX);
+    for (int32 i = 0; i < strflex_list_len(&policy->configs.strings); i += 1) {
+        StrFlex *config = policy->configs.strings.items[i];
+
+        if (STREQUAL(config->data, config->len, resolved, resolved_len)) {
+            return true;
+        }
+    }
+    return csane_paths_add(&policy->configs, resolved, resolved_len)
+           && csane_policy_config(policy, resolved, resolved_len);
+}
+
 /* Load project-level policy configuration and register cbase roots. This also
  * supports projects using cbase as a standalone source directory.
  */
@@ -449,34 +474,14 @@ csane_policy_project(CsanePolicy *policy, char *project, int32 project_len) {
         names = csane_join_path(project, project_len, SL("csanecheck.conf"),
                                 &names_len);
     }
-    if (!policy->skip_project_config && csane_exists(names, names_len)) {
-        char resolved_config[PATH_MAX];
-        bool loaded = false;
+    ok = csane_policy_load(policy, names, names_len) && ok;
+    free2(names, names_len + 1);
 
-        if (realpath(names, resolved_config) == NULL) {
-            ok = false;
-        } else {
-            int32 config_len = strnlen32(resolved_config, PATH_MAX);
-            int32 count = strflex_list_len(&policy->configs.strings);
-            for (int32 i = 0; i < count; i += 1) {
-                if (STREQUAL(policy->configs.strings.items[i]->data,
-                             policy->configs.strings.items[i]->len,
-                             resolved_config, config_len)) {
-                    loaded = true;
-                    break;
-                }
-            }
-            if (!loaded) {
-                loaded = csane_paths_add(&policy->configs, resolved_config,
-                                         config_len);
-                ok = loaded && ok;
-                if (loaded) {
-                    ok = csane_policy_config(policy, resolved_config,
-                                             config_len) && ok;
-                }
-            }
-        }
-    }
+    /* cbase/ may be shared among projects, so rules that make sense only for
+     * one of them have their own file. */
+    names = csane_join_path(project, project_len,
+                            SL(".csanecheck-extras.conf"), &names_len);
+    ok = csane_policy_load(policy, names, names_len) && ok;
     free2(names, names_len + 1);
     free2(cbase, cbase_len + 1);
     return ok;
@@ -521,6 +526,8 @@ csane_policy_source(CsanePolicy *policy, char *source, int32 source_len) {
         int32 cbase_len;
         int32 leaf_len;
         bool found;
+        char *extras;
+        int32 extras_len;
 
         /* An explicit source inside a conventional source directory still
          * establishes its project, even without policy name files. This
@@ -556,8 +563,12 @@ csane_policy_source(CsanePolicy *policy, char *source, int32 source_len) {
                                 SL("csanecheck.conf"), &names_len);
         cbase = csane_join_path(resolved, resolved_len,
                                 SL("cbase/csanecheck.conf"), &cbase_len);
+        extras = csane_join_path(resolved, resolved_len,
+                                 SL(".csanecheck-extras.conf"), &extras_len);
         found = csane_exists(names, names_len)
-                || csane_exists(cbase, cbase_len);
+                || csane_exists(cbase, cbase_len)
+                || csane_exists(extras, extras_len);
+        free2(extras, extras_len + 1);
         free2(names, names_len + 1);
         free2(cbase, cbase_len + 1);
         if (!found) {
@@ -622,6 +633,13 @@ csane_policy_free(CsanePolicy *policy) {
     csane_patterns_free(&policy->rule_exemptions);
     csane_patterns_free(&policy->macro_exemptions);
     csane_patterns_free(&policy->typedef_exemptions);
+    for (int32 i = 0; i < ARRAY_LEN(policy->param_breaks); i += 1) {
+        CsaneParamBreak *rule = &policy->param_breaks[i];
+
+        free_tokenization(&rule->pattern);
+        str_free(&rule->message);
+    }
+    ARRAY_FREE(policy->param_breaks);
     *policy = (CsanePolicy){0};
     return;
 }
@@ -654,6 +672,52 @@ csane_word(char *line, int32 line_len, int32 *offset, char **word) {
         *offset += 1;
     }
     return end - start;
+}
+
+/* Parse the operand of break-params, a prefix of a C parameter list:
+ *     CySystem *sys, f64 t, | f64 *restrict ?
+ * Only identifiers, '*' and the wildcard '?' may form a parameter. */
+static bool
+csane_policy_add_break(CsanePolicy *policy, char *text, int32 text_len) {
+    CsaneParamBreak rule = {0};
+    Tokenization *pattern = &rule.pattern;
+    TokenRange before;
+    SourceRange source;
+    int32 bar = -1;
+    bool empty = true; /* No token of the current parameter was seen yet. */
+    bool valid = true;
+
+    *pattern = tokenize_copy(text, text_len, 0);
+    for (int32 i = tokenization_next_significant(pattern, -1);
+         valid && i < ARRAY_LEN(pattern->tokens);
+         i = tokenization_next_significant(pattern, i)) {
+        Token *token = &pattern->tokens[i];
+
+        if (TOKEN_IS(token, ",")) {
+            valid = !empty;
+            empty = true;
+        } else if (TOKEN_IS(token, "|")) {
+            valid = empty && bar < 0
+                    && tokenization_previous_significant(pattern, i) >= 0;
+            bar = i;
+        } else {
+            valid = token->kind == TOKEN_IDENT || TOKEN_IS(token, "*")
+                    || TOKEN_IS(token, "?");
+            empty = false;
+        }
+    }
+    if (!valid || empty || bar < 0) {
+        free_tokenization(pattern);
+        return false;
+    }
+
+    before = token_range_trim_trivia(pattern, (TokenRange){0, bar});
+    source = token_range_source_range(pattern, before);
+    str_printf(&rule.message,
+               "first parameter line break must be right after '%.*s'",
+               source.end - source.start, pattern->text + source.start);
+    ARRAY_PUSH(policy->param_breaks, rule);
+    return true;
 }
 
 static bool
@@ -760,6 +824,7 @@ static StrFlex *csane_known_rules[] = {
     SFLIT("FMT-FUNC-ALIGN"),
     SFLIT("FMT-FUNC-DECL-FIRST"),
     SFLIT("FMT-FUNC-WRAP"),
+    SFLIT("FMT-PARAM-BREAK"),
     SFLIT("FMT-STRING-SPLIT"),
     SFLIT("FMT-LITERAL-ALIGN"),
     SFLIT("FMT-ARG-ALIGN"),
@@ -888,6 +953,17 @@ csane_policy_config(CsanePolicy *policy, char *filename, int32 filename_len) {
 
             if (key == NULL || key[0] == '#') {
                 _i13_result = true;
+                goto _i13_done;
+            }
+            if (STREQUAL(key, key_len, "break-params")) {
+                _i13_result = csane_policy_add_break(policy,
+                                                     _i13_line + offset,
+                                                     _i13_line_len - offset);
+                if (!_i13_result) {
+                    error2("%.*s:%d: break-params expects leading parameters"
+                           " with one '|' after a comma\n",
+                           filename_len, filename, lineno);
+                }
                 goto _i13_done;
             }
             first_len = csane_word(_i13_line, _i13_line_len, &offset, &first);
