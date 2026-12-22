@@ -1863,6 +1863,7 @@ fmt_decode_binary128_ldouble(ldouble value, FormatBinaryFloat *parts) {
     parts->precision_bits = LDBL_MANT_DIG;
     parts->negative = negative;
     parts->zero = false;
+
     return 0;
 }
 #endif
