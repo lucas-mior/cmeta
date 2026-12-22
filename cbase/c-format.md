@@ -887,6 +887,60 @@ static void function_with_multiple_arguments(MyStruct *handle,
                                              double a, double b);
 ```
 
+When a function header needs more than one line, group consecutive parameters
+of type `f64 *restrict` according to how many of them there are:
+- 2: put them together on the same line, if they fit.
+- 3: put all of them on the same line, or each alone on its own line.
+- 4 or more: group them 2 by 2, one pair per line. If the count is odd, the last
+  one is left without a pair. If a pair does not fit on one line, put each of
+  its parameters on its own line.
+
+```c
+// bad
+static void
+system_step(CySystem *sys, f64 t, f64 *restrict x,
+            f64 *restrict u, int32 nsteps, int32 nsubsteps) {
+
+// good
+static void
+system_step(CySystem *sys, f64 t,
+            f64 *restrict x, f64 *restrict u, int32 nsteps, int32 nsubsteps) {
+
+// bad
+static void
+system_output(CySystem *sys, f64 t,
+              f64 *restrict x, f64 *restrict u,
+              f64 *restrict y) {
+
+// good
+static void
+system_output(CySystem *sys, f64 t,
+              f64 *restrict x, f64 *restrict u, f64 *restrict y) {
+
+// also good
+static void
+system_output(CySystem *sys, f64 t,
+              f64 *restrict x,
+              f64 *restrict u,
+              f64 *restrict y) {
+
+// bad
+static void
+system_dynamics(CySystem *sys, f64 t,
+                f64 *restrict x, f64 *restrict u, f64 *restrict p,
+                f64 *restrict xdot) {
+
+// good
+static void
+system_dynamics(CySystem *sys, f64 t,
+                f64 *restrict x, f64 *restrict u,
+                f64 *restrict p, f64 *restrict xdot) {
+```
+
+The checker reports `FMT-RESTRICT-GROUP` for definitions and prototypes. Headers
+whose parameters are all on one line are exempt, as are groups containing
+comments or preprocessor directives.
+
 In calls/definitions/headers, keep a variable with its `_len`, an array with
 `LENGTH(array)`, or a string with `opt_strlen32(string)` or `strlen32(string)`
 on the same line. The same name-based pairing rules apply to struct and union
