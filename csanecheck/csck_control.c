@@ -134,6 +134,62 @@ csane_control_comparator(Token *token) {
 /* Require the closing brace on the same physical line as the header, and
  * no trailing comment or other statement after it. */
 
+static bool
+csane_control_call_args_fit(Tokenization *tokens,
+                            int32 call_open, int32 call_close,
+                            int32 tail_end, int32 first_prefix_width,
+                            int32 column_limit) {
+    CsaneTokenView args;
+    int32 first_arg;
+
+    if (first_prefix_width < 0 || first_prefix_width >= column_limit
+        || !csane_tokens_view(&args, tokens,
+                              (TokenRange){call_open + 1, call_close})) {
+        return false;
+    }
+
+    first_arg = csane_tokens_next(&args, call_open);
+    if (first_arg >= call_close) {
+        int32 tail_width =
+            csane_wrap_flat_length(tokens->text,
+                                   tokens->tokens[call_close].offset,
+                                   tail_end, column_limit);
+
+        return (tail_width >= 0)
+               && (first_prefix_width + tail_width <= column_limit);
+    }
+
+    for (int32 arg = first_arg; arg < call_close;) {
+        int32 comma = csane_tokens_top_level(&args, arg - 1, SL(","));
+        int32 start = tokens->tokens[arg].offset;
+        int32 end;
+        int32 width;
+
+        if (comma < 0) {
+            return false;
+        }
+
+        if (comma < call_close) {
+            end = tokens->tokens[comma].offset + 1;
+        } else {
+            end = tail_end;
+        }
+        width = csane_wrap_flat_length(tokens->text, start, end, column_limit);
+        if (width < 0 || (first_prefix_width + width > column_limit)) {
+            return false;
+        }
+
+        if (comma == call_close) {
+            break;
+        }
+        arg = csane_tokens_next(&args, comma);
+        if (arg >= call_close) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /* Within an if condition, prefer starting a call on the assignment line
  * and wrapping its arguments. Only require this when the first argument and
  * every aligned continuation fit the configured column limit. */
@@ -153,6 +209,7 @@ csane_control_if_assignment_wrap(CsaneFile *file, CsaneStatement *stmt) {
     int32 first_arg;
     int32 arg_column;
     int32 line_start;
+    int32 close_end;
     int32 width;
 
     if (stmt->kind != CSANE_STMT_IF || file->column_limit <= 0
@@ -219,11 +276,13 @@ csane_control_if_assignment_wrap(CsaneFile *file, CsaneStatement *stmt) {
         line_start -= 1;
     }
     /* A header that fits entirely is already handled by FMT-IF-WRAP. */
+    close_end = tokens->tokens[close].offset + tokens->tokens[close].len;
     {
         SourceLocation location = tokenization_token_location(tokens, close);
         int32 line_end = tokenization_physical_line_end_offset(tokens,
                                                                location.line);
         int32 full_width;
+        int32 tail = close_end;
 
         while (line_end > line_start
                && (tokens->text[line_end - 1] == '\n'
@@ -235,6 +294,13 @@ csane_control_if_assignment_wrap(CsaneFile *file, CsaneStatement *stmt) {
 
         if (BETWEEN(full_width, 0, file->column_limit)) {
             return;
+        }
+
+        while (tail < line_end && tokens->text[tail] == ' ') {
+            tail += 1;
+        }
+        if (tail < line_end && tokens->text[tail] == '{') {
+            close_end = tail + 1;
         }
     }
     arg_column = csane_wrap_flat_length(tokens->text, line_start,
@@ -254,9 +320,11 @@ csane_control_if_assignment_wrap(CsaneFile *file, CsaneStatement *stmt) {
             return;
         }
 
-        end = comma < call_close ? tokens->tokens[comma].offset + 1
-                                 : tokens->tokens[close].offset
-                                       + tokens->tokens[close].len;
+        if (comma < call_close) {
+            end = tokens->tokens[comma].offset + 1;
+        } else {
+            end = close_end;
+        }
         width = csane_wrap_flat_length(tokens->text, start, end,
                                        file->column_limit);
         if (width < 0 || (arg != first_arg && width + arg_column
@@ -437,6 +505,162 @@ csane_control_if_comparator_wrap(CsaneFile *file, CsaneStatement *stmt) {
         csane_rule_issue(file, tokens->tokens[comparison].offset,
                          SL("FMT-IF-COMPARATOR-WRAP"),
                          "final comparison fits on the preceding if line");
+        return;
+    }
+
+    {
+        CsaneTokenView lhs_view;
+        TokenRange lhs;
+        int32 assignment = -1;
+        int32 callee_start;
+        int32 cursor;
+        int32 call_open;
+        int32 call_close;
+        int32 line_start;
+        int32 if_col;
+        int32 callee_len;
+        int32 assign_line_width;
+        int32 call_indent;
+        bool assignment_broken;
+
+        if (!csane_tokens_view(&lhs_view, tokens,
+                               (TokenRange){condition.first, comparison})) {
+            return;
+        }
+
+        lhs = csane_tokens_unwrap(&lhs_view,
+                                  (TokenRange){condition.first, comparison});
+        if (!csane_tokens_view(&lhs_view, tokens, lhs)) {
+            return;
+        }
+
+        for (int32 i = csane_tokens_next(&lhs_view, lhs.first - 1);
+             i < lhs.end; i = csane_tokens_next(&lhs_view, i)) {
+            if (token_is_open_delimiter(&tokens->tokens[i])) {
+                i = csane_tokens_match(&lhs_view, i);
+                if (i < 0) {
+                    return;
+                }
+                continue;
+            }
+            if (TOKEN_IS(&tokens->tokens[i], "=")) {
+                if (assignment >= 0) {
+                    return;
+                }
+                assignment = i;
+            }
+        }
+        if (assignment < 0) {
+            return;
+        }
+
+        callee_start = csane_tokens_next(&lhs_view, assignment);
+        if (callee_start >= lhs.end
+            || tokens->tokens[callee_start].kind != TOKEN_IDENT) {
+            return;
+        }
+
+        cursor = callee_start;
+        for (;;) {
+            int32 next = csane_tokens_next(&lhs_view, cursor);
+
+            if (next >= lhs.end) {
+                return;
+            }
+
+            if (TOKEN_IS(&tokens->tokens[next], "(")) {
+                call_open = next;
+                break;
+            }
+            if (!TOKEN_IS(&tokens->tokens[next], ".")
+                && !TOKEN_IS(&tokens->tokens[next], "->")) {
+                return;
+            }
+
+            cursor = csane_tokens_next(&lhs_view, next);
+            if (cursor >= lhs.end
+                || tokens->tokens[cursor].kind != TOKEN_IDENT) {
+                return;
+            }
+        }
+        call_close = csane_tokens_match(&lhs_view, call_open);
+        if (call_close < 0 || call_close >= lhs.end
+            || csane_tokens_next(&lhs_view, call_close) != lhs.end) {
+            return;
+        }
+
+        line_start = tokens->tokens[first].offset;
+        while (line_start > 0 && tokens->text[line_start - 1] != '\n') {
+            line_start -= 1;
+        }
+        if_col = csane_wrap_flat_length(tokens->text, line_start,
+                                        tokens->tokens[first].offset,
+                                        file->column_limit);
+        {
+            int32 call_open_end = tokens->tokens[call_open].offset + 1;
+
+            callee_len =
+                csane_wrap_flat_length(tokens->text,
+                                       tokens->tokens[callee_start].offset,
+                                       call_open_end, file->column_limit);
+        }
+        if (if_col < 0 || callee_len < 0) {
+            return;
+        }
+
+        assignment_broken =
+            tokenization_token_location(tokens, assignment).line
+            != tokenization_token_location(tokens, callee_start).line;
+        if (!assignment_broken) {
+            int32 same_line_prefix =
+                csane_wrap_flat_length(tokens->text, line_start,
+                                       tokens->tokens[call_open].offset + 1,
+                                       file->column_limit);
+
+            if (csane_control_call_args_fit(tokens, call_open, call_close, end,
+                                            same_line_prefix,
+                                            file->column_limit)) {
+                csane_rule_issue(file, tokens->tokens[comparison].offset,
+                                 SL("FMT-IF-ASSIGN-COMPARATOR-WRAP"),
+                                 "wrap call arguments or break after = before "
+                                 "breaking before comparison in if");
+                return;
+            }
+        }
+
+        assign_line_width =
+            csane_wrap_flat_length(tokens->text, line_start,
+                                   tokens->tokens[assignment].offset + 1,
+                                   file->column_limit);
+        if (!BETWEEN(assign_line_width, 0, file->column_limit)) {
+            return;
+        }
+
+        call_indent = if_col + 8;
+        if (assignment_broken) {
+            int32 callee_line_start = tokens->tokens[callee_start].offset;
+            int32 actual_indent;
+
+            while (callee_line_start > 0
+                   && tokens->text[callee_line_start - 1] != '\n') {
+                callee_line_start -= 1;
+            }
+            actual_indent =
+                csane_wrap_flat_length(tokens->text, callee_line_start,
+                                       tokens->tokens[callee_start].offset,
+                                       file->column_limit);
+            if (actual_indent >= 0 && actual_indent < call_indent) {
+                call_indent = actual_indent;
+            }
+        }
+        if (csane_control_call_args_fit(tokens, call_open, call_close, end,
+                                        call_indent + callee_len,
+                                        file->column_limit)) {
+            csane_rule_issue(file, tokens->tokens[comparison].offset,
+                             SL("FMT-IF-ASSIGN-COMPARATOR-WRAP"),
+                             "wrap call arguments or break after = before "
+                             "breaking before comparison in if");
+        }
     }
 }
 
