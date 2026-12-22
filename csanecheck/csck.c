@@ -198,6 +198,7 @@ csane_run(int32 argc, char **argv) {
     for (int32 i = 1; i < argc; i += 1) {
         char *arg = argv[i];
         int32 arg_len = arg_lens[i];
+
         if (STREQUAL(arg, arg_len, "--help") || STREQUAL(arg, arg_len, "-h")) {
         fmt_printf("usage: csanecheck [--root DIR] [--file PATH] "
                    "[--file-list PATH]\n"
@@ -220,6 +221,7 @@ csane_run(int32 argc, char **argv) {
                    "      2 usage/I/O error.\n");
             goto cleanup;
         }
+
         if (STREQUAL(arg, arg_len, "--version")) {
             fmt_printf("csanecheck token-local\n");
             goto cleanup;
