@@ -140,8 +140,6 @@ static int32
 fmt_reject_star_positional(char *cursor) {
     char *scan;
 
-    ASSERT(cursor != NULL);
-
     if (!is_digit(*cursor)) {
         return 0;
     }
