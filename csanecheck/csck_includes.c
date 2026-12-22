@@ -52,6 +52,16 @@ csane_include_graph_add(CsaneIncludeGraph *graph, char *path) {
         node.identity_valid = true;
         node.device = (uint64)st.st_dev;
         node.inode = (uint64)st.st_ino;
+#if OS_UNIX
+        if (S_ISREG(st.st_mode)) {
+            node.signature_valid = true;
+            node.source_size = (uint64)st.st_size;
+            node.source_mtime = (uint64)st.st_mtim.tv_sec*UINT64_C(1000000000)
+                                + (uint64)st.st_mtim.tv_nsec;
+            node.source_ctime = (uint64)st.st_ctim.tv_sec*UINT64_C(1000000000)
+                                + (uint64)st.st_ctim.tv_nsec;
+        }
+#endif
     } else {
         node.uncertain = true;
     }
@@ -71,10 +81,19 @@ csane_include_graph_scan(CsaneIncludeGraph *graph, int32 index) {
     graph->nodes[index].scanned = true;
     length = read_entire_file(graph->nodes[index].path, &source);
     if (length < 0 || source == NULL) {
+#if OS_UNIX
+        graph->nodes[index].signature_valid = false;
+#endif
         graph->nodes[index].uncertain = true;
         graph->nodes[index].unresolved_source = true;
         return;
     }
+#if OS_UNIX
+    if (!graph->nodes[index].signature_valid
+        || (uint64)length != graph->nodes[index].source_size) {
+        graph->nodes[index].signature_valid = false;
+    }
+#endif
 
     tokens = tokenize(source, length);
     valid = c_preprocessor_analysis_init(&pp, &tokens);
@@ -166,6 +185,12 @@ csane_include_graph_scan(CsaneIncludeGraph *graph, int32 index) {
         }
         if (stat(path, &st) != 0) {
             graph->nodes[index].uncertain = true;
+            if (!csane_paths_add(&graph->nodes[index].unresolved_paths,
+                                 path, strlen32(path))) {
+#if OS_UNIX
+                graph->nodes[index].signature_valid = false;
+#endif
+            }
             if (c_include) {
                 graph->nodes[index].unresolved_source = true;
                 edge.unresolved = true;
@@ -337,6 +362,7 @@ csane_include_graph_free(CsaneIncludeGraph *graph) {
 
         ARRAY_FREE(node->edges);
         ARRAY_FREE(node->names);
+        csane_paths_free(&node->unresolved_paths);
         ARRAY_FREE(node->units);
         free2(node->source, (int64)node->source_len + 1);
         free2(node->path, (int64)node->path_len + 1);

@@ -84,6 +84,8 @@ csane_run(int32 argc, char **argv) {
     int32 *arg_lens = NULL;
 #if OS_UNIX
     uint64 cache_fingerprint;
+    uint64 graph_fingerprint = 0;
+    bool graph_cacheable = false;
     char *profile_option = getenv("CSANECHECK_PROFILE");
     bool profile = profile_option && strequal(profile_option, "1");
     struct {
@@ -277,7 +279,10 @@ csane_run(int32 argc, char **argv) {
             if (STREQUAL(arg, arg_len, "--max-depth")) {
                 good = csane_depth(value, value_len, &options.max_depth);
             } else if (STREQUAL(arg, arg_len, "--config")) {
-                good = csane_policy_config(&options.policy, value, value_len);
+                good = csane_paths_add(&options.policy.configs,
+                                       value, value_len)
+                       && csane_policy_config(&options.policy,
+                                              value, value_len);
             } else if (STREQUAL(arg, arg_len, "--exclude")) {
                 good = csane_policy_add_regex(&options.policy.excludes,
                                               value, value_len, NULL, 0,
@@ -369,6 +374,9 @@ csane_run(int32 argc, char **argv) {
     }
 #if OS_UNIX
     cache_fingerprint = csane_cache_fingerprint(argc, argv, &options.policy);
+    graph_cacheable = csane_cache_graph_fingerprint(cache_fingerprint,
+                                                    &options.files, &graph,
+                                                    &graph_fingerprint);
     (void)mkdir(".cache", 0700);
     (void)mkdir(".cache/csanecheck", 0700);
 #endif
@@ -379,9 +387,10 @@ csane_run(int32 argc, char **argv) {
         char *path = entry->data;
         int32 status;
 #if OS_UNIX
+        bool is_c = ENDS_WITH(path, entry->len, ".c");
         CsaneCacheRecord record = {
-            .magic = UINT64_C(0x4353414e45434132),
-            .fingerprint = cache_fingerprint,
+            .magic = UINT64_C(0x4353414e45434133),
+            .fingerprint = is_c ? graph_fingerprint : cache_fingerprint,
         };
         uint64 path_hash;
         char cache_name[128];
@@ -403,10 +412,24 @@ csane_run(int32 argc, char **argv) {
             path_hash = csane_cache_hash(path_hash, SL("ansi"));
         }
         SNPRINTF(cache_name, ".cache/csanecheck/%016llx.bin", path_hash);
-        /* STYLE-STATIC-ONCE depends on other .c files. Per-file cache
-         * records cannot be reused without dependency fingerprints. */
-        cacheable = !ENDS_WITH(path, entry->len, ".c")
-                    && csane_cache_signature(path, &record);
+        if (is_c) {
+            int32 node_idx = -1;
+
+            if (graph_cacheable) {
+                node_idx = csane_include_graph_find(&graph, path);
+            }
+            cacheable = node_idx >= 0
+                        && csane_cache_signature(path, &record)
+                        && graph.nodes[node_idx].signature_valid
+                        && graph.nodes[node_idx].source_size
+                           == record.source_size
+                        && graph.nodes[node_idx].source_mtime
+                           == record.source_mtime
+                        && graph.nodes[node_idx].source_ctime
+                           == record.source_ctime;
+        } else {
+            cacheable = csane_cache_signature(path, &record);
+        }
         if (profile) {
             if (ENDS_WITH(path, entry->len, ".h")) {
                 ext = 1;

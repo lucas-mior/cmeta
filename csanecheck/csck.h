@@ -208,7 +208,14 @@ typedef struct CsaneIncludeNode {
     uint64 inode;
     CsaneIncludeEdge *edges;
     CsaneIncludeName *names;
+    CsanePaths unresolved_paths;
     int32 *units; /* Possible containing .c translation-unit roots. */
+#if OS_UNIX
+    uint64 source_size;
+    uint64 source_mtime;
+    uint64 source_ctime;
+    bool signature_valid;
+#endif
     bool unresolved_source;
     bool identity_valid;
     bool scanned;
@@ -345,6 +352,8 @@ bool csane_collect_file_list(CsanePaths *, char *, int32);
 #if OS_UNIX
 uint64 csane_cache_hash(uint64, char *, int64);
 uint64 csane_cache_fingerprint(int32, char **, CsanePolicy *);
+bool csane_cache_graph_fingerprint(uint64, CsanePaths *, CsaneIncludeGraph *,
+                                   uint64 *);
 bool csane_cache_signature(char *, CsaneCacheRecord *);
 enum CsaneCacheResult csane_cache_read(char *, CsaneCacheRecord *,
                                        CsaneStats *, int32 *);

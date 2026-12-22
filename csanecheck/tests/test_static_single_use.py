@@ -665,6 +665,11 @@ int caller(void) { return helper(); }
         self.check_files(sources, {})
         sources["src/consumer.c"] = "#include \"definition.c\"\n"
         self.check_files(sources, {"src/definition.c": [1]})
+        sources["src/consumer.c"] = (
+            "#include \"definition.c\"\n"
+            "int caller(void) { return helper(); }\n"
+        )
+        self.check_files(sources, {})
 
     def test_non_testing_conditional_guard_does_not_exempt(self):
         self.check("""#if defined(FEATURE)

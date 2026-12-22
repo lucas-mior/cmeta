@@ -130,17 +130,159 @@ class FindingsSummaryTests(unittest.TestCase):
         self.assertEqual(updated.stdout, changed.stdout)
         self.assertEqual(second_cache.read_bytes(), refreshed_record)
 
-    def test_c_sources_are_not_cached_during_cross_file_analysis(self):
+    def test_c_sources_are_cached_and_replayed_when_unchanged(self):
         source = self.root / "single.c"
         source.write_text("//" + "q" * 79 + "\n", encoding="utf-8")
-        result = subprocess.run(
-            [str(CSANE), "--no-project-config", "--config",
-             str(self.policy), "--file", "single.c"],
-            cwd=self.root, text=True, capture_output=True, check=False,
-        )
-        self.assertEqual(result.returncode, 1, result.stderr)
-        self.assertEqual(result.stdout.count("error[SRC-COLUMNS]"), 1)
-        self.assertEqual(len(self.cache_files()), 0)
+        cmd = [str(CSANE), "--no-project-config", "--config",
+               str(self.policy), "--file", "single.c"]
+        initial = subprocess.run(cmd, cwd=self.root, text=True,
+                                 capture_output=True, check=False)
+        self.assertEqual(initial.returncode, 1, initial.stderr)
+        self.assertEqual(initial.stdout.count("error[SRC-COLUMNS]"), 1)
+        self.assertEqual(len(self.cache_files()), 1)
+
+        cached_entry = self.cache_file_for("single.c")
+        marked = self.mark_cached_diagnostics(cached_entry)
+        replayed = subprocess.run(cmd, cwd=self.root, text=True,
+                                  capture_output=True, check=False)
+        self.assertEqual(replayed.returncode, 1, replayed.stderr)
+        self.assertEqual(replayed.stdout.count("error[TST-COLUMNS]"), 1,
+                         replayed.stdout)
+        self.assertEqual(cached_entry.read_bytes(), marked)
+
+    def test_c_cache_invalidates_on_foreign_use_add_and_remove(self):
+        definition = self.root / "definition.c"
+        consumer = self.root / "consumer.c"
+        definition.write_text("static int helper(void) { return 1; }\n",
+                              encoding="utf-8")
+        consumer.write_text('#include "definition.c"\n', encoding="utf-8")
+        cmd = [str(CSANE), "--no-project-config", "--config",
+               str(self.policy), "--file", "definition.c",
+               "--file", "consumer.c"]
+
+        first = subprocess.run(cmd, cwd=self.root, text=True,
+                               capture_output=True, check=False)
+        self.assertEqual(first.returncode, 1, first.stderr)
+        self.assertIn("error[STYLE-STATIC-ONCE]", first.stdout)
+
+        # Unchanged re-run hits cache for definition.c.
+        def_cache = self.cache_file_for("definition.c")
+        original = def_cache.read_bytes()
+        marked = original.replace(b"error[STYLE-STATIC-ONCE]",
+                                  b"error[TESTX-STATIC-ONCE]")
+        self.assertNotEqual(original, marked)
+        self.assertEqual(len(original), len(marked))
+        def_cache.write_bytes(marked)
+
+        warm = subprocess.run(cmd, cwd=self.root, text=True,
+                              capture_output=True, check=False)
+        self.assertEqual(warm.returncode, 1, warm.stderr)
+        self.assertIn("error[TESTX-STATIC-ONCE]", warm.stdout)
+
+        # Adding a foreign use invalidates untouched definition.c.
+        consumer.write_text('#include "definition.c"\n'
+                            "int caller(void) { return helper(); }\n",
+                            encoding="utf-8")
+        added = subprocess.run(cmd, cwd=self.root, text=True,
+                               capture_output=True, check=False)
+        self.assertEqual(added.returncode, 0, added.stdout + added.stderr)
+        self.assertNotIn("STYLE-STATIC-ONCE", added.stdout)
+
+        # Removing the foreign use invalidates untouched definition.c again.
+        consumer.write_text('#include "definition.c"\n', encoding="utf-8")
+        removed = subprocess.run(cmd, cwd=self.root, text=True,
+                                 capture_output=True, check=False)
+        self.assertEqual(removed.returncode, 1, removed.stderr)
+        self.assertIn("error[STYLE-STATIC-ONCE]", removed.stdout)
+
+    def test_c_cache_invalidates_on_changed_include_through_header(self):
+        definition = self.root / "definition.c"
+        bridge = self.root / "bridge.h"
+        consumer = self.root / "consumer.c"
+        definition.write_text("static int helper(void) { return 1; }\n"
+                              '#include "bridge.h"\n', encoding="utf-8")
+        bridge.write_text("/* empty */\n", encoding="utf-8")
+        consumer.write_text("int caller(void) { return helper(); }\n",
+                            encoding="utf-8")
+        cmd = [str(CSANE), "--no-project-config", "--config",
+               str(self.policy), "--file", "definition.c"]
+
+        initial = subprocess.run(cmd, cwd=self.root, text=True,
+                                 capture_output=True, check=False)
+        self.assertEqual(initial.returncode, 1, initial.stderr)
+        self.assertIn("error[STYLE-STATIC-ONCE]", initial.stdout)
+
+        bridge.write_text('#include "consumer.c"\n', encoding="utf-8")
+        updated = subprocess.run(cmd, cwd=self.root, text=True,
+                                 capture_output=True, check=False)
+        self.assertEqual(updated.returncode, 0,
+                         updated.stdout + updated.stderr)
+        self.assertNotIn("STYLE-STATIC-ONCE", updated.stdout)
+
+    def test_c_cache_invalidates_on_new_discovered_root(self):
+        proj = self.root / "proj"
+        src = proj / "src"
+        src.mkdir(parents=True)
+        (src / "definition.c").write_text(
+            "static int helper(void) { return 1; }\n", encoding="utf-8")
+        cmd = [str(CSANE), "--no-project-config", "--config",
+               str(self.policy), "--root", "proj"]
+
+        initial = subprocess.run(cmd, cwd=self.root, text=True,
+                                 capture_output=True, check=False)
+        self.assertEqual(initial.returncode, 1, initial.stderr)
+        self.assertIn("error[STYLE-STATIC-ONCE]", initial.stdout)
+
+        (src / "consumer.c").write_text(
+            '#include "definition.c"\n'
+            "int caller(void) { return helper(); }\n", encoding="utf-8")
+        updated = subprocess.run(cmd, cwd=self.root, text=True,
+                                 capture_output=True, check=False)
+        self.assertEqual(updated.returncode, 0,
+                         updated.stdout + updated.stderr)
+        self.assertNotIn("STYLE-STATIC-ONCE", updated.stdout)
+
+    def test_c_cache_invalidates_when_missing_include_appears(self):
+        definition = self.root / "definition.c"
+        definition.write_text("static int helper(void) { return 1; }\n"
+                              '#include "missing.c"\n', encoding="utf-8")
+        cmd = [str(CSANE), "--no-project-config", "--config",
+               str(self.policy), "--file", "definition.c"]
+
+        # Unresolved .c include conservatively suppresses STYLE-STATIC-ONCE.
+        initial = subprocess.run(cmd, cwd=self.root, text=True,
+                                 capture_output=True, check=False)
+        self.assertEqual(initial.returncode, 0,
+                         initial.stdout + initial.stderr)
+
+        # Creating missing.c without a reference to helper exposes the finding.
+        (self.root / "missing.c").write_text(
+            "int other(void) { return 0; }\n", encoding="utf-8")
+        updated = subprocess.run(cmd, cwd=self.root, text=True,
+                                 capture_output=True, check=False)
+        self.assertEqual(updated.returncode, 1, updated.stderr)
+        self.assertIn("error[STYLE-STATIC-ONCE]", updated.stdout)
+
+    def test_c_cache_invalidates_on_policy_change(self):
+        source = self.root / "single.c"
+        source.write_text("static int helper(void) { return 1; }\n",
+                          encoding="utf-8")
+        cmd = [str(CSANE), "--no-project-config", "--config",
+               str(self.policy), "--file", "single.c"]
+
+        initial = subprocess.run(cmd, cwd=self.root, text=True,
+                                 capture_output=True, check=False)
+        self.assertEqual(initial.returncode, 1, initial.stderr)
+        self.assertIn("error[STYLE-STATIC-ONCE]", initial.stdout)
+
+        self.policy.write_text("allow-rule SRC-COMMENT-RATIO .*\n"
+                               "allow-rule STYLE-STATIC-ONCE .*\n",
+                               encoding="utf-8")
+        updated = subprocess.run(cmd, cwd=self.root, text=True,
+                                 capture_output=True, check=False)
+        self.assertEqual(updated.returncode, 0,
+                         updated.stdout + updated.stderr)
+        self.assertNotIn("STYLE-STATIC-ONCE", updated.stdout)
 
     def test_statistics_and_summary_agree(self):
         result = self.run_checker("--stats")
