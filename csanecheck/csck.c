@@ -699,7 +699,8 @@ csane_run(int32 argc, char **argv) {
                     .opaque_externals = stats.opaque_externals
                                         - before.opaque_externals,
                 };
-                if (csane_cache_write(cache_name, &record, capture) && profile) {
+                if (csane_cache_write(cache_name, &record, capture)
+                    && profile) {
                     work[ext].written += 1;
                 }
             }
