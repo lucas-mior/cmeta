@@ -44,6 +44,12 @@ csane_cache_fingerprint(int32 argc, char **argv, CsanePolicy *policy) {
     for (int32 i = 0; i < strflex_list_len(&policy->configs.strings); i += 1) {
         hash = csane_cache_stat(hash, policy->configs.strings.items[i]->data);
     }
+    for (int32 i = 0; i < strflex_list_len(&policy->cbase_roots.strings);
+         i += 1) {
+        StrFlex *root = policy->cbase_roots.strings.items[i];
+
+        hash = csane_cache_hash(hash, root->data, root->len + 1);
+    }
     /* Imported policy lists also affect results. */
     for (int32 i = 0; i < strflex_list_len(&policy->project_roots.strings);
          i += 1) {
@@ -63,103 +69,12 @@ csane_cache_fingerprint(int32 argc, char **argv, CsanePolicy *policy) {
 }
 
 bool
-csane_cache_graph_fingerprint(uint64 base, CsanePaths *roots,
-                              CsaneIncludeGraph *graph, uint64 *fingerprint) {
-    uint64 hash = csane_cache_hash(base, SL("graph-v1"));
-    int32 root_count;
-    int32 node_count;
-
-    if (roots == NULL || graph == NULL || fingerprint == NULL) {
-        return false;
-    }
-
-    root_count = strflex_list_len(&roots->strings);
-    hash = csane_cache_hash(hash, (char *)&root_count, SIZEOF(root_count));
-    for (int32 i = 0; i < root_count; i += 1) {
-        StrFlex *root = roots->strings.items[i];
-
-        hash = csane_cache_hash(hash, (char *)&root->len, SIZEOF(root->len));
-        hash = csane_cache_hash(hash, root->data, root->len);
-    }
-
-    node_count = ARRAY_LEN(graph->nodes);
-    hash = csane_cache_hash(hash, (char *)&node_count, SIZEOF(node_count));
-    for (int32 i = 0; i < node_count; i += 1) {
-        CsaneIncludeNode *node = &graph->nodes[i];
-        struct stat st;
-        uint64 mtime;
-        uint64 ctime;
-        uint8 flags;
-        int32 edge_count;
-        int32 unresolved_count;
-
-        if (!node->identity_valid || !node->signature_valid || !node->scanned
-            || (node->source == NULL && !node->scan_cached)
-            || stat(node->path, &st) != 0 || !S_ISREG(st.st_mode)) {
-            return false;
-        }
-
-        mtime = (uint64)st.st_mtim.tv_sec*UINT64_C(1000000000)
-                + (uint64)st.st_mtim.tv_nsec;
-        ctime = (uint64)st.st_ctim.tv_sec*UINT64_C(1000000000)
-                + (uint64)st.st_ctim.tv_nsec;
-        if (node->device != (uint64)st.st_dev
-            || node->inode != (uint64)st.st_ino
-            || node->source_size != (uint64)st.st_size
-            || node->source_mtime != mtime
-            || node->source_ctime != ctime) {
-            return false;
-        }
-
-        hash = csane_cache_hash(hash, (char *)&node->path_len,
-                                SIZEOF(node->path_len));
-        hash = csane_cache_hash(hash, node->path, node->path_len);
-        hash = csane_cache_hash(hash, (char *)&node->device,
-                                SIZEOF(node->device));
-        hash = csane_cache_hash(hash, (char *)&node->inode,
-                                SIZEOF(node->inode));
-        hash = csane_cache_hash(hash, (char *)&node->source_size,
-                                SIZEOF(node->source_size));
-        hash = csane_cache_hash(hash, (char *)&node->source_mtime,
-                                SIZEOF(node->source_mtime));
-        hash = csane_cache_hash(hash, (char *)&node->source_ctime,
-                                SIZEOF(node->source_ctime));
-        flags = (uint8)((node->uncertain ? 1 : 0)
-                        | (node->unresolved_source ? 2 : 0));
-        hash = csane_cache_hash(hash, (char *)&flags, SIZEOF(flags));
-
-        edge_count = ARRAY_LEN(node->edges);
-        hash = csane_cache_hash(hash, (char *)&edge_count, SIZEOF(edge_count));
-        for (int32 j = 0; j < edge_count; j += 1) {
-            CsaneIncludeEdge *edge = &node->edges[j];
-            uint8 edge_flags = (uint8)((edge->conditional ? 1 : 0)
-                                       | (edge->unresolved ? 2 : 0));
-
-            hash = csane_cache_hash(hash, (char *)&edge->target,
-                                    SIZEOF(edge->target));
-            hash = csane_cache_hash(hash, (char *)&edge_flags,
-                                    SIZEOF(edge_flags));
-        }
-
-        unresolved_count = node->unresolved_count;
-        hash = csane_cache_hash(hash, (char *)&unresolved_count,
-                                SIZEOF(unresolved_count));
-        for (int32 j = 0; j < unresolved_count; j += 1) {
-            int32 idx = node->unresolved_first + j;
-            StrFlex *missing = graph->unresolved_paths.strings.items[idx];
-
-            if (stat(missing->data, &st) == 0) {
-                return false;
-            }
-
-            hash = csane_cache_hash(hash, (char *)&missing->len,
-                                    SIZEOF(missing->len));
-            hash = csane_cache_hash(hash, missing->data, missing->len);
-        }
-    }
-
-    *fingerprint = hash;
-    return true;
+csane_cache_same_source(CsaneCacheRecord *left, CsaneCacheRecord *right) {
+    return left->source_size == right->source_size
+           && left->source_mtime == right->source_mtime
+           && left->source_ctime == right->source_ctime
+           && left->source_device == right->source_device
+           && left->source_inode == right->source_inode;
 }
 
 bool
@@ -174,11 +89,14 @@ csane_cache_signature(char *path, CsaneCacheRecord *record) {
                            + (uint64)st.st_mtim.tv_nsec;
     record->source_ctime = (uint64)st.st_ctim.tv_sec*UINT64_C(1000000000)
                            + (uint64)st.st_ctim.tv_nsec;
+    record->source_device = (uint64)st.st_dev;
+    record->source_inode = (uint64)st.st_ino;
     return true;
 }
 
 enum CsaneCacheResult
 csane_cache_read(char *name, CsaneCacheRecord *expected,
+                 CsaneIncludeGraph *graph, int32 node,
                  CsaneStats *stats, int32 *status) {
     CsaneCacheRecord saved;
     enum CsaneCacheResult result;
@@ -190,23 +108,50 @@ csane_cache_read(char *name, CsaneCacheRecord *expected,
     }
 
     if (fread(&saved, SIZEOF(saved), 1, file) != 1
-        || saved.magic != expected->magic || saved.output_len > 16*1024*1024) {
+        || saved.magic != expected->magic || saved.output_len > 16*1024*1024
+        || saved.query_bytes > 16*1024*1024) {
         result = CSANE_CACHE_INVALID;
     } else if (saved.fingerprint != expected->fingerprint) {
         result = CSANE_CACHE_FINGERPRINT;
-    } else if (saved.source_size != expected->source_size
-               || saved.source_mtime != expected->source_mtime
-               || saved.source_ctime != expected->source_ctime) {
+    } else if (!csane_cache_same_source(&saved, expected)) {
         result = CSANE_CACHE_SOURCE;
     } else {
-        output = malloc(saved.output_len + 1);
+        uint32 payload = saved.output_len + saved.query_bytes;
+
+        output = malloc(payload + 1);
         if (output == NULL) {
             result = CSANE_CACHE_IO;
-        } else if (fread(output, 1, saved.output_len, file) != saved.output_len
+        } else if (fread(output, 1, payload, file) != payload
                    || fgetc(file) != EOF) {
             result = CSANE_CACHE_INVALID;
         } else {
-            result = CSANE_CACHE_HIT;
+            char *data = output + saved.output_len;
+            uint32 pos = 0;
+            bool same = true;
+
+            /* Repeat the result's questions against the current graph. */
+            for (uint32 i = 0; same && i < saved.query_count; i += 1) {
+                int32 name_len;
+                bool answer;
+
+                if (saved.query_bytes - pos < 5) {
+                    same = false;
+                    break;
+                }
+                memcpy64(&name_len, data + pos, 4);
+                answer = data[pos + 4] != 0;
+                pos += 5;
+                if (name_len <= 0
+                    || (uint32)name_len > saved.query_bytes - pos) {
+                    same = false;
+                    break;
+                }
+                same = csane_graph_foreign_ref(graph, node, data + pos,
+                                               name_len) == answer;
+                pos += (uint32)name_len;
+            }
+            same = same && pos == saved.query_bytes;
+            result = same ? CSANE_CACHE_HIT : CSANE_CACHE_DEPENDENCY;
         }
     }
     if (ferror(file)) {
@@ -234,7 +179,8 @@ csane_cache_read(char *name, CsaneCacheRecord *expected,
 }
 
 bool
-csane_cache_write(char *name, CsaneCacheRecord *record, FILE *output) {
+csane_cache_write(char *name, CsaneCacheRecord *record, FILE *output,
+                  CsaneForeignQuery *queries) {
     char temporary[256];
     bool good;
     char buffer[4096];
@@ -254,6 +200,11 @@ csane_cache_write(char *name, CsaneCacheRecord *record, FILE *output) {
         return false;
     }
 
+    record->query_count = (uint32)ARRAY_LEN(queries);
+    record->query_bytes = 0;
+    for (int32 i = 0; i < ARRAY_LEN(queries); i += 1) {
+        record->query_bytes += 5 + (uint32)queries[i].name_len;
+    }
     good = fwrite(record, SIZEOF(*record), 1, file) == 1;
     remaining = record->output_len;
     while (good && remaining > 0) {
@@ -261,6 +212,14 @@ csane_cache_write(char *name, CsaneCacheRecord *record, FILE *output) {
         good = fread(buffer, 1, count, output) == count
                && fwrite(buffer, 1, count, file) == count;
         remaining -= count;
+    }
+    for (int32 i = 0; good && i < ARRAY_LEN(queries); i += 1) {
+        CsaneForeignQuery *query = &queries[i];
+        char answer = query->answer ? 1 : 0;
+
+        good = fwrite(&query->name_len, 4, 1, file) == 1
+               && fwrite(&answer, 1, 1, file) == 1
+               && fwrite(query->name, (size_t)query->name_len, 1, file) == 1;
     }
     if (fclose(file) != 0) {
         good = false;

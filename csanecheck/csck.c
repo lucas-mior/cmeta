@@ -84,8 +84,6 @@ csane_run(int32 argc, char **argv) {
     int32 *arg_lens = NULL;
 #if OS_UNIX
     uint64 cache_fingerprint;
-    uint64 graph_fingerprint = 0;
-    bool graph_cacheable = false;
     char *profile_option = getenv("CSANECHECK_PROFILE");
     bool profile = profile_option && strequal(profile_option, "1");
     struct {
@@ -379,9 +377,6 @@ csane_run(int32 argc, char **argv) {
     }
 #if OS_UNIX
     cache_fingerprint = csane_cache_fingerprint(argc, argv, &options.policy);
-    graph_cacheable = csane_cache_graph_fingerprint(cache_fingerprint,
-                                                    &options.files, &graph,
-                                                    &graph_fingerprint);
 #endif
     for (int32 file_i =
         0; file_i < strflex_list_len(&options.files.strings); file_i += 1) {
@@ -389,12 +384,12 @@ csane_run(int32 argc, char **argv) {
         StrFlex *entry = options.files.strings.items[file_i];
         char *path = entry->data;
         int32 status;
-        int32 include_node = -1;
+        int32 include_node;
+        CsaneForeignQuery *foreign_queries = NULL;
 #if OS_UNIX
-        bool is_c = ENDS_WITH(path, entry->len, ".c");
         CsaneCacheRecord record = {
-            .magic = UINT64_C(0x4353414e45434133),
-            .fingerprint = is_c ? graph_fingerprint : cache_fingerprint,
+            .magic = UINT64_C(0x4353414e45434134),
+            .fingerprint = cache_fingerprint,
         };
         uint64 path_hash;
         char cache_name[128];
@@ -409,6 +404,7 @@ csane_run(int32 argc, char **argv) {
                                    options.filter, options.filter_len)) {
             continue;
         }
+        include_node = csane_include_graph_find(&graph, path);
 #if OS_UNIX
         path_hash = csane_cache_hash(UINT64_C(14695981039346656037),
                                      path, entry->len);
@@ -416,20 +412,7 @@ csane_run(int32 argc, char **argv) {
             path_hash = csane_cache_hash(path_hash, SL("ansi"));
         }
         SNPRINTF(cache_name, ".cache/csanecheck/%016llx.bin", path_hash);
-        if (is_c) {
-            include_node = csane_include_graph_find(&graph, path);
-            cacheable = graph_cacheable && include_node >= 0
-                        && csane_cache_signature(path, &record)
-                        && graph.nodes[include_node].signature_valid
-                        && graph.nodes[include_node].source_size
-                           == record.source_size
-                        && graph.nodes[include_node].source_mtime
-                           == record.source_mtime
-                        && graph.nodes[include_node].source_ctime
-                           == record.source_ctime;
-        } else {
-            cacheable = csane_cache_signature(path, &record);
-        }
+        cacheable = csane_cache_signature(path, &record);
         if (profile) {
             if (ENDS_WITH(path, entry->len, ".h")) {
                 ext = 1;
@@ -440,7 +423,8 @@ csane_run(int32 argc, char **argv) {
         }
         if (cacheable) {
             enum CsaneCacheResult read_result =
-                csane_cache_read(cache_name, &record, &stats, &status);
+                csane_cache_read(cache_name, &record, &graph, include_node,
+                                 &stats, &status);
 
             if (profile) {
                 work[ext].reads[read_result] += 1;
@@ -479,9 +463,6 @@ csane_run(int32 argc, char **argv) {
             char *source = NULL;
             int32 len = -1;
             bool borrowed_source = false;
-            int32 file_node = include_node >= 0
-                              ? include_node
-                              : csane_include_graph_find(&graph, in_path);
             Tokenization tokens;
             CPreprocessorAnalysis pp = {0};
             CsaneRegions regions = {0};
@@ -497,9 +478,9 @@ csane_run(int32 argc, char **argv) {
             CsaneRuleCounts totals = {0};
             int32 incomplete = 0;
 
-            if (file_node >= 0 && graph.nodes[file_node].source) {
+            if (include_node >= 0 && graph.nodes[include_node].source) {
 #if OS_UNIX
-                CsaneIncludeNode *gnode = &graph.nodes[file_node];
+                CsaneIncludeNode *gnode = &graph.nodes[include_node];
 
                 if (cacheable && gnode->signature_valid
                     && gnode->source_size == record.source_size
@@ -510,8 +491,8 @@ csane_run(int32 argc, char **argv) {
                     borrowed_source = true;
                 }
 #else
-                source = graph.nodes[file_node].source;
-                len = graph.nodes[file_node].source_len;
+                source = graph.nodes[include_node].source;
+                len = graph.nodes[include_node].source_len;
                 borrowed_source = true;
 #endif
             }
@@ -535,7 +516,8 @@ csane_run(int32 argc, char **argv) {
                 .preprocessor = &pp,
                 .policy = &in_options->policy,
                 .include_graph = &graph,
-                .include_node = file_node,
+                .include_node = include_node,
+                .foreign_queries = &foreign_queries,
                 .color = in_options->color,
             };
             csane_rules_prepare(&file);
@@ -728,13 +710,9 @@ csane_run(int32 argc, char **argv) {
             while ((count = fread(buffer, 1, SIZEOF(buffer), capture)) > 0) {
                 fwrite(buffer, 1, count, stdout);
             }
-            /* Failed name loads suppress findings only for this run. */
             if (status != 2 && BETWEEN(output_len, 0, 16*1024*1024)
-                && !(is_c && graph.scan_load_failed)
                 && csane_cache_signature(path, &after)
-                && after.source_size == record.source_size
-                && after.source_mtime == record.source_mtime
-                && after.source_ctime == record.source_ctime) {
+                && csane_cache_same_source(&after, &record)) {
                 record.status = status;
                 record.output_len = (uint32)output_len;
                 record.delta = (CsaneStats){
@@ -757,7 +735,8 @@ csane_run(int32 argc, char **argv) {
                     .opaque_externals = stats.opaque_externals
                                         - before.opaque_externals,
                 };
-                if (csane_cache_write(cache_name, &record, capture)
+                if (csane_cache_write(cache_name, &record, capture,
+                                      foreign_queries)
                     && profile) {
                     work[ext].written += 1;
                 }
@@ -765,6 +744,7 @@ csane_run(int32 argc, char **argv) {
             fclose(capture);
         }
 #endif
+        csane_foreign_queries_free(&foreign_queries);
         if (status > exit_status) {
             exit_status = status;
         }
@@ -797,7 +777,7 @@ csane_run(int32 argc, char **argv) {
             error2("profile ext=%s selected=%d selected_bytes=%lld "
                    "analysis_tokenized_bytes=%lld eligible=%d bypassed=%d "
                    "hits=%d absent=%d io=%d invalid=%d fingerprint=%d "
-                   "source_changed=%d written=%d\n",
+                   "source_changed=%d dependency=%d written=%d\n",
                    extensions[i], work[i].selected,
                    work[i].replayed_bytes + work[i].analyzed_bytes,
                    work[i].analyzed_bytes,
@@ -805,6 +785,7 @@ csane_run(int32 argc, char **argv) {
                    reads[CSANE_CACHE_HIT], reads[CSANE_CACHE_ABSENT],
                    reads[CSANE_CACHE_IO], reads[CSANE_CACHE_INVALID],
                    reads[CSANE_CACHE_FINGERPRINT], reads[CSANE_CACHE_SOURCE],
+                   reads[CSANE_CACHE_DEPENDENCY],
                    work[i].written);
         }
     }

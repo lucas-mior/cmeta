@@ -134,13 +134,6 @@ csane_include_resolve_quoted(CsaneIncludeGraph *graph, int32 index,
     path[base_len + name_len] = '\0';
     if (stat(path, &st) != 0) {
         graph->nodes[index].uncertain = true;
-        if (csane_paths_add(&graph->unresolved_paths, path, strlen32(path))) {
-            graph->nodes[index].unresolved_count += 1;
-        } else {
-#if OS_UNIX
-            graph->nodes[index].signature_valid = false;
-#endif
-        }
         if (c_include) {
             graph->nodes[index].unresolved_source = true;
             edge.unresolved = true;
@@ -294,8 +287,6 @@ csane_include_graph_scan(CsaneIncludeGraph *graph, int32 index) {
 #endif
 
     graph->nodes[index].scanned = true;
-    graph->nodes[index].unresolved_first =
-        strflex_list_len(&graph->unresolved_paths.strings);
 #if OS_UNIX
     if (graph->scan_cache_enabled && graph->nodes[index].identity_valid
         && graph->nodes[index].signature_valid) {
@@ -917,6 +908,34 @@ csane_graph_foreign_ref(CsaneIncludeGraph *graph, int32 definition,
     return false;
 }
 
+/* Rules must query through here so that cached results know what they
+ * assumed about the other files. */
+bool
+csane_file_foreign_ref(CsaneFile *file, char *name, int32 name_len) {
+    bool answer = csane_graph_foreign_ref(file->include_graph,
+                                          file->include_node, name, name_len);
+
+    if (file->foreign_queries) {
+        CsaneForeignQuery query = {
+            .name = xstrndup(name, name_len),
+            .name_len = name_len,
+            .answer = answer,
+        };
+
+        ARRAY_PUSH(*file->foreign_queries, query);
+    }
+    return answer;
+}
+
+void
+csane_foreign_queries_free(CsaneForeignQuery **queries) {
+    for (int32 i = 0; i < ARRAY_LEN(*queries); i += 1) {
+        free2((*queries)[i].name, (int64)(*queries)[i].name_len + 1);
+    }
+    ARRAY_FREE(*queries);
+    return;
+}
+
 bool
 csane_include_graph_foreign_reference(CsaneIncludeGraph *graph, char *path,
                                       char *name, int32 name_len) {
@@ -948,7 +967,6 @@ csane_include_graph_free(CsaneIncludeGraph *graph) {
         free2(node->source, (int64)node->source_len + 1);
         free2(node->path, (int64)node->path_len + 1);
     }
-    csane_paths_free(&graph->unresolved_paths);
     free2(graph->name_table, graph->name_table_cap*SIZEOF(*graph->name_table));
     ARRAY_FREE(graph->postings);
     ARRAY_FREE(graph->nodes);

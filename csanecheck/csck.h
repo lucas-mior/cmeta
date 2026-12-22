@@ -146,6 +146,7 @@ enum CsaneCacheResult {
     CSANE_CACHE_INVALID,
     CSANE_CACHE_FINGERPRINT,
     CSANE_CACHE_SOURCE,
+    CSANE_CACHE_DEPENDENCY,
     CSANE_CACHE_RESULT_COUNT,
 };
 
@@ -155,11 +156,23 @@ typedef struct CsaneCacheRecord {
     uint64 source_size;
     uint64 source_mtime;
     uint64 source_ctime;
+    uint64 source_device;
+    uint64 source_inode;
     CsaneStats delta;
     int32 status;
     uint32 output_len;
+    uint32 query_count; /* Foreign-reference queries follow the output. */
+    uint32 query_bytes;
 } CsaneCacheRecord;
 #endif
+
+/* Rules may depend on other files only through these questions. An unchanged
+ * source with unchanged answers therefore has an unchanged result. */
+typedef struct CsaneForeignQuery {
+    char *name; /* Owned: outlives the source buffer. */
+    int32 name_len;
+    bool answer;
+} CsaneForeignQuery;
 
 /* A rule can examine any layer independently of successful AST parsing.
  * Every reference is borrowed and valid only during its source-file check.
@@ -184,6 +197,7 @@ typedef struct CsaneFile {
     CsanePolicy *policy;
     struct CsaneIncludeGraph *include_graph;
     int32 include_node;
+    CsaneForeignQuery **foreign_queries; /* Log of the queries made. */
 } CsaneFile;
 
 /* Physical source files are identified by device/inode when available.
@@ -209,8 +223,6 @@ typedef struct CsaneIncludeNode {
     uint64 inode;
     CsaneIncludeEdge *edges;
     CsaneIncludeName *names;
-    int32 unresolved_first;
-    int32 unresolved_count;
     int32 *units; /* Possible containing .c translation-unit roots. */
 #if OS_UNIX
     uint64 source_size;
@@ -245,7 +257,6 @@ typedef struct CsaneIncludeNameEntry {
 
 typedef struct CsaneIncludeGraph {
     CsaneIncludeNode *nodes;
-    CsanePaths unresolved_paths;
     CsaneIncludeNameEntry *name_table;
     int32 name_table_cap;
     int32 name_table_count;
@@ -375,6 +386,8 @@ CsaneIncludeReachability csane_include_graph_reach(CsaneIncludeGraph *,
                                                    int32 from, int32 to);
 bool csane_include_graph_foreign_reference(CsaneIncludeGraph *, char *path,
                                            char *name, int32);
+bool csane_file_foreign_ref(CsaneFile *, char *, int32 name_len);
+void csane_foreign_queries_free(CsaneForeignQuery **);
 bool csane_graph_foreign_ref(CsaneIncludeGraph *, int32 definition, char *,
                              int32 name_len);
 
@@ -391,12 +404,13 @@ bool csane_collect_file_list(CsanePaths *, char *, int32);
 #if OS_UNIX
 uint64 csane_cache_hash(uint64, char *, int64);
 uint64 csane_cache_fingerprint(int32, char **, CsanePolicy *);
-bool csane_cache_graph_fingerprint(uint64, CsanePaths *, CsaneIncludeGraph *,
-                                   uint64 *);
 bool csane_cache_signature(char *, CsaneCacheRecord *);
+bool csane_cache_same_source(CsaneCacheRecord *, CsaneCacheRecord *);
 enum CsaneCacheResult csane_cache_read(char *, CsaneCacheRecord *,
+                                       CsaneIncludeGraph *, int32 node,
                                        CsaneStats *, int32 *);
-bool csane_cache_write(char *, CsaneCacheRecord *, FILE *);
+bool csane_cache_write(char *, CsaneCacheRecord *, FILE *,
+                       CsaneForeignQuery *);
 #endif
 int32 csane_run(int32, char **);
 

@@ -302,6 +302,10 @@ class FindingsSummaryTests(unittest.TestCase):
                     in re.findall(r"(\w+)=(\d+)", graph.group())}
         return result, counters
 
+    def rechecked(self, result):
+        return sum(int(count) for count
+                   in re.findall(r" written=(\d+)$", result.stderr, re.M))
+
     def assert_matches_fresh(self, warm, *names):
         shutil.rmtree(self.root / ".cache")
         fresh, _ = self.run_profiled(*names)
@@ -346,6 +350,55 @@ class FindingsSummaryTests(unittest.TestCase):
                 self.assertEqual("STYLE-STATIC-ONCE" in edited.stdout,
                                  expected, edited.stdout)
                 self.assert_matches_fresh(edited, *names)
+
+    @unittest.skipUnless(os.name == "posix", "cache requires POSIX")
+    def test_edits_recheck_only_dependent_files(self):
+        names = ("definition.c", "consumer.c", "shared.h", "unrelated.c",
+                 "bystander.c")
+        consumer = self.root / "consumer.c"
+        include = '#include "definition.c"\n#include "shared.h"\n'
+        use = "int caller(void) { return helper(); }\n"
+        (self.root / "definition.c").write_text(
+            "static int helper(void) { return 1; }\n", encoding="utf-8")
+        (self.root / "shared.h").write_text("extern int shared;\n",
+                                            encoding="utf-8")
+        consumer.write_text(include, encoding="utf-8")
+        for name in ("unrelated.c", "bystander.c"):
+            (self.root / name).write_text(
+                '#include "shared.h"\nstatic int lonely(void) { return 1; }\n',
+                encoding="utf-8")
+        initial, _ = self.run_profiled(*names)
+        self.assertEqual(self.rechecked(initial), len(names))
+        self.assertEqual(initial.stdout.count("STYLE-STATIC-ONCE"), 3)
+
+        steps = (
+            # (edited file, new content or None to touch, rechecked, findings)
+            ("unrelated.c", None, 1, 3),
+            ("shared.h", None, 1, 3),
+            ("consumer.c", include + "int other;\n", 1, 3),
+            # definition.c is unchanged, but its question has a new answer.
+            ("consumer.c", include + use, 2, 2),
+            ("consumer.c", include + use + "int other;\n", 1, 2),
+            ("consumer.c", include, 2, 3),
+            # A header can carry the use into another translation unit.
+            ("shared.h", "#define USE lonely\n", 3, 1),
+        )
+        for number, (name, content, rechecked, findings) in enumerate(steps):
+            with self.subTest(step=number):
+                path = self.root / name
+                if content is None:
+                    path.touch()
+                else:
+                    path.write_text(content, encoding="utf-8")
+                result, _ = self.run_profiled(*names)
+                self.assertEqual(self.rechecked(result), rechecked,
+                                 result.stderr)
+                self.assertEqual(result.stdout.count("STYLE-STATIC-ONCE"),
+                                 findings, result.stdout)
+                again, _ = self.run_profiled(*names)
+                self.assertEqual(self.rechecked(again), 0)
+                self.assertEqual(again.stdout, result.stdout)
+        self.assert_matches_fresh(result, *names)
 
     @unittest.skipUnless(os.name == "posix", "cache requires POSIX")
     def test_damaged_scan_summary_does_not_suppress_findings(self):
