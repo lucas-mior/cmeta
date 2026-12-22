@@ -908,18 +908,18 @@ csane_top_cpp_guard(CsaneTopLevels *top, CsaneTopItem *item) {
     char *text;
 
     if (region->kind != CSANE_REGION_CONDITIONAL_BRANCH
-        || region->branch_index < 0 || region->group_index < 0
+        || region->branch_idx < 0 || region->group_idx < 0
         || !region->complete) {
         return false;
     }
 
-    group = &pp->groups[region->group_index];
-    if (region->branch_index != group->first_branch
+    group = &pp->groups[region->group_idx];
+    if (region->branch_idx != group->first_branch
         || group->endif_directive < 0) {
         return false;
     }
 
-    directive = pp->branches[group->first_branch].directive_index;
+    directive = pp->branches[group->first_branch].directive_idx;
     source = pp->directives[directive].source;
     text = regions->tokens->text + source.start;
     return memmem64(text, source.end - source.start,
@@ -1173,9 +1173,9 @@ csane_toplevel_init(CsaneTopLevels *top, CsaneRegions *regions) {
 
         Tokenization *tokens = in_top->regions->tokens;
         int32 original_count = ARRAY_LEN(in_top->items);
-        for (int32 item_index = 0; item_index < original_count;
-             item_index += 1) {
-            CsaneTopItem *item = &in_top->items[item_index];
+        for (int32 item_idx = 0; item_idx < original_count;
+             item_idx += 1) {
+            CsaneTopItem *item = &in_top->items[item_idx];
             int32 owner = item->owner_region;
             bool is_enum = false;
             bool aggregate = false;
@@ -1212,7 +1212,7 @@ csane_toplevel_init(CsaneTopLevels *top, CsaneRegions *regions) {
                 for (int32 j = 0; j < original_count; j += 1) {
                     CsaneTopItem *other = &in_top->items[j];
                     if (other->tokens.first <= i && i < other->tokens.end
-                        && j != item_index) {
+                        && j != item_idx) {
                         already = true;
                         break;
                     }

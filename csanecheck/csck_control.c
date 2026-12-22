@@ -669,9 +669,9 @@ csane_control_if_comparator_wrap(CsaneFile *file, CsaneStatement *stmt) {
  * of the assignment instead. Require a parsed sibling guard and a break
  * that actually exits this do-loop, not an inner loop or switch. */
 static bool
-csane_control_flag_return_loop(CsaneFile *file, int32 loop_index) {
+csane_control_flag_return_loop(CsaneFile *file, int32 loop_idx) {
     CsaneStatements *statements = file->statements;
-    CsaneStatement *loop = &statements->items[loop_index];
+    CsaneStatement *loop = &statements->items[loop_idx];
     CsaneTopItem *function = &file->toplevel->items[loop->function];
     CsaneTokenView view;
     CsaneStatement *guard = NULL;
@@ -790,7 +790,7 @@ csane_control_flag_return_loop(CsaneFile *file, int32 loop_index) {
         for (int32 ancestor = parent; ancestor >= 0;
              ancestor = statements->items[ancestor].parent) {
             CsaneStatement *container = &statements->items[ancestor];
-            if (ancestor == loop_index) {
+            if (ancestor == loop_idx) {
                 break;
             }
             if (container->kind == CSANE_STMT_DO
@@ -1539,7 +1539,7 @@ csane_control_check(CsaneFile *file) {
             bool _i22_result;
             bool _i22_predicate;
             bool _i21_predicate;
-            int32 _i24_index = stmt_i;
+            int32 _i24_idx = stmt_i;
 
             Tokenization *tokens = file->tokens;
             CsaneTokenView view;
@@ -1556,7 +1556,7 @@ csane_control_check(CsaneFile *file) {
                 || !csane_tokens_view(&view, tokens, stmt->header)) {
                 goto _i24_done;
             }
-            for (int32 i = 0; i < _i24_index; i += 1) {
+            for (int32 i = 0; i < _i24_idx; i += 1) {
                 CsaneStatement *previous = &file->statements->items[i];
 
                 if (previous->kind == CSANE_STMT_IF

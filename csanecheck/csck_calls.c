@@ -376,7 +376,7 @@ csane_call_string(Token *token) {
         return false;
     }
 
-    quote = literal_quote_index(token->text, token->len, 0);
+    quote = literal_quote_idx(token->text, token->len, 0);
     return quote >= 0 && token->text[quote] == '"';
 }
 
@@ -420,7 +420,7 @@ csane_call_format(CsaneFile *file, TokenRange range) {
         if (!csane_call_string(token)) {
             continue;
         }
-        quote = literal_quote_index(token->text, token->len, 0);
+        quote = literal_quote_idx(token->text, token->len, 0);
         end = quote + 1;
         while (end < token->len) {
             if (token->text[end] == '\\') {
@@ -812,7 +812,7 @@ csane_call_sp_format(CsaneFile *file, CsaneTokenView *view,
             return;
         }
 
-        quote = literal_quote_index(literal->text, literal->len, 0);
+        quote = literal_quote_idx(literal->text, literal->len, 0);
         end = literal->len - 1;
         for (int32 j = quote + 1; j < end;) {
             int32 start;

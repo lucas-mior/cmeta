@@ -86,7 +86,7 @@ csane_include_graph_scan(CsaneIncludeGraph *graph, int32 index) {
         CPreprocessorDirective *directive = &pp.directives[i];
         CsaneIncludeEdge edge = {.target = -1};
         Token *argument;
-        int32 token_index;
+        int32 token_idx;
         bool quoted;
         bool c_include;
         char *path;
@@ -96,13 +96,13 @@ csane_include_graph_scan(CsaneIncludeGraph *graph, int32 index) {
         if (directive->kind != C_PREPROCESSOR_DIRECTIVE_INCLUDE) {
             continue;
         }
-        token_index = tokenization_next_significant(&tokens,
+        token_idx = tokenization_next_significant(&tokens,
                                                     directive->keyword_token);
-        if (token_index < 0 || token_index >= directive->tokens.end) {
+        if (token_idx < 0 || token_idx >= directive->tokens.end) {
             graph->nodes[index].uncertain = true;
             continue;
         }
-        argument = &tokens.tokens[token_index];
+        argument = &tokens.tokens[token_idx];
         edge.conditional = pp.token_branches[directive->hash_token] >= 0;
         quoted = argument->kind == TOKEN_LITERAL && argument->len >= 3
                  && argument->text[0] == '"'
@@ -117,7 +117,7 @@ csane_include_graph_scan(CsaneIncludeGraph *graph, int32 index) {
                 bool closed = false;
                 int32 start = argument->offset + 1;
 
-                for (int32 j = token_index + 1;
+                for (int32 j = token_idx + 1;
                      j < directive->tokens.end; j += 1) {
                     Token *part = &tokens.tokens[j];
                     int32 angle_len;

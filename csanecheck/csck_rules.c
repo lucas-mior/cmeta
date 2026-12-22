@@ -228,7 +228,7 @@ csane_source_masked(Tokenization *tokens, int32 *cursor, int32 offset) {
         return true;
     }
     return token->kind == TOKEN_LITERAL
-           && literal_quote_index(token->text, token->len, 0) >= 0;
+           && literal_quote_idx(token->text, token->len, 0) >= 0;
 }
 
 static bool
@@ -455,10 +455,10 @@ csane_rule_sizeof(CsaneFile *file) {
         if (!_i47_predicate) {
             bool _i47_result;
             do {
-                int32 _i47_token_index = i;
+                int32 _i47_token_idx = i;
 
                 CPreprocessorAnalysis *pp = file->preprocessor;
-                int32 directive_index;
+                int32 directive_idx;
                 CPreprocessorDirective *directive;
                 CPreprocessorDefine define;
                 Token *name;
@@ -467,13 +467,13 @@ csane_rule_sizeof(CsaneFile *file) {
                     _i47_result = false;
                     goto _i47_done;
                 }
-                directive_index = pp->token_directives[_i47_token_index];
-                if (directive_index < 0
-                    || directive_index >= ARRAY_LEN(pp->directives)) {
+                directive_idx = pp->token_directives[_i47_token_idx];
+                if (directive_idx < 0
+                    || directive_idx >= ARRAY_LEN(pp->directives)) {
                     _i47_result = false;
                     goto _i47_done;
                 }
-                directive = &pp->directives[directive_index];
+                directive = &pp->directives[directive_idx];
                 if (directive->kind != C_PREPROCESSOR_DIRECTIVE_DEFINE
                     || !c_preprocessor_define_info(file->tokens, directive,
                                                    &define)
@@ -491,10 +491,10 @@ csane_rule_sizeof(CsaneFile *file) {
         if (!_i47_predicate) {
             bool _i48_result;
             do {
-                int32 _i48_index = i;
+                int32 _i48_idx = i;
 
                 Tokenization *tokens = file->tokens;
-                int32 next = tokenization_next_significant(tokens, _i48_index);
+                int32 next = tokenization_next_significant(tokens, _i48_idx);
                 Token *nested_token = NULL;
                 if (next >= ARRAY_LEN(tokens->tokens)) {
                     _i48_result = false;
@@ -502,9 +502,9 @@ csane_rule_sizeof(CsaneFile *file) {
                 }
                 if ((file->preprocessor->token_roles != NULL)
                     && (file->preprocessor->token_directives != NULL)
-                    && (file->preprocessor->token_roles[_i48_index]
+                    && (file->preprocessor->token_roles[_i48_idx]
                         == C_PP_TOKEN_MACRO_REPLACEMENT)
-                    && (file->preprocessor->token_directives[_i48_index]
+                    && (file->preprocessor->token_directives[_i48_idx]
                         != file->preprocessor->token_directives[next])) {
                     _i48_result = false;
                     goto _i48_done;
@@ -624,11 +624,11 @@ csane_api_classify(CsaneFile *file, int32 index) {
         int32 in_result_token;
         {
             CsaneFile *in_file = file;
-            int32 in_index = _i49_name;
+            int32 in_idx = _i49_name;
 
             Tokenization *nested_tokens_2 = in_file->tokens;
             int32 previous = tokenization_previous_significant(nested_tokens_2,
-                                                               in_index);
+                                                               in_idx);
             while (previous >= 0 && in_file->preprocessor->token_roles != NULL
                    && in_file->preprocessor->token_roles[previous]
                           == C_PP_TOKEN_DIRECTIVE) {

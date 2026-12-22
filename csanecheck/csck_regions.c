@@ -25,9 +25,9 @@ csane_regions_append(CsaneRegions *regions, int32 parent,
         .first_child = -1,
         .last_child = -1,
         .next_sibling = -1,
-        .directive_index = directive,
-        .group_index = group,
-        .branch_index = branch,
+        .directive_idx = directive,
+        .group_idx = group,
+        .branch_idx = branch,
         .complete = true,
     });
     if (parent >= 0) {
@@ -94,21 +94,21 @@ csane_regions_define(CsaneRegions *regions, int32 parent,
 
 static void
 csane_regions_directive(CsaneRegions *regions, int32 parent,
-                        int32 directive_index) {
+                        int32 directive_idx) {
     CPreprocessorDirective *directive =
-        &regions->preprocessor->directives[directive_index];
+        &regions->preprocessor->directives[directive_idx];
     CPreprocessorDefine define = {0};
     bool is_define = directive->kind == C_PREPROCESSOR_DIRECTIVE_DEFINE;
     int32 index = csane_regions_append(regions, parent,
                                        is_define ? CSANE_REGION_MACRO_DEFINE
                                                  : CSANE_REGION_DIRECTIVE,
-                                       directive->source, directive_index,
+                                       directive->source, directive_idx,
                                        -1, -1);
     /* A syntax problem belongs to its directive, not every code region. */
     regions->items[index].complete = true;
     for (int32 i = 0; i < ARRAY_LEN(regions->preprocessor->issues); i += 1) {
-        if (regions->preprocessor->issues[i].directive_index
-            == directive_index) {
+        if (regions->preprocessor->issues[i].directive_idx
+            == directive_idx) {
             regions->items[index].complete = false;
             break;
         }
@@ -173,17 +173,17 @@ csane_regions_group_usable(CsaneRegions *regions, int32 index) {
         SourceRange directive;
 
         if (b >= ARRAY_LEN(pp->branches)
-            || pp->branches[b].group_index != index) {
+            || pp->branches[b].group_idx != index) {
             return false;
         }
 
         branch = &pp->branches[b];
-        if (branch->directive_index < 0
-            || branch->directive_index >= ARRAY_LEN(pp->directives)) {
+        if (branch->directive_idx < 0
+            || branch->directive_idx >= ARRAY_LEN(pp->directives)) {
             return false;
         }
 
-        directive = pp->directives[branch->directive_index].source;
+        directive = pp->directives[branch->directive_idx].source;
         if (directive.start < cursor
             || branch->body_source.start != directive.end
             || !BETWEEN(branch->body_source.end, branch->body_source.start,
@@ -211,12 +211,12 @@ static void csane_regions_content(CsaneRegions *, int32 parent, SourceRange,
 
 static void
 csane_regions_group(CsaneRegions *regions, int32 parent,
-                    int32 group_index, int32 *opening_groups) {
+                    int32 group_idx, int32 *opening_groups) {
     CPreprocessorAnalysis *pp = regions->preprocessor;
-    CPreprocessorGroup *group = &pp->groups[group_index];
+    CPreprocessorGroup *group = &pp->groups[group_idx];
     int32 region = csane_regions_append(regions, parent,
                                         CSANE_REGION_CONDITIONAL_GROUP,
-                                        group->source, -1, group_index, -1);
+                                        group->source, -1, group_idx, -1);
     int32 cursor = group->source.start;
 
     regions->items[region].complete = group->endif_directive >= 0;
@@ -224,7 +224,7 @@ csane_regions_group(CsaneRegions *regions, int32 parent,
          b = pp->branches[b].next_branch) {
         CPreprocessorBranch *branch = &pp->branches[b];
         CPreprocessorDirective *directive =
-            &pp->directives[branch->directive_index];
+            &pp->directives[branch->directive_idx];
         SourceRange source = {
             directive->source.start,
             branch->body_source.end,
@@ -235,12 +235,12 @@ csane_regions_group(CsaneRegions *regions, int32 parent,
         csane_regions_code(regions, region, cursor, source.start);
         branch_region = csane_regions_append(regions, region,
                                              CSANE_REGION_CONDITIONAL_BRANCH,
-                                             source, -1, group_index, b);
+                                             source, -1, group_idx, b);
         current = &regions->items[branch_region];
         current->complete = group->endif_directive >= 0
                             || branch->next_branch >= 0;
         csane_regions_directive(regions, branch_region,
-                                branch->directive_index);
+                                branch->directive_idx);
         csane_regions_content(regions, branch_region, branch->body_source,
                               opening_groups, b);
         cursor = source.end;
@@ -291,7 +291,7 @@ csane_regions_content(CsaneRegions *regions, int32 parent,
 /* Visit siblings in source order, assigning each token only once.
  * Use token starts, not region token ranges: tokens may cross boundaries. */
 static void
-csane_regions_index_tokens(CsaneRegions *regions, int32 region, int32 *cursor) {
+csane_regions_idx_tokens(CsaneRegions *regions, int32 region, int32 *cursor) {
     Tokenization *tokens = regions->tokens;
     CsaneSourceRegion *item = &regions->items[region];
     int32 child = item->first_child;
@@ -305,7 +305,7 @@ csane_regions_index_tokens(CsaneRegions *regions, int32 region, int32 *cursor) {
             }
             *cursor += 1;
         }
-        csane_regions_index_tokens(regions, child, cursor);
+        csane_regions_idx_tokens(regions, child, cursor);
         child = regions->items[child].next_sibling;
     }
     while (*cursor < ARRAY_LEN(tokens->tokens)
@@ -355,7 +355,7 @@ csane_regions_init(CsaneRegions *regions, Tokenization *tokens,
                 continue;
             }
             branch = pp->groups[i].first_branch;
-            directive = pp->branches[branch].directive_index;
+            directive = pp->branches[branch].directive_idx;
             opening_groups[directive] = i;
         }
     }
@@ -369,7 +369,7 @@ csane_regions_init(CsaneRegions *regions, Tokenization *tokens,
         for (int32 i = 0; i < ARRAY_LEN(tokens->tokens); i += 1) {
             regions->token_regions[i] = -1;
         }
-        csane_regions_index_tokens(regions, root, &cursor);
+        csane_regions_idx_tokens(regions, root, &cursor);
     }
     return true;
 }

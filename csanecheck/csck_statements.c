@@ -516,10 +516,10 @@ csane_stmt_parse(CsaneStatementStream *stream, int32 first, int32 limit,
             }
         }
         if (id >= 0) {
-            int32 last_index = end > first ? end - 1 : first;
-            Token *last = csane_stmt_token(stream, last_index);
+            int32 last_idx = end > first ? end - 1 : first;
+            Token *last = csane_stmt_token(stream, last_idx);
             stream->statements->items[id].tokens.end =
-                stream->indices[last_index] + 1;
+                stream->indices[last_idx] + 1;
             stream->statements->items[id].source.end = last->offset
                                                        + last->len;
         }

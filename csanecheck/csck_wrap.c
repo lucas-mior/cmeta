@@ -104,7 +104,7 @@ csane_wrap_safe(CsaneFile *file, int32 first, int32 last,
         }
 
         if (token->kind == TOKEN_LITERAL) {
-            quote = literal_quote_index(token->text, token->len, 0);
+            quote = literal_quote_idx(token->text, token->len, 0);
         }
         if (quote >= 0 && token->text[quote] == '"') {
             if (previous_string >= 0) {

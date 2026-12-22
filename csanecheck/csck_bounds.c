@@ -55,7 +55,7 @@ csane_bounds_call(CsaneFile *file, TokenRange range,
  * required physical newline. Other intervening code breaks adjacency. */
 
 static bool
-csane_bounds_index_expression(CsaneFile *file, TokenRange range) {
+csane_bounds_idx_expression(CsaneFile *file, TokenRange range) {
     CsaneTokenView view;
     int32 i;
 
@@ -249,7 +249,7 @@ csane_bounds_is_char_literal(CsaneFile *file, TokenRange range) {
         return false;
     }
 
-    quote = literal_quote_index(token->text, token->len, 0);
+    quote = literal_quote_idx(token->text, token->len, 0);
     return quote >= 0 && token->text[quote] == '\'';
 }
 
@@ -344,7 +344,7 @@ csane_bounds_check(CsaneFile *file) {
             for (i = 0; i < 2; i += 1) {
                 TokenRange range = comparisons[i];
                 CsaneTokenView comparison;
-                int32 operator_index = -1;
+                int32 operator_idx = -1;
                 int32 relational = c_binary_op_precedence(C_BINARY_OP_GE);
                 int32 first = csane_tokens_next(&condition, range.first - 1);
                 int32 j;
@@ -370,8 +370,8 @@ csane_bounds_check(CsaneFile *file) {
                             break;
                         }
                     } else if ((op == C_BINARY_OP_GE || op == C_BINARY_OP_LE)
-                               && operator_index < 0) {
-                        operator_index = j;
+                               && operator_idx < 0) {
+                        operator_idx = j;
                         operators[i] = op;
                     } else if ((precedence > 0 && precedence <= relational)
                                || c_token_assign_op(token)
@@ -381,17 +381,17 @@ csane_bounds_check(CsaneFile *file) {
                         break;
                     }
                 }
-                if (j < range.end || operator_index < 0
-                    || csane_tokens_next(&comparison, operator_index)
+                if (j < range.end || operator_idx < 0
+                    || csane_tokens_next(&comparison, operator_idx)
                        >= range.end) {
                     break;
                 }
                 values[i] = csane_tokens_unwrap(&comparison,
                                                 (TokenRange){
                                                     range.first,
-                                                    operator_index
+                                                    operator_idx
                                                 });
-                if (!csane_bounds_index_expression(file, values[i])) {
+                if (!csane_bounds_idx_expression(file, values[i])) {
                     break;
                 }
             }
@@ -464,7 +464,7 @@ csane_bounds_check(CsaneFile *file) {
                 _i2_predicate = !_i3_result;
             }
             if (!_i2_predicate) {
-                _i2_predicate = !csane_bounds_index_expression(file, lower[0]);
+                _i2_predicate = !csane_bounds_idx_expression(file, lower[0]);
             }
             if (_i2_predicate) {
                 goto _i5_done;

@@ -16,7 +16,7 @@
  * Only report when a file contains at least two non-exempt matches.
  */
 void
-csane_matrix_index_check(CsaneFile *file) {
+csane_matrix_idx_check(CsaneFile *file) {
     Tokenization *tokens = file->tokens;
     CsaneTokenView whole = csane_tokens_full(tokens);
     int32 first_match = -1;
@@ -184,13 +184,13 @@ csane_matrix_index_check(CsaneFile *file) {
             && file->preprocessor->token_roles[i]
                == C_PP_TOKEN_MACRO_REPLACEMENT) {
             CPreprocessorAnalysis *pp = file->preprocessor;
-            int32 directive_index = pp->token_directives[i];
+            int32 directive_idx = pp->token_directives[i];
             CPreprocessorDefine define = {0};
 
-            if (directive_index >= 0
-                && directive_index < ARRAY_LEN(pp->directives)
+            if (directive_idx >= 0
+                && directive_idx < ARRAY_LEN(pp->directives)
                 && c_preprocessor_define_info(tokens,
-                                              &pp->directives[directive_index],
+                                              &pp->directives[directive_idx],
                                               &define)) {
                 Token *macro = &tokens->tokens[define.name_token];
                 if (csane_policy_macro_allowed(file->policy,

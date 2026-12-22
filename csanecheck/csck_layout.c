@@ -19,7 +19,7 @@ csane_rt_tokens(CsaneFile *file, int32 region) {
  * header. Overlapping ranges retain the original ordered scan, since separate
  * preprocessor streams can describe the same source token differently. */
 static void
-csane_layout_index_range(int32 *index, int32 count, TokenRange range,
+csane_layout_idx_range(int32 *index, int32 count, TokenRange range,
                          int32 item) {
     if (range.first < 0) {
         range.first = 0;
@@ -38,14 +38,14 @@ csane_layout_index_range(int32 *index, int32 count, TokenRange range,
 }
 
 void
-csane_layout_index_init(CsaneFile *file) {
+csane_layout_idx_init(CsaneFile *file) {
     int32 count = ARRAY_LEN(file->tokens->tokens);
 
-    ARRAY_INIT_COUNT(file->layout_statement_index, count);
-    ARRAY_INIT_COUNT(file->layout_top_index, count);
+    ARRAY_INIT_COUNT(file->layout_statement_idx, count);
+    ARRAY_INIT_COUNT(file->layout_top_idx, count);
     for (int32 i = 0; i < count; i += 1) {
-        file->layout_statement_index[i] = -1;
-        file->layout_top_index[i] = -1;
+        file->layout_statement_idx[i] = -1;
+        file->layout_top_idx[i] = -1;
     }
     if (file->statements != NULL) {
         for (int32 i = 0; i < ARRAY_LEN(file->statements->items); i += 1) {
@@ -59,7 +59,7 @@ csane_layout_index_init(CsaneFile *file) {
             } else if (stmt->kind != CSANE_STMT_SIMPLE) {
                 continue;
             }
-            csane_layout_index_range(file->layout_statement_index, count,
+            csane_layout_idx_range(file->layout_statement_idx, count,
                                      range, i);
         }
     }
@@ -77,16 +77,16 @@ csane_layout_index_init(CsaneFile *file) {
             if (range.end > item->header.end) {
                 range.end = item->header.end;
             }
-            csane_layout_index_range(file->layout_top_index, count, range, i);
+            csane_layout_idx_range(file->layout_top_idx, count, range, i);
         }
     }
     return;
 }
 
 void
-csane_layout_index_free(CsaneFile *file) {
-    ARRAY_FREE(file->layout_statement_index);
-    ARRAY_FREE(file->layout_top_index);
+csane_layout_idx_free(CsaneFile *file) {
+    ARRAY_FREE(file->layout_statement_idx);
+    ARRAY_FREE(file->layout_top_idx);
     return;
 }
 
@@ -107,10 +107,10 @@ csane_layout_code(CsaneFile *file, int32 index) {
 }
 
 static bool
-csane_layout_is(Tokenization *tokens, int32 token_index,
+csane_layout_is(Tokenization *tokens, int32 token_idx,
                 char *name, int32 name_len) {
-    return token_index >= 0 && token_index < ARRAY_LEN(tokens->tokens)
-           && TOKEN_IS(&tokens->tokens[token_index], name, name_len);
+    return token_idx >= 0 && token_idx < ARRAY_LEN(tokens->tokens)
+           && TOKEN_IS(&tokens->tokens[token_idx], name, name_len);
 }
 
 static StrFlex *csane_layout_keywords[] = {
@@ -332,10 +332,10 @@ csane_layout_statement_prefix(CsaneFile *file, CsaneTokenView *view,
 
     if (statements) {
         statement_end = ARRAY_LEN(statements->items);
-        if (file->layout_statement_index != NULL
+        if (file->layout_statement_idx != NULL
             && index >= 0
-            && index < ARRAY_LEN(file->layout_statement_index)) {
-            int32 candidate = file->layout_statement_index[index];
+            && index < ARRAY_LEN(file->layout_statement_idx)) {
+            int32 candidate = file->layout_statement_idx[index];
             if (candidate == -1) {
                 statement_end = 0;
             } else if (candidate >= 0) {
@@ -388,9 +388,9 @@ csane_layout_statement_prefix(CsaneFile *file, CsaneTokenView *view,
     }
     if (file->toplevel != NULL) {
         top_end = ARRAY_LEN(file->toplevel->items);
-        if (file->layout_top_index != NULL
-            && index >= 0 && index < ARRAY_LEN(file->layout_top_index)) {
-            int32 candidate = file->layout_top_index[index];
+        if (file->layout_top_idx != NULL
+            && index >= 0 && index < ARRAY_LEN(file->layout_top_idx)) {
+            int32 candidate = file->layout_top_idx[index];
             if (candidate == -1) {
                 top_end = 0;
             } else if (candidate >= 0) {
@@ -1174,9 +1174,9 @@ csane_layout_array_declaration_list(CsaneFile *file, CsaneTokenView *view,
     int32 first;
     bool initializer = false;
 
-    if (file->layout_statement_index != NULL
-        && index < ARRAY_LEN(file->layout_statement_index)) {
-        int32 candidate = file->layout_statement_index[index];
+    if (file->layout_statement_idx != NULL
+        && index < ARRAY_LEN(file->layout_statement_idx)) {
+        int32 candidate = file->layout_statement_idx[index];
         if (candidate >= 0) {
             CsaneStatement *stmt = &file->statements->items[candidate];
             if (stmt->kind == CSANE_STMT_SIMPLE) {
@@ -1184,9 +1184,9 @@ csane_layout_array_declaration_list(CsaneFile *file, CsaneTokenView *view,
             }
         }
     }
-    if (range.end == 0 && file->layout_top_index != NULL
-        && index < ARRAY_LEN(file->layout_top_index)) {
-        int32 candidate = file->layout_top_index[index];
+    if (range.end == 0 && file->layout_top_idx != NULL
+        && index < ARRAY_LEN(file->layout_top_idx)) {
+        int32 candidate = file->layout_top_idx[index];
         if (candidate >= 0) {
             range = file->toplevel->items[candidate].header;
         }
@@ -2451,10 +2451,10 @@ csane_layout_check(CsaneFile *file) {
             csane_layout_ternary_check(file, i);
         }
         do {
-            int32 in_index = i;
+            int32 in_idx = i;
 
             Tokenization *tokens = file->tokens;
-            Token *first = &tokens->tokens[in_index];
+            Token *first = &tokens->tokens[in_idx];
             int32 next;
             enum CPreprocessorTokenRole role = C_PP_TOKEN_CODE;
             SourceLocation a;
@@ -2464,13 +2464,13 @@ csane_layout_check(CsaneFile *file) {
                 break;
             }
             if (file->preprocessor->token_roles != NULL) {
-                role = file->preprocessor->token_roles[in_index];
+                role = file->preprocessor->token_roles[in_idx];
                 if (role != C_PP_TOKEN_CODE
                     && role != C_PP_TOKEN_MACRO_REPLACEMENT) {
                     break;
                 }
             }
-            next = tokenization_next_significant(tokens, in_index);
+            next = tokenization_next_significant(tokens, in_idx);
             if (next >= ARRAY_LEN(tokens->tokens)) {
                 break;
             }
@@ -2486,13 +2486,13 @@ csane_layout_check(CsaneFile *file) {
                     break;
                 }
                 if (role == C_PP_TOKEN_MACRO_REPLACEMENT) {
-                    if (file->preprocessor->token_directives[in_index]
+                    if (file->preprocessor->token_directives[in_idx]
                         != file->preprocessor->token_directives[next]) {
                         break;
                     }
                 }
             }
-            a = tokenization_token_location(tokens, in_index);
+            a = tokenization_token_location(tokens, in_idx);
             b = tokenization_token_location(tokens, next);
             if (a.line == b.line) {
                 csane_rule_issue(file, tokens->tokens[next].offset,
@@ -2503,7 +2503,7 @@ csane_layout_check(CsaneFile *file) {
         } while (false);
         do {
             CsaneFile *in_file = file;
-            int32 in_index = i;
+            int32 in_idx = i;
 
             Tokenization *tokens = in_file->tokens;
             int32 region;
@@ -2514,31 +2514,31 @@ csane_layout_check(CsaneFile *file) {
             SourceLocation start;
             SourceLocation argument;
 
-            if (!csane_layout_is(tokens, in_index, SL("["))
-                || (!csane_layout_code(in_file, in_index)
+            if (!csane_layout_is(tokens, in_idx, SL("["))
+                || (!csane_layout_code(in_file, in_idx)
                     && (in_file->preprocessor->token_roles == NULL
-                        || in_file->preprocessor->token_roles[in_index]
+                        || in_file->preprocessor->token_roles[in_idx]
                            != C_PP_TOKEN_MACRO_REPLACEMENT))) {
                 break;
             }
-            region = csane_regions_at_token(in_file->regions, in_index);
+            region = csane_regions_at_token(in_file->regions, in_idx);
             if (region < 0
                 || !csane_tokens_view(&view, tokens,
                                       csane_rt_tokens(in_file, region))) {
                 break;
             }
-            before = csane_tokens_previous(&view, in_index);
+            before = csane_tokens_previous(&view, in_idx);
             if (before < view.range.first
                 || (tokens->tokens[before].kind != TOKEN_IDENT
                     && !csane_layout_is(tokens, before, SL(")"))
                     && !csane_layout_is(tokens, before, SL("]")))) {
                 break;
             }
-            close = csane_tokens_match(&view, in_index);
-            first = csane_tokens_next(&view, in_index);
+            close = csane_tokens_match(&view, in_idx);
+            first = csane_tokens_next(&view, in_idx);
             /* Macro continuation backslashes are source tokens, not indices. */
             if (in_file->preprocessor->token_roles != NULL
-                && in_file->preprocessor->token_roles[in_index]
+                && in_file->preprocessor->token_roles[in_idx]
                    == C_PP_TOKEN_MACRO_REPLACEMENT) {
                 while (first < close
                        && csane_layout_is(tokens, first, SL("\\"))) {
@@ -2548,23 +2548,23 @@ csane_layout_check(CsaneFile *file) {
             if (close <= first || first >= view.range.end
                 || csane_layout_is(tokens, first, SL("["))
                 || csane_layout_array_declaration(in_file, &view,
-                                                  in_index, before)
+                                                  in_idx, before)
                 || csane_layout_array_declaration_list(in_file, &view,
-                                                       in_index)) {
+                                                       in_idx)) {
                 break;
             }
-            start = tokenization_token_location(tokens, in_index);
+            start = tokenization_token_location(tokens, in_idx);
             argument = tokenization_token_location(tokens, first);
             if (start.line != argument.line) {
-                csane_rule_issue(in_file, tokens->tokens[in_index].offset,
+                csane_rule_issue(in_file, tokens->tokens[in_idx].offset,
                                  SL("FMT-ARRAY-FIRST"),
                                  "array index must begin on the opening "
                                  "bracket's line");
                 break;
             }
             csane_layout_array_alignment_check(in_file, &view, first, close);
-            if (csane_layout_code(in_file, in_index)) {
-                csane_layout_array_wrap_check(in_file, &view, in_index, close);
+            if (csane_layout_code(in_file, in_idx)) {
+                csane_layout_array_wrap_check(in_file, &view, in_idx, close);
             }
         } while (false);
         do {
@@ -2597,9 +2597,9 @@ csane_layout_check(CsaneFile *file) {
                 && local_kind != CSANE_LOCAL_MACRO_INVOCATION) {
                 break;
             }
-            if (file->layout_top_index != NULL
-                && i < ARRAY_LEN(file->layout_top_index)) {
-                int32 item = file->layout_top_index[i];
+            if (file->layout_top_idx != NULL
+                && i < ARRAY_LEN(file->layout_top_idx)) {
+                int32 item = file->layout_top_idx[i];
                 if (item >= 0
                     && (file->toplevel->items[item].kind
                         == CSANE_TOP_FUNCTION_DEFINITION
@@ -2635,18 +2635,18 @@ csane_layout_check(CsaneFile *file) {
             if (kind != CSANE_LAYOUT_ASSIGN) {
                 goto _i37_done;
             }
-            if (file->layout_statement_index != NULL
-                && _i37_equal < ARRAY_LEN(file->layout_statement_index)) {
-                int32 item = file->layout_statement_index[_i37_equal];
+            if (file->layout_statement_idx != NULL
+                && _i37_equal < ARRAY_LEN(file->layout_statement_idx)) {
+                int32 item = file->layout_statement_idx[_i37_equal];
                 if (item >= 0
                     && file->statements->items[item].kind
                         == CSANE_STMT_SIMPLE) {
                     statement = file->statements->items[item].tokens;
                 }
             }
-            if (statement.end == 0 && file->layout_top_index != NULL
-                && _i37_equal < ARRAY_LEN(file->layout_top_index)) {
-                int32 item = file->layout_top_index[_i37_equal];
+            if (statement.end == 0 && file->layout_top_idx != NULL
+                && _i37_equal < ARRAY_LEN(file->layout_top_idx)) {
+                int32 item = file->layout_top_idx[_i37_equal];
                 if (item >= 0
                     && file->toplevel->items[item].kind
                         == CSANE_TOP_DECLARATION) {
@@ -2690,18 +2690,18 @@ csane_layout_check(CsaneFile *file) {
             _i37_done: ;
         } while (false);
         do {
-            int32 _i36_index = i;
+            int32 _i36_idx = i;
 
-            Token *token = &file->tokens->tokens[_i36_index];
-            if (!csane_layout_code(file, _i36_index)) {
+            Token *token = &file->tokens->tokens[_i36_idx];
+            if (!csane_layout_code(file, _i36_idx)) {
                 goto _i36_done;
             }
             if (TOKEN_IS(token, ",")) {
                 do {
                     Tokenization *tokens = file->tokens;
-                    Token *comma = &tokens->tokens[_i36_index];
+                    Token *comma = &tokens->tokens[_i36_idx];
                     int32 region = csane_regions_at_token(file->regions,
-                                                          _i36_index);
+                                                          _i36_idx);
                     CsaneTokenView view;
                     int32 next;
                     int32 after;
@@ -2710,7 +2710,7 @@ csane_layout_check(CsaneFile *file) {
                                               csane_rt_tokens(file, region))) {
                         break;
                     }
-                    next = csane_tokens_next(&view, _i36_index);
+                    next = csane_tokens_next(&view, _i36_idx);
                     if (next >= view.range.end
                         || TOKEN_IS(&tokens->tokens[next], ")")
                         || TOKEN_IS(&tokens->tokens[next], "]")
@@ -2731,9 +2731,9 @@ csane_layout_check(CsaneFile *file) {
             } else if (TOKEN_IS(token, ".") || TOKEN_IS(token, "->")) {
                 do {
                     Tokenization *tokens = file->tokens;
-                    Token *op = &tokens->tokens[_i36_index];
+                    Token *op = &tokens->tokens[_i36_idx];
                     int32 region = csane_regions_at_token(file->regions,
-                                                          _i36_index);
+                                                          _i36_idx);
                     CsaneTokenView view;
                     int32 before;
                     int32 after;
@@ -2744,8 +2744,8 @@ csane_layout_check(CsaneFile *file) {
                                               csane_rt_tokens(file, region))) {
                         break;
                     }
-                    before = csane_tokens_previous(&view, _i36_index);
-                    after = csane_tokens_next(&view, _i36_index);
+                    before = csane_tokens_previous(&view, _i36_idx);
+                    after = csane_tokens_next(&view, _i36_idx);
                     if (after >= view.range.end) {
                         break;
                     }
@@ -2773,9 +2773,9 @@ csane_layout_check(CsaneFile *file) {
                        || TOKEN_IS(token, "++") || TOKEN_IS(token, "--")) {
                 do {
                     Tokenization *tokens = file->tokens;
-                    Token *op = &tokens->tokens[_i36_index];
+                    Token *op = &tokens->tokens[_i36_idx];
                     int32 region = csane_regions_at_token(file->regions,
-                                                          _i36_index);
+                                                          _i36_idx);
                     CsaneTokenView view;
                     int32 before;
                     int32 after;
@@ -2784,12 +2784,12 @@ csane_layout_check(CsaneFile *file) {
                                               csane_rt_tokens(file, region))) {
                         break;
                     }
-                    before = csane_tokens_previous(&view, _i36_index);
-                    after = csane_tokens_next(&view, _i36_index);
+                    before = csane_tokens_previous(&view, _i36_idx);
+                    after = csane_tokens_next(&view, _i36_idx);
                     if (after >= view.range.end) {
                         break;
                     }
-                    if (csane_layout_prefix_unary(file, &view, _i36_index)) {
+                    if (csane_layout_prefix_unary(file, &view, _i36_idx)) {
                         if (!csane_layout_adjacent(op,
                                                    &tokens->tokens[after])) {
                             csane_rule_issue(file, op->offset,
@@ -2813,7 +2813,7 @@ csane_layout_check(CsaneFile *file) {
             }
             if (TOKEN_IS(token, ")")) {
                 do {
-                    int32 in_close = _i36_index;
+                    int32 in_close = _i36_idx;
 
                     Tokenization *tokens = file->tokens;
                     int32 region = csane_regions_at_token(file->regions,
@@ -2843,30 +2843,30 @@ csane_layout_check(CsaneFile *file) {
                     enum CsaneLayoutOperator in_kind = kind;
 
                     Tokenization *tokens = file->tokens;
-                    Token *star = &tokens->tokens[_i36_index];
+                    Token *star = &tokens->tokens[_i36_idx];
                     int32 region;
                     CsaneTokenView view;
                     int32 before;
                     int32 after;
                     bool bad = false;
-                    if (csane_layout_return_pointer(file, _i36_index)) {
+                    if (csane_layout_return_pointer(file, _i36_idx)) {
                         break;
                     }
-                    region = csane_regions_at_token(file->regions, _i36_index);
+                    region = csane_regions_at_token(file->regions, _i36_idx);
                     if (region < 0
                         || !csane_tokens_view(&view, tokens,
                                               csane_rt_tokens(file, region))) {
                         break;
                     }
-                    if (csane_layout_in_cast(file, &view, _i36_index)) {
+                    if (csane_layout_in_cast(file, &view, _i36_idx)) {
                         break;
                     }
                     if (in_kind != CSANE_LAYOUT_DECLARATOR
-                        && !csane_layout_function_pointer(&view, _i36_index)) {
+                        && !csane_layout_function_pointer(&view, _i36_idx)) {
                         break;
                     }
-                    before = csane_tokens_previous(&view, _i36_index);
-                    after = csane_tokens_next(&view, _i36_index);
+                    before = csane_tokens_previous(&view, _i36_idx);
+                    after = csane_tokens_next(&view, _i36_idx);
                     if (before >= view.range.first
                         && !TOKEN_IS(&tokens->tokens[before], "(")
                         && !TOKEN_IS(&tokens->tokens[before], "*")
@@ -2890,11 +2890,11 @@ csane_layout_check(CsaneFile *file) {
             }
             if (TOKEN_IS(token, "++") || TOKEN_IS(token, "--")) {
                 int32 region = csane_regions_at_token(file->regions,
-                                                      _i36_index);
+                                                      _i36_idx);
                 CsaneTokenView view;
                 bool allowed;
 
-                int32 index = _i36_index;
+                int32 index = _i36_idx;
                 allowed = region >= 0
                           && csane_tokens_view(&view, file->tokens,
                                                csane_rt_tokens(file, region))
@@ -2904,8 +2904,8 @@ csane_layout_check(CsaneFile *file) {
                 if (!allowed && region >= 0
                     && csane_tokens_view(&view, file->tokens,
                                          csane_rt_tokens(file, region))) {
-                    int32 before = csane_tokens_previous(&view, _i36_index);
-                    int32 after = csane_tokens_next(&view, _i36_index);
+                    int32 before = csane_tokens_previous(&view, _i36_idx);
+                    int32 after = csane_tokens_next(&view, _i36_idx);
 
                     if (TOKEN_IS(token, "--") && before >= view.range.first
                         && after < view.range.end
@@ -2992,8 +2992,8 @@ csane_layout_check(CsaneFile *file) {
                                          "immediately after '{'");
                     }
                 }
-                csane_layout_trailing_comma_check(file, _i36_index);
-                csane_layout_designated_initializer_check(file, _i36_index);
+                csane_layout_trailing_comma_check(file, _i36_idx);
+                csane_layout_designated_initializer_check(file, _i36_idx);
             }
             _i36_done: ;
         } while (false);
@@ -3116,7 +3116,7 @@ csane_layout_assignment_check(CsaneFile *file) {
         for (int32 i = 0; i < ARRAY_LEN(tokens->tokens); i += 1) {
             Token *token = &tokens->tokens[i];
             int32 start;
-            int32 part_index;
+            int32 part_idx;
             if (!TOKEN_IS(token, "=")
                 || !csane_layout_code(file, i)) {
                 continue;
@@ -3125,19 +3125,19 @@ csane_layout_assignment_check(CsaneFile *file) {
             while (start > 0 && text[start - 1] != '\n') {
                 start -= 1;
             }
-            part_index = tokenization_token_at_or_after_offset(tokens, start);
+            part_idx = tokenization_token_at_or_after_offset(tokens, start);
             for (int32 j = start; j < token->offset;) {
                 if (text[j] == ' ' || text[j] == '\t' || text[j] == '\r') {
                     j += 1;
                     continue;
                 }
-                while (part_index < ARRAY_LEN(tokens->tokens)
-                       && tokens->tokens[part_index].offset
-                          + tokens->tokens[part_index].len <= j) {
-                    part_index += 1;
+                while (part_idx < ARRAY_LEN(tokens->tokens)
+                       && tokens->tokens[part_idx].offset
+                          + tokens->tokens[part_idx].len <= j) {
+                    part_idx += 1;
                 }
-                if (part_index < ARRAY_LEN(tokens->tokens)) {
-                    Token *part = &tokens->tokens[part_index];
+                if (part_idx < ARRAY_LEN(tokens->tokens)) {
+                    Token *part = &tokens->tokens[part_idx];
 
                     if (part->kind == TOKEN_COMMENT && part->offset <= j
                         && part->offset + part->len <= token->offset) {

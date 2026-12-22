@@ -53,9 +53,9 @@ csane_decl_next(CsaneFile *file, TokenRange range, int32 after) {
 }
 
 static bool
-csane_decl_is(CsaneFile *file, int32 token_index, char *name, int32 name_len) {
-    return token_index >= 0 && token_index < ARRAY_LEN(file->tokens->tokens)
-           && TOKEN_IS(&file->tokens->tokens[token_index], name, name_len);
+csane_decl_is(CsaneFile *file, int32 token_idx, char *name, int32 name_len) {
+    return token_idx >= 0 && token_idx < ARRAY_LEN(file->tokens->tokens)
+           && TOKEN_IS(&file->tokens->tokens[token_idx], name, name_len);
 }
 
 static bool
@@ -83,13 +83,13 @@ csane_decl_type_start(CsaneFile *file, TokenRange range) {
         if (_i25_predicate) {
             bool _i25_result;
             do {
-                int32 _i25_token_index = type;
+                int32 _i25_token_idx = type;
 
                 int32 nested_count = LENGTH(csane_decl_qualifiers);
                 for (int32 nested_j =
                     0; nested_j < nested_count; nested_j += 1) {
                     StrFlex *word = csane_decl_qualifiers[nested_j];
-                    if (csane_decl_is(file, _i25_token_index, word->data,
+                    if (csane_decl_is(file, _i25_token_idx, word->data,
                                       word->len)) {
                         _i25_result = true;
                         goto _i25_done;

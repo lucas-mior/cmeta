@@ -162,8 +162,8 @@ typedef struct CsaneFile {
     CsaneRegions *regions;
     CsaneTopLevels *toplevel;
     CsaneStatements *statements;
-    int32 *layout_statement_index; /* Candidate per token; -2 is overlap. */
-    int32 *layout_top_index; /* Candidate top-level header per token. */
+    int32 *layout_statement_idx; /* Candidate per token; -2 is overlap. */
+    int32 *layout_top_idx; /* Candidate top-level header per token. */
     CsaneTypeHints *type_hints;
     int32 violations;
     int32 column_limit;
@@ -266,7 +266,7 @@ void csane_bounds_check(CsaneFile *);
 void csane_status_check(CsaneFile *);
 void csane_expression_style_check(CsaneFile *);
 void csane_member_depth_check(CsaneFile *);
-void csane_matrix_index_check(CsaneFile *);
+void csane_matrix_idx_check(CsaneFile *);
 void csane_matrix_accessor_int64_cast_check(CsaneFile *, CsaneTokenView *,
                                             int32 name, int32 open);
 /* Shared, local operator classification for diagnostics and coverage.
@@ -288,8 +288,8 @@ enum CsaneApiUse {
 enum CsaneApiUse csane_api_classify(CsaneFile *, int32);
 enum CsaneLayoutOperator csane_layout_classify(CsaneFile *, int32);
 bool csane_layout_cast(CsaneFile *, CsaneTokenView *, int32);
-void csane_layout_index_init(CsaneFile *);
-void csane_layout_index_free(CsaneFile *);
+void csane_layout_idx_init(CsaneFile *);
+void csane_layout_idx_free(CsaneFile *);
 void csane_layout_check(CsaneFile *);
 bool csane_string_literal_token(Token *);
 void csane_string_literals_check(CsaneFile *);

@@ -48,8 +48,8 @@ csane_tokens_fold_stringify(Tokenization *tokens) {
         ARRAY_FREE(tokens->next_significant);
         ARRAY_FREE(tokens->previous_significant);
         ARRAY_FREE(tokens->matching_delimiter);
-        tokenization_build_significant_index(tokens);
-        tokenization_build_delimiter_index(tokens);
+        tokenization_build_significant_idx(tokens);
+        tokenization_build_delimiter_idx(tokens);
     }
     return;
 }
@@ -662,7 +662,7 @@ static StrFlex *csane_token_assignments[] = {
 
 bool
 csane_tokens_assignment(CsaneTokenView *view, TokenRange *left,
-                        TokenRange *right, int32 *operator_index) {
+                        TokenRange *right, int32 *operator_idx) {
     int32 chosen;
     int32 i;
     TokenRange lhs;
@@ -716,8 +716,8 @@ csane_tokens_assignment(CsaneTokenView *view, TokenRange *left,
     if (right) {
         *right = rhs;
     }
-    if (operator_index) {
-        *operator_index = chosen;
+    if (operator_idx) {
+        *operator_idx = chosen;
     }
     return true;
 }

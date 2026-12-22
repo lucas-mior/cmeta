@@ -495,7 +495,7 @@ csane_run(int32 argc, char **argv) {
             file.preprocessor_ok = pp_ok;
             file.regions = &regions;
             file.toplevel = &toplevel;
-            csane_layout_index_init(&file);
+            csane_layout_idx_init(&file);
             csane_rules_run(&file, CSANE_PASS_TOKEN);
             coverage = csane_coverage_collect(&toplevel, &statements);
             violations = file.violations;
@@ -565,7 +565,7 @@ csane_run(int32 argc, char **argv) {
             }
             if (in_options->report_parse || in_options->strict_parse) {
                 for (int32 i = 0; i < ARRAY_LEN(pp.issues); i += 1) {
-                    int32 directive = pp.issues[i].directive_index;
+                    int32 directive = pp.issues[i].directive_idx;
                     int32 token = -1;
                     if ((directive >= 0)
                         && (directive < ARRAY_LEN(pp.directives))) {
@@ -603,7 +603,7 @@ csane_run(int32 argc, char **argv) {
                 }
             }
 
-            csane_layout_index_free(&file);
+            csane_layout_idx_free(&file);
             csane_type_hints_free(&type_hints);
             csane_statements_free(&statements);
             csane_toplevel_free(&toplevel);

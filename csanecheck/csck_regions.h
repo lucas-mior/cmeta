@@ -30,9 +30,9 @@ typedef struct CsaneSourceRegion {
     int32 first_child;
     int32 last_child;
     int32 next_sibling;
-    int32 directive_index;
-    int32 group_index;
-    int32 branch_index;
+    int32 directive_idx;
+    int32 group_idx;
+    int32 branch_idx;
     /* Local structure is sound even if another region has an issue. */
     bool complete;
 } CsaneSourceRegion;

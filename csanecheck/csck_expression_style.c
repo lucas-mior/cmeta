@@ -41,7 +41,7 @@ csane_style_literal_argument(CsaneFile *file, TokenRange range) {
             return false;
         }
 
-        quote = literal_quote_index(token->text, token->len, 0);
+        quote = literal_quote_idx(token->text, token->len, 0);
         if (quote < 0 || token->text[quote] != '"') {
             return false;
         }
@@ -1760,9 +1760,9 @@ csane_style_strcmp_allowed(CsaneFile *file, int32 name, int32 start,
         return false;
     }
 
-    if (file->layout_statement_index != NULL
-        && name < ARRAY_LEN(file->layout_statement_index)) {
-        index = file->layout_statement_index[name];
+    if (file->layout_statement_idx != NULL
+        && name < ARRAY_LEN(file->layout_statement_idx)) {
+        index = file->layout_statement_idx[name];
     }
     if (index >= 0) {
         return csane_style_strcmp_simple(file, &file->statements->items[index],
@@ -2566,7 +2566,7 @@ csane_expression_style_check(CsaneFile *file) {
             }
         }
     }
-    csane_matrix_index_check(file);
+    csane_matrix_idx_check(file);
 }
 
 #endif /* CSANECHECK_EXPRESSION_STYLE_C */

@@ -35,7 +35,7 @@ csane_single_use_code(CsaneFile *file, int32 index, bool definition) {
          current = pp->branches[current].parent_branch) {
         CPreprocessorBranch *branch = &pp->branches[current];
         CPreprocessorDirective *directive =
-            &pp->directives[branch->directive_index];
+            &pp->directives[branch->directive_idx];
         bool only_testing = true;
         bool has_testing = false;
 

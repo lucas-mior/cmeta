@@ -702,13 +702,13 @@ csane_pointer_check(CsaneFile *file) {
                 int32 nested_open;
                 int32 nested_close;
                 int32 count;
-                int32 body_index = stmt->body;
+                int32 body_idx = stmt->body;
 
-                if (body_index < 0 || stmt->alternative >= 0) {
+                if (body_idx < 0 || stmt->alternative >= 0) {
                     _i45_result = false;
                     goto _i45_done;
                 }
-                body = &file->statements->items[body_index];
+                body = &file->statements->items[body_idx];
                 if (body->kind == CSANE_STMT_BLOCK) {
                     if (body->first_child < 0
                         || body->first_child != body->last_child) {
