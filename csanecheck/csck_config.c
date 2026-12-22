@@ -863,7 +863,6 @@ static StrFlex *csane_known_rules[] = {
     SFLIT("FMT-FUNC-DECL-FIRST"),
     SFLIT("FMT-FUNC-WRAP"),
     SFLIT("FMT-PARAM-BREAK"),
-    SFLIT("FMT-RESTRICT-GROUP"),
     SFLIT("FMT-STRING-SPLIT"),
     SFLIT("FMT-LITERAL-ALIGN"),
     SFLIT("FMT-ARG-ALIGN"),
