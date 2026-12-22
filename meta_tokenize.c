@@ -1604,8 +1604,7 @@ tokenization_next_significant(Tokenization *tokenization, int32 token_idx) {
 }
 
 int32
-tokenization_previous_significant(Tokenization *tokenization,
-                                  int32 token_idx) {
+tokenization_previous_significant(Tokenization *tokenization, int32 token_idx) {
     if (token_idx <= 0 || token_idx > ARRAY_LEN(tokenization->tokens)) {
         return token_idx - 1;
     }
