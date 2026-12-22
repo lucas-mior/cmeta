@@ -2281,7 +2281,8 @@ code. Some good, allowed abbreviations are:
    }
    ```
 
-```
+Note: don't wrap unnecessarly:
+```c
 // bad (the comparison fits in the previous line but the line is wrapped):
     if ((status = CY_OPTIONS_GET_FOR_GROUP(generic, "composite", name,
                                            &integer))
