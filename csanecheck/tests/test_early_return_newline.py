@@ -162,6 +162,39 @@ f(int32 n, int32 *items) {
 """
         self.check(source, [(6, 9), (16, 9), (21, 9)])
 
+    def test_nested_block_single_trailing_statement_is_allowed(self):
+        source = """char *
+f(char *p, char *end) {
+    int32 search_len;
+
+    if (end) {
+        if (p >= end) {
+            return NULL;
+        }
+        search_len = end - p;
+    } else {
+        search_len = strlen32(p);
+    }
+    if (search_len > 0) {
+        if (p == NULL) {
+            return NULL;
+        }
+        search_len -= 1;
+        use(search_len);
+    }
+    return p;
+}
+
+void
+top_level_single_trailing_still_flagged(int32 x) {
+    if (x < 0) {
+        return;
+    }
+    use(x);
+}
+"""
+        self.check(source, [(16, 9), (27, 5)])
+
     def test_preprocessor_branches_generated_headers_and_exemptions(self):
         source = """int32
 f(int32 x) {

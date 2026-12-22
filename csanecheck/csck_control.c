@@ -1561,8 +1561,10 @@ csane_control_check(CsaneFile *file) {
                     && stmt->next_sibling >= 0) {
                     CsaneStatement *next =
                         &statements->items[stmt->next_sibling];
-                    csane_control_early_return_pair(file, stmt, next,
-                                                    &reported);
+                    if (next->next_sibling >= 0) {
+                        csane_control_early_return_pair(file, stmt, next,
+                                                        &reported);
+                    }
                 }
                 continue;
             }
