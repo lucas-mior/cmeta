@@ -453,7 +453,7 @@ unit_macro_invocation(UnitCursor *c, int32 first) {
             TokenRange scope = directive->tokens;
             int32 keyword = directive->keyword_token;
             candidate_idx = token_range_next_significant(tokens, scope,
-                                                           keyword);
+                                                         keyword);
         }
         if (candidate_idx < 0
             || candidate_idx >= directive->tokens.end) {
