@@ -2945,6 +2945,52 @@ csane_layout_check(CsaneFile *file) {
                 }
             }
             if (TOKEN_IS(token, "{")) {
+                char *text = file->tokens->text;
+                int32 text_len = file->tokens->text_len;
+                int32 pos = token->offset + token->len;
+
+                while (pos < text_len) {
+                    if (text[pos] == ' ' || text[pos] == '\t'
+                        || text[pos] == '\r') {
+                        pos += 1;
+                    } else if (text[pos] == '/' && pos + 1 < text_len
+                               && text[pos + 1] == '/') {
+                        while (pos < text_len && text[pos] != '\n') {
+                            pos += 1;
+                        }
+                        break;
+                    } else if (text[pos] == '/' && pos + 1 < text_len
+                               && text[pos + 1] == '*') {
+                        pos += 2;
+                        while (pos + 1 < text_len
+                               && (text[pos] != '*' || text[pos + 1] != '/')
+                               && text[pos] != '\n') {
+                            pos += 1;
+                        }
+                        if (pos + 1 >= text_len || text[pos] != '*'
+                            || text[pos + 1] != '/') {
+                            pos = text_len;
+                            break;
+                        }
+                        pos += 2;
+                    } else {
+                        break;
+                    }
+                }
+                if (pos < text_len && text[pos] == '\n') {
+                    pos += 1;
+                    while (pos < text_len
+                           && (text[pos] == ' ' || text[pos] == '\t'
+                               || text[pos] == '\r')) {
+                        pos += 1;
+                    }
+                    if (pos < text_len && text[pos] == '\n') {
+                        csane_rule_issue(file, token->offset,
+                                         SL("FMT-OPEN-BRACE-NEWLINE"),
+                                         "do not put an empty line "
+                                         "immediately after '{'");
+                    }
+                }
                 csane_layout_trailing_comma_check(file, _i36_index);
                 csane_layout_designated_initializer_check(file, _i36_index);
             }

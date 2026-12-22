@@ -498,7 +498,6 @@ CAT(hash_insert_, HASH_TYPE)(struct Map *map, HASH_KEY_TYPE *key
                              , HASH_VALUE_TYPE value
 #endif
                              ) {
-
 #if HASH_KEY_FIXED_LEN
     int32 key_length = SIZEOF(HASH_KEY_TYPE);
 #endif
