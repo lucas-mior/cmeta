@@ -2060,10 +2060,25 @@ csane_style_sprintf_array_check(CsaneFile *file, CsaneTokenView *view,
                      "fmt_sprintf(array, SIZEOF(array), ...)");
 }
 
+/* First opening brace without a match in the view, or the view's end. */
+static int32
+csane_style_unclosed_brace(CsaneTokenView *view) {
+    for (int32 i = view->range.first; i < view->range.end; i += 1) {
+        if (TOKEN_IS(&view->tokens->tokens[i], "{")
+            && csane_tokens_match(view, i) < 0) {
+            return i;
+        }
+    }
+    return view->range.end;
+}
+
 void
 csane_expression_style_check(CsaneFile *file) {
     CsaneTokenView view = csane_tokens_full(file->tokens);
     Tokenization *tokens = file->tokens;
+    int32 unclosed_brace = -1; /* Computed for the first guarded call. */
+    int32 int64_token = -1; /* First int64 token after the current call. */
+
     csane_member_depth_check(file);
     for (int32 i = 0; i < ARRAY_LEN(tokens->tokens); i += 1) {
         Token *token = &tokens->tokens[i];
@@ -2147,8 +2162,8 @@ csane_expression_style_check(CsaneFile *file) {
                 }
             }
             /* Keep the existing malformed-block safeguard for the older
-             * rules. Do not scan all earlier braces for each new call:
-             * that would make whole-file checking quadratic. Conditional
+             * rules. The full view applies here, so one search per file
+             * finds the earliest unclosed brace for every call. Conditional
              * alternatives still use their independently matched calls. */
             if (branch < 0
                 && (TOKEN_IS(token, "ASSERT")
@@ -2162,15 +2177,10 @@ csane_expression_style_check(CsaneFile *file) {
                     || TOKEN_IS(token, "floor")
                     || TOKEN_IS(token, "ceil")
                     || TOKEN_IS(token, "round"))) {
-                bool unclosed = false;
-                for (int32 j = i - 1; j >= local.range.first; j -= 1) {
-                    if (TOKEN_IS(&tokens->tokens[j], "{")
-                        && csane_tokens_match(&local, j) < 0) {
-                        unclosed = true;
-                        break;
-                    }
+                if (unclosed_brace < 0) {
+                    unclosed_brace = csane_style_unclosed_brace(&view);
                 }
-                if (unclosed) {
+                if (unclosed_brace < i) {
                     continue;
                 }
             }
@@ -2238,7 +2248,18 @@ csane_expression_style_check(CsaneFile *file) {
                 csane_style_sizeof_length(file, &local, i, next, close);
                 csane_style_sizeof_int64_cast(file, &local, i, close);
             }
-            csane_matrix_accessor_int64_cast_check(file, &local, i, next);
+            /* Few calls contain an int64 token. Rule out the others before
+             * splitting arguments and matching policy expressions. */
+            if (int64_token <= i) {
+                int64_token = i + 1;
+                while (int64_token < ARRAY_LEN(tokens->tokens)
+                       && !TOKEN_IS(&tokens->tokens[int64_token], "int64")) {
+                    int64_token += 1;
+                }
+            }
+            if (int64_token < close) {
+                csane_matrix_accessor_int64_cast_check(file, &local, i, next);
+            }
             if (TOKEN_IS(token, "floor") || TOKEN_IS(token, "ceil")
                 || TOKEN_IS(token, "round")) {
                 csane_style_int64_cast(file, &local, i, close);
