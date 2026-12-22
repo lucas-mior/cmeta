@@ -664,6 +664,262 @@ csane_control_if_comparator_wrap(CsaneFile *file, CsaneStatement *stmt) {
     }
 }
 
+static bool
+csane_control_len_zero_operand(CsaneTokenView *view, int32 op, bool before,
+                               bool want_len) {
+    Tokenization *tokens = view->tokens;
+    CsaneTokenView local;
+    TokenRange range;
+    int32 edge;
+    int32 other;
+    int32 i;
+    int32 last;
+
+    if (before) {
+        edge = csane_tokens_previous(view, op);
+        if (edge < view->range.first) {
+            return false;
+        }
+
+        range.end = edge + 1;
+        range.first = edge;
+        if (TOKEN_IS(&tokens->tokens[edge], ")")) {
+            int32 name;
+
+            range.first = csane_tokens_match(view, edge);
+            if (range.first < view->range.first) {
+                return false;
+            }
+
+            name = csane_tokens_previous(view, range.first);
+            if (name >= view->range.first
+                && tokens->tokens[name].kind == TOKEN_IDENT) {
+                range.first = name;
+            }
+        }
+        if (tokens->tokens[range.first].kind == TOKEN_IDENT) {
+            for (;;) {
+                int32 separator = csane_tokens_previous(view, range.first);
+                int32 owner = csane_tokens_previous(view, separator);
+
+                if (separator < view->range.first || owner < view->range.first
+                    || (!TOKEN_IS(&tokens->tokens[separator], ".")
+                        && !TOKEN_IS(&tokens->tokens[separator], "->"))
+                    || tokens->tokens[owner].kind != TOKEN_IDENT) {
+                    break;
+                }
+                range.first = owner;
+            }
+        }
+        other = csane_tokens_previous(view, range.first);
+        if (other >= view->range.first) {
+            Token *token = &tokens->tokens[other];
+
+            if (!TOKEN_IS(token, "(") && !TOKEN_IS(token, "[")
+                && !TOKEN_IS(token, "{") && !TOKEN_IS(token, ",")
+                && !TOKEN_IS(token, ";") && !TOKEN_IS(token, "=")
+                && !TOKEN_IS(token, "&&") && !TOKEN_IS(token, "||")
+                && !TOKEN_IS(token, "?") && !TOKEN_IS(token, ":")
+                && !TOKEN_IS(token, "!")) {
+                return false;
+            }
+        }
+    } else {
+        edge = csane_tokens_next(view, op);
+        if (edge >= view->range.end) {
+            return false;
+        }
+
+        range.first = edge;
+        if (TOKEN_IS(&tokens->tokens[edge], "(")) {
+            int32 close = csane_tokens_match(view, edge);
+
+            if (close < 0) {
+                return false;
+            }
+
+            range.end = close + 1;
+        } else {
+            range.end = edge + 1;
+            if (tokens->tokens[edge].kind == TOKEN_IDENT) {
+                int32 call;
+
+                for (;;) {
+                    int32 separator = csane_tokens_next(view, range.end - 1);
+                    int32 member = csane_tokens_next(view, separator);
+
+                    if (separator >= view->range.end
+                        || member >= view->range.end
+                        || (!TOKEN_IS(&tokens->tokens[separator], ".")
+                            && !TOKEN_IS(&tokens->tokens[separator], "->"))
+                        || tokens->tokens[member].kind != TOKEN_IDENT) {
+                        break;
+                    }
+                    range.end = member + 1;
+                }
+                call = csane_tokens_next(view, range.end - 1);
+                if (call < view->range.end
+                    && TOKEN_IS(&tokens->tokens[call], "(")) {
+                    int32 close = csane_tokens_match(view, call);
+
+                    if (close < 0) {
+                        return false;
+                    }
+
+                    range.end = close + 1;
+                }
+            }
+        }
+        other = csane_tokens_next(view, range.end - 1);
+        if (other < view->range.end) {
+            Token *token = &tokens->tokens[other];
+
+            if (!TOKEN_IS(token, ")") && !TOKEN_IS(token, "]")
+                && !TOKEN_IS(token, "}") && !TOKEN_IS(token, ",")
+                && !TOKEN_IS(token, ";") && !TOKEN_IS(token, "&&")
+                && !TOKEN_IS(token, "||") && !TOKEN_IS(token, "?")
+                && !TOKEN_IS(token, ":") && !TOKEN_IS(token, "==")
+                && !TOKEN_IS(token, "!=")) {
+                return false;
+            }
+        }
+    }
+
+    range = csane_tokens_unwrap(view, range);
+    if (!csane_tokens_subview(&local, view, range)) {
+        return false;
+    }
+
+    i = csane_tokens_next(&local, range.first - 1);
+    if (i >= range.end) {
+        return false;
+    }
+
+    if (!want_len) {
+        return TOKEN_IS(&tokens->tokens[i], "0")
+               && tokens->tokens[i].kind == TOKEN_LITERAL
+               && csane_tokens_next(&local, i) >= range.end;
+    }
+    if (tokens->tokens[i].kind != TOKEN_IDENT) {
+        return false;
+    }
+
+    last = i;
+    i = csane_tokens_next(&local, i);
+    while (i < range.end
+           && (TOKEN_IS(&tokens->tokens[i], ".")
+               || TOKEN_IS(&tokens->tokens[i], "->"))) {
+        i = csane_tokens_next(&local, i);
+        if (i >= range.end || tokens->tokens[i].kind != TOKEN_IDENT) {
+            return false;
+        }
+
+        last = i;
+        i = csane_tokens_next(&local, i);
+    }
+    if (i < range.end && TOKEN_IS(&tokens->tokens[i], "(")) {
+        int32 close = csane_tokens_match(&local, i);
+
+        if (close < 0) {
+            return false;
+        }
+
+        i = csane_tokens_next(&local, close);
+    }
+    if (i < range.end) {
+        return false;
+    }
+
+    {
+        Token *name = &tokens->tokens[last];
+
+        return name->len > 4 && ENDS_WITH(name->text, name->len, "_len");
+    }
+}
+
+/* Prohibit if (<something>_len == 0); require <= 0 to also guard negatives. */
+static void
+csane_control_if_len_zero(CsaneFile *file, CsaneStatement *stmt) {
+    Tokenization *tokens = file->tokens;
+    CsaneTokenView view;
+    CsaneTokenView cond_view;
+    int32 first;
+    int32 last;
+    int32 open;
+    int32 close;
+
+    if (stmt->kind != CSANE_STMT_IF
+        || !csane_tokens_view(&view, tokens, stmt->header)) {
+        return;
+    }
+
+    first = token_range_first_significant(tokens, stmt->header);
+    last = token_range_last_significant(tokens, stmt->header);
+    if (first < 0 || last <= first) {
+        return;
+    }
+
+    open = csane_tokens_next(&view, first);
+    if (open >= last || !TOKEN_IS(&tokens->tokens[open], "(")) {
+        return;
+    }
+
+    close = csane_tokens_match(&view, open);
+    if (close != last
+        || !csane_tokens_view(&cond_view, tokens,
+                              (TokenRange){open + 1, close})) {
+        return;
+    }
+
+    for (int32 i = csane_tokens_next(&cond_view, open); i < close;
+         i = csane_tokens_next(&cond_view, i)) {
+        Token *token = &tokens->tokens[i];
+
+        if (TOKEN_IS(token, "[")) {
+            int32 matching = csane_tokens_match(&cond_view, i);
+
+            if (matching < 0) {
+                return;
+            }
+
+            i = matching;
+            continue;
+        }
+        if (TOKEN_IS(token, "(")) {
+            int32 prev = csane_tokens_previous(&cond_view, i);
+
+            if (prev > open && tokens->tokens[prev].kind == TOKEN_IDENT) {
+                int32 matching = csane_tokens_match(&cond_view, i);
+
+                if (matching < 0) {
+                    return;
+                }
+
+                i = matching;
+            }
+            continue;
+        }
+        if (!TOKEN_IS(token, "==")) {
+            continue;
+        }
+        if (file->preprocessor->token_roles != NULL
+            && file->preprocessor->token_roles[i] != C_PP_TOKEN_CODE
+            && file->preprocessor->token_roles[i]
+               != C_PP_TOKEN_MACRO_REPLACEMENT) {
+            continue;
+        }
+        if ((csane_control_len_zero_operand(&cond_view, i, true, true)
+             && csane_control_len_zero_operand(&cond_view, i, false, false))
+            || (csane_control_len_zero_operand(&cond_view, i, true, false)
+                && csane_control_len_zero_operand(&cond_view, i, false,
+                                                  true))) {
+            csane_rule_issue(file, token->offset,
+                             SL("STYLE-IF-LEN-ZERO"),
+                             "use <= 0 instead of == 0 for _len checks in if");
+        }
+    }
+}
+
 /* A flag assigned immediately before breaking out of a one-shot loop,
  * then tested solely to return, can be handled by returning at the point
  * of the assignment instead. Require a parsed sibling guard and a break
@@ -1567,6 +1823,7 @@ csane_control_check(CsaneFile *file) {
             }
             csane_control_if_assignment_wrap(file, stmt);
             csane_control_if_comparator_wrap(file, stmt);
+            csane_control_if_len_zero(file, stmt);
             first = token_range_first_significant(tokens, stmt->header);
             last = token_range_last_significant(tokens, stmt->header);
             if (first < 0 || last <= first) {

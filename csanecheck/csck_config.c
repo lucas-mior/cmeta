@@ -28,7 +28,7 @@ static bool
 csane_number(char *text, int32 text_len, int32 *out) {
     char *end;
     long value;
-    if (text == NULL || text_len == 0) {
+    if (text == NULL || text_len <= 0) {
         return false;
     }
 
@@ -721,6 +721,7 @@ static StrFlex *csane_known_rules[] = {
     SFLIT("STYLE-SELF-SUBTRACT-FINITE"),
     SFLIT("STYLE-FINITE-WRAPPER"),
     SFLIT("STYLE-STRING-LENGTH-GUARD"),
+    SFLIT("STYLE-IF-LEN-ZERO"),
     SFLIT("STYLE-SPRINTF-ARRAY"),
     SFLIT("STYLE-PRINTF"),
     SFLIT("STYLE-STATUS-TEMP"),
@@ -1010,7 +1011,7 @@ csane_policy_filter(char *path, int32 path_len,
     int32 n;
     int32 m;
 
-    if (filter == NULL || filter_len == 0) {
+    if (filter == NULL || filter_len <= 0) {
         return true;
     }
 
