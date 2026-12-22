@@ -139,6 +139,16 @@ typedef struct CsaneStats {
  * A failed cache operation simply falls back to normal analysis.
  */
 #if OS_UNIX
+enum CsaneCacheResult {
+    CSANE_CACHE_HIT,
+    CSANE_CACHE_ABSENT,
+    CSANE_CACHE_IO,
+    CSANE_CACHE_INVALID,
+    CSANE_CACHE_FINGERPRINT,
+    CSANE_CACHE_SOURCE,
+    CSANE_CACHE_RESULT_COUNT,
+};
+
 typedef struct CsaneCacheRecord {
     uint64 magic;
     uint64 fingerprint;
@@ -336,8 +346,9 @@ bool csane_collect_file_list(CsanePaths *, char *, int32);
 uint64 csane_cache_hash(uint64, char *, int64);
 uint64 csane_cache_fingerprint(int32, char **, CsanePolicy *);
 bool csane_cache_signature(char *, CsaneCacheRecord *);
-bool csane_cache_read(char *, CsaneCacheRecord *, CsaneStats *, int32 *);
-void csane_cache_write(char *, CsaneCacheRecord *, FILE *);
+enum CsaneCacheResult csane_cache_read(char *, CsaneCacheRecord *,
+                                      CsaneStats *, int32 *);
+bool csane_cache_write(char *, CsaneCacheRecord *, FILE *);
 #endif
 int32 csane_run(int32, char **);
 

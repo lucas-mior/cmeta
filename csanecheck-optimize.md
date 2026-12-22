@@ -28,6 +28,15 @@ In [csck.c](csanecheck/csck.c), discovery and include-graph construction precede
 - Benchmark the same executable, working directory, argv, policy, file set and color mode. In cystemas, record separate `PERF_OUT` prefixes with `PERF_CLEAR_CACHE=1` then `0`, and use `PERF_STAT=0` for these recordings. For repeat timings, bracket the checker invocation itself. The build wrapper sources a preflight and its optional repeated stat command runs after recording. Reset only the checker cache for each cold measurement and prime once for unchanged warm measurements. Keep the OS page-cache conditions comparable.
 - Collect at least five paired observations per change: median and range of elapsed time and user cycles, plus peak RSS and cache size. Include one ordinary C edit and one included-file edit. Keep the executable identity stable within each pair because it participates in the cache key. Record the revision, build flags, checker arguments and corpus with the results.
 
+On Unix, set `CSANECHECK_PROFILE=1` to print the work counters to stderr.
+Each extension row partitions selected files into bypasses and eligible reads.
+Eligible reads are partitioned into hits and the five miss reasons. Selected
+bytes include replayed source sizes and bytes successfully read for analysis.
+The graph byte count includes followed includes regardless of selection. A
+warm hit contributes zero analysis-tokenized bytes. Capture counters from
+the profiled checker separately from the build wrapper's preflight. Use
+ordinary uninstrumented runs for timing comparisons.
+
 For example, from the cystemas root, use fresh output prefixes for each revision and repetition. Set `CSANECHECK` to the candidate binary for both members of a pair.
 
 ```sh

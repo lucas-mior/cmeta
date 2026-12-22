@@ -77,33 +77,43 @@ csane_cache_signature(char *path, CsaneCacheRecord *record) {
     return true;
 }
 
-bool
+enum CsaneCacheResult
 csane_cache_read(char *name, CsaneCacheRecord *expected,
                  CsaneStats *stats, int32 *status) {
     CsaneCacheRecord saved;
-    bool valid;
+    enum CsaneCacheResult result;
     char *output = NULL;
     FILE *file = fopen(name, "rb");
 
     if (file == NULL) {
-        return false;
+        return errno == ENOENT ? CSANE_CACHE_ABSENT : CSANE_CACHE_IO;
     }
 
-    valid = fread(&saved, SIZEOF(saved), 1, file) == 1
-            && saved.magic == expected->magic
-            && saved.fingerprint == expected->fingerprint
-            && saved.source_size == expected->source_size
-            && saved.source_mtime == expected->source_mtime
-            && saved.source_ctime == expected->source_ctime
-            && saved.output_len <= 16*1024*1024;
-    if (valid) {
+    if (fread(&saved, SIZEOF(saved), 1, file) != 1
+        || saved.magic != expected->magic || saved.output_len > 16*1024*1024) {
+        result = CSANE_CACHE_INVALID;
+    } else if (saved.fingerprint != expected->fingerprint) {
+        result = CSANE_CACHE_FINGERPRINT;
+    } else if (saved.source_size != expected->source_size
+               || saved.source_mtime != expected->source_mtime
+               || saved.source_ctime != expected->source_ctime) {
+        result = CSANE_CACHE_SOURCE;
+    } else {
         output = malloc(saved.output_len + 1);
-        valid = output != NULL
-                && fread(output, 1, saved.output_len, file)
-                   == saved.output_len && fgetc(file) == EOF;
+        if (output == NULL) {
+            result = CSANE_CACHE_IO;
+        } else if (fread(output, 1, saved.output_len, file) != saved.output_len
+                   || fgetc(file) != EOF) {
+            result = CSANE_CACHE_INVALID;
+        } else {
+            result = CSANE_CACHE_HIT;
+        }
+    }
+    if (ferror(file)) {
+        result = CSANE_CACHE_IO;
     }
     fclose(file);
-    if (valid) {
+    if (result == CSANE_CACHE_HIT) {
         fwrite(output, 1, saved.output_len, stdout);
         *status = saved.status;
         stats->files += saved.delta.files;
@@ -120,10 +130,10 @@ csane_cache_read(char *name, CsaneCacheRecord *expected,
         stats->opaque_externals += saved.delta.opaque_externals;
     }
     free(output);
-    return valid;
+    return result;
 }
 
-void
+bool
 csane_cache_write(char *name, CsaneCacheRecord *record, FILE *output) {
     char temporary[256];
     bool good;
@@ -133,15 +143,15 @@ csane_cache_write(char *name, CsaneCacheRecord *record, FILE *output) {
     int32 n = SNPRINTF(temporary, "%s.%d.tmp", name, getpid());
 
     if (n <= 0 || n >= SIZEOF(temporary)) {
-        return;
+        return false;
     }
     if (fseek(output, 0, SEEK_SET) != 0) {
-        return;
+        return false;
     }
 
     file = fopen(temporary, "wb");
     if (file == NULL) {
-        return;
+        return false;
     }
 
     good = fwrite(record, SIZEOF(*record), 1, file) == 1;
@@ -157,7 +167,9 @@ csane_cache_write(char *name, CsaneCacheRecord *record, FILE *output) {
     }
     if (!good || rename(temporary, name) != 0) {
         unlink(temporary);
+        return false;
     }
+    return true;
 }
 #endif
 #endif

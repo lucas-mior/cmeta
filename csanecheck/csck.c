@@ -84,6 +84,15 @@ csane_run(int32 argc, char **argv) {
     int32 *arg_lens = NULL;
 #if OS_UNIX
     uint64 cache_fingerprint;
+    char *profile_option = getenv("CSANECHECK_PROFILE");
+    bool profile = profile_option && strequal(profile_option, "1");
+    struct {
+        int32 selected;
+        int32 written;
+        int32 reads[CSANE_CACHE_RESULT_COUNT];
+        int64 replayed_bytes;
+        int64 analyzed_bytes;
+    } work[3] = {0};
 #endif
 
 #if OS_UNIX
@@ -378,6 +387,7 @@ csane_run(int32 argc, char **argv) {
         uint64 path_hash;
         char cache_name[128];
         bool cacheable;
+        int32 ext = 0;
         FILE *capture = NULL;
         int saved_stdout = -1;
         CsaneStats before;
@@ -398,12 +408,30 @@ csane_run(int32 argc, char **argv) {
          * records cannot be reused without dependency fingerprints. */
         cacheable = !ENDS_WITH(path, entry->len, ".c")
                     && csane_cache_signature(path, &record);
-        if (cacheable && csane_cache_read(cache_name, &record, &stats,
-                                          &status)) {
-            if (status > exit_status) {
-                exit_status = status;
+        if (profile) {
+            if (ENDS_WITH(path, entry->len, ".h")) {
+                ext = 1;
+            } else if (!ENDS_WITH(path, entry->len, ".c")) {
+                ext = 2;
             }
-            continue;
+            work[ext].selected += 1;
+        }
+        if (cacheable) {
+            enum CsaneCacheResult read_result =
+                csane_cache_read(cache_name, &record, &stats, &status);
+
+            if (profile) {
+                work[ext].reads[read_result] += 1;
+            }
+            if (read_result == CSANE_CACHE_HIT) {
+                if (profile) {
+                    work[ext].replayed_bytes += (int64)record.source_size;
+                }
+                if (status > exit_status) {
+                    exit_status = status;
+                }
+                continue;
+            }
         }
         capture = cacheable ? tmpfile() : NULL;
         before = stats;
@@ -447,6 +475,11 @@ csane_run(int32 argc, char **argv) {
                 in_result_analyze = 2;
                 break;
             }
+#if OS_UNIX
+            if (profile) {
+                work[ext].analyzed_bytes += len;
+            }
+#endif
             tokens = tokenize(source, len);
             file = (CsaneFile){
                 .path = in_path,
@@ -666,7 +699,9 @@ csane_run(int32 argc, char **argv) {
                     .opaque_externals = stats.opaque_externals
                                         - before.opaque_externals,
                 };
-                csane_cache_write(cache_name, &record, capture);
+                if (csane_cache_write(cache_name, &record, capture) && profile) {
+                    work[ext].written += 1;
+                }
             }
             fclose(capture);
         }
@@ -675,6 +710,38 @@ csane_run(int32 argc, char **argv) {
             exit_status = status;
         }
     }
+#if OS_UNIX
+    if (profile) {
+        char *extensions[] = {".c", ".h", "other"};
+        int64 graph_bytes = 0;
+
+        /* Each successfully read node is tokenized once before selection. */
+        for (int32 i = 0; i < ARRAY_LEN(graph.nodes); i += 1) {
+            graph_bytes += graph.nodes[i].source_len;
+        }
+        error2("profile graph_nodes=%d graph_tokenized_bytes=%lld\n",
+                ARRAY_LEN(graph.nodes), graph_bytes);
+        for (int32 i = 0; i < LENGTH(work); i += 1) {
+            int32 *reads = work[i].reads;
+            int32 eligible = 0;
+
+            for (int32 j = 0; j < CSANE_CACHE_RESULT_COUNT; j += 1) {
+                eligible += reads[j];
+            }
+            error2("profile ext=%s selected=%d selected_bytes=%lld "
+                    "analysis_tokenized_bytes=%lld eligible=%d bypassed=%d "
+                    "hits=%d absent=%d io=%d invalid=%d fingerprint=%d "
+                    "source_changed=%d written=%d\n",
+                    extensions[i], work[i].selected,
+                    work[i].replayed_bytes + work[i].analyzed_bytes,
+                    work[i].analyzed_bytes, eligible, work[i].selected - eligible,
+                    reads[CSANE_CACHE_HIT], reads[CSANE_CACHE_ABSENT],
+                    reads[CSANE_CACHE_IO], reads[CSANE_CACHE_INVALID],
+                    reads[CSANE_CACHE_FINGERPRINT], reads[CSANE_CACHE_SOURCE],
+                    work[i].written);
+        }
+    }
+#endif
     if (options.statistics) {
         fmt_printf("statistics={\n");
         fmt_printf("    files=%d\n", stats.files);
