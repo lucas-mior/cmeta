@@ -347,7 +347,7 @@ uint64 csane_cache_hash(uint64, char *, int64);
 uint64 csane_cache_fingerprint(int32, char **, CsanePolicy *);
 bool csane_cache_signature(char *, CsaneCacheRecord *);
 enum CsaneCacheResult csane_cache_read(char *, CsaneCacheRecord *,
-                                      CsaneStats *, int32 *);
+                                       CsaneStats *, int32 *);
 bool csane_cache_write(char *, CsaneCacheRecord *, FILE *);
 #endif
 int32 csane_run(int32, char **);
