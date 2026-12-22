@@ -1068,6 +1068,99 @@ csane_call_free2_strlen_size(CsaneFile *file, CsaneTokenView *view,
                                               pointer, second);
 }
 
+/* Match ARRAY_LEN(array), optionally parenthesized or after a cast. */
+static bool
+csane_call_is_array_len(CsaneFile *file, CsaneTokenView *view,
+                        TokenRange array, TokenRange factor) {
+    Tokenization *tokens = file->tokens;
+    TokenRange args[1];
+    int32 name;
+    int32 open;
+    int32 close;
+
+    factor = csane_tokens_unwrap(view, factor);
+    name = csane_call_next(file, factor, factor.first - 1);
+    if (name < factor.end && TOKEN_IS(&tokens->tokens[name], "(")) {
+        close = csane_tokens_match(view, name);
+        if (close < 0) {
+            return false;
+        }
+
+        name = csane_call_next(file, factor, close);
+    }
+    if (name >= factor.end || !TOKEN_IS(&tokens->tokens[name], "ARRAY_LEN")) {
+        return false;
+    }
+
+    open = csane_call_next(file, factor, name);
+    if (open >= factor.end
+        || csane_tokens_arguments(view, open, args, LENGTH(args)) != 1) {
+        return false;
+    }
+
+    close = csane_tokens_match(view, open);
+    return csane_call_next(file, factor, close) >= factor.end
+           && csane_call_equal_tokens(file, array,
+                                      csane_tokens_unwrap(view, args[0]));
+}
+
+/* The size must be a plain product with ARRAY_LEN(array) as a factor. */
+static bool
+csane_call_array_zero_size(CsaneFile *file, CsaneTokenView *view,
+                           TokenRange array, TokenRange size) {
+    char *operators[] = {
+        "+", "-", "/", "%", "<<", ">>", "?",
+    };
+    CsaneTokenView product;
+    TokenRange factors[8];
+    int32 count;
+
+    size = csane_tokens_unwrap(view, size);
+    if (!csane_tokens_subview(&product, view, size)) {
+        return false;
+    }
+
+    for (int32 i = 0; i < LENGTH(operators); i += 1) {
+        char *operator = operators[i];
+
+        if (csane_tokens_top_level(&product, size.first - 1,
+                                   operator, strlen32(operator)) != size.end) {
+            return false;
+        }
+    }
+
+    count = csane_tokens_split(&product, SL("*"), factors, LENGTH(factors));
+    if (!BETWEEN(count, 2, LENGTH(factors))) {
+        return false;
+    }
+
+    for (int32 i = 0; i < count; i += 1) {
+        if (csane_call_is_array_len(file, &product, array, factors[i])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* ARRAY_ZERO itself is defined with the call it replaces. */
+static bool
+csane_call_in_array_zero_macro(CsaneFile *file, int32 name) {
+    CPreprocessorAnalysis *pp = file->preprocessor;
+    CPreprocessorDefine define = {0};
+    int32 directive;
+
+    if (pp->token_roles == NULL
+        || pp->token_roles[name] != C_PP_TOKEN_MACRO_REPLACEMENT) {
+        return false;
+    }
+
+    directive = pp->token_directives[name];
+    return directive >= 0 && directive < ARRAY_LEN(pp->directives)
+           && c_preprocessor_define_info(file->tokens,
+                                         &pp->directives[directive], &define)
+           && TOKEN_IS(&file->tokens->tokens[define.name_token], "ARRAY_ZERO");
+}
+
 static void
 csane_calls_check_format_wrap(CsaneFile *file, CsaneTokenView *view,
                               CsaneCallArgument *args, int32 count, int32 fmt_i,
@@ -1530,6 +1623,28 @@ csane_calls_token_check(CsaneFile *file) {
                              "use opt_strlen32(pointer) in the free2 size "
                              "argument");
         } while (false);
+        if (TOKEN_IS(&tokens->tokens[name], "memset64")) {
+            TokenRange args[3];
+            TokenRange value;
+            int32 zero;
+
+            if (csane_tokens_arguments(&local, call_i, args, LENGTH(args))
+                == LENGTH(args)) {
+                args[0] = csane_tokens_unwrap(&local, args[0]);
+                value = csane_tokens_unwrap(&local, args[1]);
+                zero = csane_call_next(file, value, value.first - 1);
+                if (zero < value.end && TOKEN_IS(&tokens->tokens[zero], "0")
+                    && csane_call_next(file, value, zero) >= value.end
+                    && csane_call_array_zero_size(file, &local,
+                                                  args[0], args[2])
+                    && !csane_call_in_array_zero_macro(file, name)) {
+                    csane_rule_issue(file, tokens->tokens[name].offset,
+                                     SL("STYLE-ARRAY-ZERO"),
+                                     "use ARRAY_ZERO(array) instead of "
+                                     "memset64 to zero a generic array");
+                }
+            }
+        }
         macro = file->preprocessor->token_roles != NULL
                 && file->preprocessor->token_roles[call_i]
                    == C_PP_TOKEN_MACRO_REPLACEMENT;

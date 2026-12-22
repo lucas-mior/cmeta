@@ -1256,7 +1256,7 @@ csane_decl_parameter_names(CsaneFile *file, CsaneTopItem *item) {
     /* Remove declarator names, including names inside callback types, from
      * the type comparison. Keep all other tokens, including pointer stars. */
     ARRAY_INIT_COUNT(names, range.end - range.first);
-    memset64(names, 0, ARRAY_LEN(names)*SIZEOF(*names));
+    ARRAY_ZERO(names);
     for (int32 i = 0; i < ARRAY_LEN(ast.declarators); i += 1) {
         CDeclaratorNode *node = &ast.declarators[i];
         if (node->kind == C_DECL_NAME) {
