@@ -64,17 +64,17 @@
     XX(C_KEYWORD_WHILE,         "while")
 
 #define C_ASSIGN_OP_FIELDS             \
-    XX(C_ASSIGN_OP_ASSIGN, "=")        \
-    XX(C_ASSIGN_OP_ADD, "+=")          \
-    XX(C_ASSIGN_OP_SUB, "-=")          \
-    XX(C_ASSIGN_OP_MUL, "*=")          \
-    XX(C_ASSIGN_OP_DIV, "/=")          \
-    XX(C_ASSIGN_OP_MOD, "%=")          \
-    XX(C_ASSIGN_OP_SHL, "<<=")         \
-    XX(C_ASSIGN_OP_SHR, ">>=")         \
+    XX(C_ASSIGN_OP_ASSIGN,  "=")       \
+    XX(C_ASSIGN_OP_ADD,     "+=")      \
+    XX(C_ASSIGN_OP_SUB,     "-=")      \
+    XX(C_ASSIGN_OP_MUL,     "*=")      \
+    XX(C_ASSIGN_OP_DIV,     "/=")      \
+    XX(C_ASSIGN_OP_MOD,     "%=")      \
+    XX(C_ASSIGN_OP_SHL,     "<<=")     \
+    XX(C_ASSIGN_OP_SHR,     ">>=")     \
     XX(C_ASSIGN_OP_BIT_AND, "&=")      \
     XX(C_ASSIGN_OP_BIT_XOR, "^=")      \
-    XX(C_ASSIGN_OP_BIT_OR, "|=")
+    XX(C_ASSIGN_OP_BIT_OR,  "|=")
 
 #define C_BINARY_OP_FIELDS              \
     XX(C_BINARY_OP_MUL, "*")            \
