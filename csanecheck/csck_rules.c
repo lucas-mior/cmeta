@@ -733,6 +733,40 @@ csane_rule_calls(CsaneFile *file) {
     }
 }
 
+/* Project-specific words from forbid-word. Comments and string literals are
+ * single tokens and never match; macro definitions are checked. */
+static void
+csane_rule_forbidden_words(CsaneFile *file) {
+    Tokenization *tokens = file->tokens;
+    CsanePolicy *policy = file->policy;
+    char resolved[PATH_MAX];
+    int32 resolved_len;
+
+    if (ARRAY_LEN(policy->forbidden_words) <= 0
+        || realpath(file->path, resolved) == NULL) {
+        return;
+    }
+
+    resolved_len = strnlen32(resolved, PATH_MAX);
+    for (int32 i = 0; i < ARRAY_LEN(policy->forbidden_words); i += 1) {
+        CsaneForbiddenWord *rule = &policy->forbidden_words[i];
+
+        if (!csane_policy_word_forbidden(rule, resolved, resolved_len)) {
+            continue;
+        }
+        for (int32 j = 0; j < ARRAY_LEN(tokens->tokens); j += 1) {
+            Token *token = &tokens->tokens[j];
+
+            if (TOKEN_IS(token, rule->word, rule->word_len)) {
+                csane_rule_issue(file, token->offset,
+                                 SL("STYLE-FORBIDDEN-WORD"),
+                                 rule->message.data);
+            }
+        }
+    }
+    return;
+}
+
 /* Analysis passes require only the source and its local token structures.
  * The ordering within each pass retains
  * the legacy dispatch order and its rule-specific exemptions. */
@@ -753,6 +787,8 @@ static CsaneRule csane_rules[] = {
      CSANE_PASS_TOKEN, CSANE_TARGET_STRUCT_MEMBERS, false},
     {SL("API"), csane_rule_calls, CSANE_PASS_TOKEN,
      CSANE_TARGET_APIS, true},
+    {SL("STYLE-FORBIDDEN-WORD"), csane_rule_forbidden_words,
+     CSANE_PASS_TOKEN, CSANE_TARGET_LINES, false},
     {SL("CONTROL"), csane_control_check, CSANE_PASS_TOKEN,
      CSANE_TARGET_CONTROL, false},
     {SL("STYLE-FINAL-DO-WHILE-ZERO"), csane_control_final_do_check,

@@ -243,6 +243,31 @@ csane_path_prefix(char *path, int32 path_len, char *prefix, int32 prefix_len) {
     return path_len == prefix_len || path[prefix_len] == '/';
 }
 
+/* Length of the deepest directory containing the path, or -1 if none does. */
+static int32
+csane_paths_deepest(CsanePaths *directories, char *path, int32 path_len) {
+    int32 deepest = -1;
+
+    for (int32 i = 0; i < strflex_list_len(&directories->strings); i += 1) {
+        StrFlex *directory = directories->strings.items[i];
+
+        if (directory->len > deepest
+            && csane_path_prefix(path, path_len,
+                                 directory->data, directory->len)) {
+            deepest = directory->len;
+        }
+    }
+    return deepest;
+}
+
+/* The path must be resolved, like the directories of the rule. */
+bool
+csane_policy_word_forbidden(CsaneForbiddenWord *rule,
+                            char *path, int32 path_len) {
+    return csane_paths_deepest(&rule->forbidden, path, path_len)
+           > csane_paths_deepest(&rule->allowed, path, path_len);
+}
+
 bool
 csane_policy_add_root(CsanePolicy *policy, char *path, int32 path_len) {
     char resolved[PATH_MAX];
@@ -620,6 +645,15 @@ csane_policy_init(CsanePolicy *policy) {
     return true;
 }
 
+static void
+csane_forbidden_word_free(CsaneForbiddenWord *rule) {
+    free2(rule->word, rule->word_len + 1);
+    csane_paths_free(&rule->forbidden);
+    csane_paths_free(&rule->allowed);
+    str_free(&rule->message);
+    return;
+}
+
 void
 csane_policy_free(CsanePolicy *policy) {
     csane_paths_free(&policy->never_names);
@@ -640,6 +674,10 @@ csane_policy_free(CsanePolicy *policy) {
         str_free(&rule->message);
     }
     ARRAY_FREE(policy->param_breaks);
+    for (int32 i = 0; i < ARRAY_LEN(policy->forbidden_words); i += 1) {
+        csane_forbidden_word_free(&policy->forbidden_words[i]);
+    }
+    ARRAY_FREE(policy->forbidden_words);
     *policy = (CsanePolicy){0};
     return;
 }
@@ -850,6 +888,7 @@ static StrFlex *csane_known_rules[] = {
     SFLIT("FMT-CASE-NEWLINE"),
     SFLIT("FMT-EARLY-RETURN-NEWLINE"),
     SFLIT("STYLE-INCDEC"),
+    SFLIT("STYLE-FORBIDDEN-WORD"),
     SFLIT("FMT-SIZEOF-FIRST"),
     SFLIT("STYLE-SIZEOF-LITERAL"),
     SFLIT("STYLE-SIZEOF-LENGTH"),
@@ -913,6 +952,55 @@ csane_config_path(char *filename, int32 filename_len,
     return result;
 }
 
+/* Parse the operands of forbid-word: WORD DIR... [!DIR...]
+ * Directories are relative to the config file and must exist, so that a
+ * renamed directory does not silently disable the rule. */
+static bool
+csane_policy_add_word(CsanePolicy *policy,
+                      char *filename, int32 filename_len,
+                      char *text, int32 text_len) {
+    CsaneForbiddenWord rule = {0};
+    char *word;
+    int32 offset = 0;
+    int32 word_len = csane_word(text, text_len, &offset, &word);
+    bool valid = csane_identifier(word, word_len);
+
+    if (!valid) {
+        return false;
+    }
+
+    rule.word = xstrndup(word, word_len);
+    rule.word_len = word_len;
+    str_printf(&rule.message, "'%.*s' is forbidden in this directory",
+                              word_len, word);
+    while (valid
+           && (word_len = csane_word(text, text_len, &offset, &word)) > 0) {
+        CsanePaths *directories = &rule.forbidden;
+        char resolved[PATH_MAX];
+        char *path;
+        int32 path_len;
+
+        if (word[0] == '!') {
+            directories = &rule.allowed;
+            word += 1;
+            word_len -= 1;
+        }
+        path = csane_config_path(filename, filename_len,
+                                 word, word_len, &path_len);
+        valid = word_len > 0 && realpath(path, resolved) != NULL
+                && csane_paths_add(directories, resolved,
+                                   strnlen32(resolved, PATH_MAX));
+        free2(path, path_len + 1);
+    }
+    if (!valid || strflex_list_len(&rule.forbidden.strings) <= 0) {
+        csane_forbidden_word_free(&rule);
+        return false;
+    }
+
+    ARRAY_PUSH(policy->forbidden_words, rule);
+    return true;
+}
+
 bool
 csane_policy_config(CsanePolicy *policy, char *filename, int32 filename_len) {
     char *text = NULL;
@@ -962,6 +1050,18 @@ csane_policy_config(CsanePolicy *policy, char *filename, int32 filename_len) {
                 if (!_i13_result) {
                     error2("%.*s:%d: break-params expects leading parameters"
                            " with one '|' after a comma\n",
+                           filename_len, filename, lineno);
+                }
+                goto _i13_done;
+            }
+            if (STREQUAL(key, key_len, "forbid-word")) {
+                _i13_result = csane_policy_add_word(policy,
+                                                    filename, filename_len,
+                                                    _i13_line + offset,
+                                                    _i13_line_len - offset);
+                if (!_i13_result) {
+                    error2("%.*s:%d: forbid-word expects an identifier and"
+                           " existing directories (DIR or !DIR)\n",
                            filename_len, filename, lineno);
                 }
                 goto _i13_done;

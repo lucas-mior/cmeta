@@ -40,6 +40,16 @@ typedef struct CsaneParamBreak {
     String message;
 } CsaneParamBreak;
 
+/* A token forbidden below some directories. The deepest listed directory
+ * containing the source decides. All directories are resolved paths. */
+typedef struct CsaneForbiddenWord {
+    char *word;
+    int32 word_len;
+    CsanePaths forbidden;
+    CsanePaths allowed;
+    String message;
+} CsaneForbiddenWord;
+
 typedef struct CsanePolicy {
     CsanePaths never_names;
     CsanePaths cbase_names;
@@ -53,6 +63,7 @@ typedef struct CsanePolicy {
     CsanePatterns macro_exemptions;
     CsanePatterns typedef_exemptions;
     CsaneParamBreak *param_breaks;
+    CsaneForbiddenWord *forbidden_words;
     int32 default_columns;
     bool skip_project_config;
 } CsanePolicy;
@@ -315,6 +326,7 @@ bool csane_policy_macro_allowed(CsanePolicy *, char *path, int32 path_len,
                                 char *rule_id, int32 rule_len, Token *);
 bool csane_policy_typedef_allowed(CsanePolicy *, char *path, int32 path_len,
                                   char *rule_id, int32 rule_id_len, Token *);
+bool csane_policy_word_forbidden(CsaneForbiddenWord *, char *, int32);
 int32 csane_policy_columns(CsanePolicy *, char *, int32);
 bool csane_policy_filter(char *path, int32 path_len,
                          char *filter, int32 filter_len);
