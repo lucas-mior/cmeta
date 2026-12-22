@@ -2270,7 +2270,8 @@ code. Some good, allowed abbreviations are:
        // handle error
    }
 
-   // good
+   // good (only because argument names and function name are too long, consider
+   //       reducing their names)
    if ((status =
            some_function_is_very_long_still(argument_too_long_wont_fit_here,
                                             other_argument_too_long,
