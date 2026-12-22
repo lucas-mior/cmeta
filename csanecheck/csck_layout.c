@@ -59,8 +59,7 @@ csane_layout_idx_init(CsaneFile *file) {
             } else if (stmt->kind != CSANE_STMT_SIMPLE) {
                 continue;
             }
-            csane_layout_idx_range(file->layout_statement_idx, count, range,
-                                   i);
+            csane_layout_idx_range(file->layout_statement_idx, count, range, i);
         }
     }
     if (file->toplevel != NULL) {
