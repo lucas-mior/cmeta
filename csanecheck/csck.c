@@ -368,6 +368,11 @@ csane_run(int32 argc, char **argv) {
     csane_paths_sort_unique(&options.policy.project_roots);
     csane_paths_sort_unique(&options.policy.never_names);
     csane_paths_sort_unique(&options.policy.cbase_names);
+#if OS_UNIX
+    (void)mkdir(".cache", 0700);
+    (void)mkdir(".cache/csanecheck", 0700);
+    graph.scan_cache_enabled = true;
+#endif
     if (!csane_include_graph_build(&graph, &options.files)) {
         exit_status = 2;
         goto cleanup;
@@ -377,8 +382,6 @@ csane_run(int32 argc, char **argv) {
     graph_cacheable = csane_cache_graph_fingerprint(cache_fingerprint,
                                                     &options.files, &graph,
                                                     &graph_fingerprint);
-    (void)mkdir(".cache", 0700);
-    (void)mkdir(".cache/csanecheck", 0700);
 #endif
     for (int32 file_i =
         0; file_i < strflex_list_len(&options.files.strings); file_i += 1) {
@@ -474,7 +477,11 @@ csane_run(int32 argc, char **argv) {
             CsaneStats *in_stats = &stats;
 
             char *source = NULL;
-            int32 len = read_entire_file(in_path, &source);
+            int32 len = -1;
+            bool borrowed_source = false;
+            int32 file_node = include_node >= 0
+                              ? include_node
+                              : csane_include_graph_find(&graph, in_path);
             Tokenization tokens;
             CPreprocessorAnalysis pp = {0};
             CsaneRegions regions = {0};
@@ -490,6 +497,27 @@ csane_run(int32 argc, char **argv) {
             CsaneRuleCounts totals = {0};
             int32 incomplete = 0;
 
+            if (file_node >= 0 && graph.nodes[file_node].source) {
+#if OS_UNIX
+                CsaneIncludeNode *gnode = &graph.nodes[file_node];
+
+                if (cacheable && gnode->signature_valid
+                    && gnode->source_size == record.source_size
+                    && gnode->source_mtime == record.source_mtime
+                    && gnode->source_ctime == record.source_ctime) {
+                    source = gnode->source;
+                    len = gnode->source_len;
+                    borrowed_source = true;
+                }
+#else
+                source = graph.nodes[file_node].source;
+                len = graph.nodes[file_node].source_len;
+                borrowed_source = true;
+#endif
+            }
+            if (!borrowed_source) {
+                len = read_entire_file(in_path, &source);
+            }
             if (len < 0) {
                 in_result_analyze = 2;
                 break;
@@ -507,9 +535,7 @@ csane_run(int32 argc, char **argv) {
                 .preprocessor = &pp,
                 .policy = &in_options->policy,
                 .include_graph = &graph,
-                .include_node = include_node >= 0
-                                ? include_node
-                                : csane_include_graph_find(&graph, in_path),
+                .include_node = file_node,
                 .color = in_options->color,
             };
             csane_rules_prepare(&file);
@@ -523,7 +549,9 @@ csane_run(int32 argc, char **argv) {
                        in_path_len, in_path);
                 c_preprocessor_analysis_free(&pp);
                 free_tokenization(&tokens);
-                free2(source, (int64)len + 1);
+                if (!borrowed_source) {
+                    free2(source, (int64)len + 1);
+                }
                 in_result_analyze = 2;
                 break;
             }
@@ -533,7 +561,9 @@ csane_run(int32 argc, char **argv) {
                 csane_regions_free(&regions);
                 c_preprocessor_analysis_free(&pp);
                 free_tokenization(&tokens);
-                free2(source, (int64)len + 1);
+                if (!borrowed_source) {
+                    free2(source, (int64)len + 1);
+                }
                 in_result_analyze = 2;
                 break;
             }
@@ -544,7 +574,9 @@ csane_run(int32 argc, char **argv) {
                 csane_regions_free(&regions);
                 c_preprocessor_analysis_free(&pp);
                 free_tokenization(&tokens);
-                free2(source, (int64)len + 1);
+                if (!borrowed_source) {
+                    free2(source, (int64)len + 1);
+                }
                 in_result_analyze = 2;
                 break;
             }
@@ -669,7 +701,9 @@ csane_run(int32 argc, char **argv) {
             csane_regions_free(&regions);
             c_preprocessor_analysis_free(&pp);
             free_tokenization(&tokens);
-            free2(source, (int64)len + 1);
+            if (!borrowed_source) {
+                free2(source, (int64)len + 1);
+            }
 
             if (violations > 0 || (in_options->strict_parse && issues > 0)
                 || (in_options->require_coverage && incomplete > 0)) {
@@ -742,8 +776,11 @@ csane_run(int32 argc, char **argv) {
         for (int32 i = 0; i < ARRAY_LEN(graph.nodes); i += 1) {
             graph_bytes += graph.nodes[i].source_len;
         }
-        error2("profile graph_nodes=%d graph_tokenized_bytes=%lld\n",
-               ARRAY_LEN(graph.nodes), graph_bytes);
+        error2("profile graph_nodes=%d graph_tokenized_bytes=%lld "
+               "scan_hits=%d scan_misses=%d scan_written=%d "
+               "scan_name_loads=%d\n",
+               ARRAY_LEN(graph.nodes), graph_bytes, graph.scan_hits,
+               graph.scan_misses, graph.scan_written, graph.scan_name_loads);
         error2("profile foreign_ref_queries=%lld candidate_nodes=%lld "
                "name_comparisons=%lld\n",
                graph.ref_queries, graph.ref_candidate_nodes,

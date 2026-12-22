@@ -217,6 +217,11 @@ typedef struct CsaneIncludeNode {
     uint64 source_mtime;
     uint64 source_ctime;
     bool signature_valid;
+    bool scan_cached;
+    uint32 scan_name_count;
+    uint32 scan_name_bytes;
+    uint32 scan_name_offset;
+    char *scan_name_blob;
 #endif
     bool unresolved_source;
     bool unit_has_unresolved;
@@ -232,8 +237,7 @@ typedef struct CsaneIncludePosting {
 
 typedef struct CsaneIncludeNameEntry {
     uint64 hash;
-    int32 node;
-    int32 offset;
+    char *text;
     int32 len;
     int32 head;
     int32 last_node;
@@ -247,6 +251,13 @@ typedef struct CsaneIncludeGraph {
     int32 name_table_count;
     CsaneIncludePosting *postings;
     bool index_built;
+    bool scan_cache_enabled;
+    bool scan_load_failed;
+    uint64 scan_exe_fingerprint;
+    int32 scan_hits;
+    int32 scan_misses;
+    int32 scan_written;
+    int32 scan_name_loads;
     int64 ref_queries;
     int64 ref_candidate_nodes;
     int64 ref_name_comparisons;
@@ -364,9 +375,8 @@ CsaneIncludeReachability csane_include_graph_reach(CsaneIncludeGraph *,
                                                    int32 from, int32 to);
 bool csane_include_graph_foreign_reference(CsaneIncludeGraph *, char *path,
                                            char *name, int32);
-bool csane_include_graph_foreign_reference_node(CsaneIncludeGraph *,
-                                                int32 definition, char *,
-                                                int32 name_len);
+bool csane_graph_foreign_ref(CsaneIncludeGraph *, int32 definition, char *,
+                             int32 name_len);
 
 bool csane_paths_add(CsanePaths *, char *, int32);
 void csane_paths_sort_unique(CsanePaths *);

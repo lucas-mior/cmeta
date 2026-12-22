@@ -94,8 +94,8 @@ csane_cache_graph_fingerprint(uint64 base, CsanePaths *roots,
         int32 unresolved_count;
 
         if (!node->identity_valid || !node->signature_valid || !node->scanned
-            || node->source == NULL || stat(node->path, &st) != 0
-            || !S_ISREG(st.st_mode)) {
+            || (node->source == NULL && !node->scan_cached)
+            || stat(node->path, &st) != 0 || !S_ISREG(st.st_mode)) {
             return false;
         }
 
