@@ -109,28 +109,28 @@ toString(char *restrict buf, int64 bufSize, char *restrict fmt, ...) {
 MSVC_WARNING_PUSH()
 MSVC_WARNING_DISABLE(4702)
 
-double
+f64
 double_from_voidp(void *x) {
     (void)x;
     TRAP();
     return 0.0;  // NOLINT
 }
 
-double
+f64
 double_from_charp(char *x) {
     (void)x;
     TRAP();
     return 0.0;  // NOLINT
 }
 
-double
+f64
 double_from_bool(bool x) {
     (void)x;
     TRAP();
     return 0.0;  // NOLINT
 }
 
-double
+f64
 double_from_char(char x) {
     (void)x;
     TRAP();
@@ -150,49 +150,49 @@ check_integer_fits_in_double(llong x) {
     return;
 }
 
-double
+f64
 double_from_schar(schar x) {
-    return (double)x;
+    return (f64)x;
 }
 
-double
+f64
 double_from_short(short x) {
-    return (double)x;
+    return (f64)x;
 }
 
-double
+f64
 double_from_int(int x) {
-    return (double)x;
+    return (f64)x;
 }
 
-double
+f64
 double_from_long(long x) {
     check_integer_fits_in_double((llong)x);
-    return (double)x;
+    return (f64)x;
 }
 
-double
+f64
 double_from_llong(llong x) {
     check_integer_fits_in_double(x);
-    return (double)x;
+    return (f64)x;
 }
 
-double
+f64
 double_from_uchar(uchar x) {
-    return (double)x;
+    return (f64)x;
 }
 
-double
+f64
 double_from_ushort(ushort x) {
-    return (double)x;
+    return (f64)x;
 }
 
-double
+f64
 double_from_uint(uint x) {
-    return (double)x;
+    return (f64)x;
 }
 
-double
+f64
 double_from_ulong(ulong x) {
 #if ULONG_MAX >= LLONG_MAX
     if ((ullong)x >= (ullong)LLONG_MAX) {
@@ -200,26 +200,26 @@ double_from_ulong(ulong x) {
     }
 #endif
     check_integer_fits_in_double((llong)x);
-    return (double)x;
+    return (f64)x;
 }
 
-double
+f64
 double_from_ullong(ullong x) {
     if (x >= (ullong)LLONG_MAX) {
         TRAP();
     }
     check_integer_fits_in_double((llong)x);
-    return (double)x;
+    return (f64)x;
 }
 
-double
+f64
 double_from_float(float x) {
-    return (double)x;
+    return (f64)x;
 }
 
-double
-double_from_double(double x)  {
-    return (double)x;
+f64
+double_from_double(f64 x)  {
+    return (f64)x;
 }
 
 int32
@@ -267,7 +267,7 @@ typebits(enum Type type) {
     case TYPE_FLOAT:
         size = SIZEOF(float);   break;
     case TYPE_DOUBLE:
-        size = SIZEOF(double);  break;
+        size = SIZEOF(f64);  break;
     case TYPE_OTHER:
     default:
         TRAP();
@@ -309,7 +309,7 @@ typename(enum Type type) {
     case TYPE_FLOAT:
         return "float";
     case TYPE_DOUBLE:
-        return "double";
+        return "f64";
     case TYPE_OTHER:
     default:
         return "unknown type";
@@ -319,7 +319,7 @@ typename(enum Type type) {
 MSVC_WARNING_PUSH()
 MSVC_WARNING_DISABLE(4702)
 
-double
+f64
 double_get(union Primitive var, enum Type type) {
     switch (type) {
     case TYPE_VOIDP:
@@ -335,23 +335,23 @@ double_get(union Primitive var, enum Type type) {
         TRAP();
         break;  // NOLINT
     case TYPE_SCHAR:
-        return (double)var.aschar;
+        return (f64)var.aschar;
     case TYPE_SHORT:
-        return (double)var.ashort;
+        return (f64)var.ashort;
     case TYPE_INT:
-        return (double)var.aint;
+        return (f64)var.aint;
     case TYPE_LONG:
         check_integer_fits_in_double(var.along);
-        return (double)var.along;
+        return (f64)var.along;
     case TYPE_LLONG:
         check_integer_fits_in_double(var.allong);
-        return (double)var.allong;
+        return (f64)var.allong;
     case TYPE_UCHAR:
-        return (double)var.auchar;
+        return (f64)var.auchar;
     case TYPE_USHORT:
-        return (double)var.aushort;
+        return (f64)var.aushort;
     case TYPE_UINT:
-        return (double)var.auint;
+        return (f64)var.auint;
     case TYPE_ULONG:
 #if ULONG_MAX >= LLONG_MAX
         if (var.aulong >= (ullong)LLONG_MAX) {
@@ -359,23 +359,23 @@ double_get(union Primitive var, enum Type type) {
         }
 #endif
         check_integer_fits_in_double((llong)var.aulong);
-        return (double)var.aulong;
+        return (f64)var.aulong;
     case TYPE_ULLONG:
         if (var.aullong >= (ullong)LLONG_MAX) {
             TRAP();
         }
         check_integer_fits_in_double((llong)var.aullong);
-        return (double)var.aullong;
+        return (f64)var.aullong;
     case TYPE_FLOAT:
-        return (double)var.afloat;
+        return (f64)var.afloat;
     case TYPE_DOUBLE:
-        return (double)var.adouble;
+        return (f64)var.adouble;
     case TYPE_OTHER:
     default:
         TRAP();
         break;  // NOLINT
     }
-    return (double)0.0;
+    return (f64)0.0;
 }
 
 MSVC_WARNING_POP()
@@ -474,7 +474,7 @@ main(void) {
         uint var_uint = UINT_MAX;
         uint64 var_uint64 = UINT64_MAX;
         float var_float = FLT_MAX;
-        double var_double = DBL_MAX;
+        f64 var_double = DBL_MAX;
 
         PRINTLN(var_voidptr);
         PRINTLN(var_string);
@@ -503,7 +503,7 @@ main(void) {
         char a = 'i';
         char *b = "able";
         int c = 1;
-        double d = (double)8.0;
+        f64 d = (f64)8.0;
         char *e = "a long string that won't fit in the compound literal "
                   "buffer. "
                   "You can print it using the W(X) macro.";

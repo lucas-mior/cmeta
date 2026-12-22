@@ -49,16 +49,16 @@ test_ryu_result(char *actual, int32 actual_len, char *expected) {
 }
 
 static uint64
-test_ryu_double_bits(double value) {
+test_ryu_double_bits(f64 value) {
     uint64 bits;
 
     memcpy(&bits, &value, SIZEOF(bits));
     return bits;
 }
 
-static double
+static f64
 test_ryu_double_from_bits(uint64 bits) {
-    double value;
+    f64 value;
 
     memcpy(&value, &bits, SIZEOF(value));
     return value;
@@ -111,7 +111,7 @@ test_ryu_round_shift_boundaries(void) {
 
 static void
 test_ryu_s2d_leading_plus(void) {
-    double value;
+    f64 value;
     int32 used;
 
     used = s2d("+1.25rest", &value);
@@ -149,7 +149,7 @@ test_ryu_s2d_leading_plus(void) {
 
 static void
 test_ryu_s2d_range_values(void) {
-    double value;
+    f64 value;
     int32 used;
 
     used = s2d("1e309", &value);
@@ -231,7 +231,7 @@ test_ryu_s2d_hex(void) {
         0xffefffffffffffffull,
     };
     char buffer[128];
-    double value;
+    f64 value;
     int32 used;
     int32 len;
 
@@ -304,7 +304,7 @@ test_ryu_s2d_hex(void) {
     }
 
     for (int32 i = 0; i < LENGTH(cases); i += 1) {
-        double original = test_ryu_double_from_bits(cases[i]);
+        f64 original = test_ryu_double_from_bits(cases[i]);
 
         len = fmt_snprintf(buffer, SIZEOF(buffer), "%a", original);
         ASSERT_GT(len, 0);
@@ -337,7 +337,7 @@ test_ryu_s2d_long_decimal(void) {
         0x409baa444589ce47ull,
     };
     char buffer[2000];
-    double value;
+    f64 value;
     int32 used;
 
     for (int32 i = 0; i < 5; i += 1) {
@@ -384,7 +384,7 @@ test_ryu_s2d_long_decimal(void) {
         };
 
         for (int32 i = 0; i < LENGTH(cases); i += 1) {
-            double original = test_ryu_double_from_bits(cases[i]);
+            f64 original = test_ryu_double_from_bits(cases[i]);
             int32 len = d2fixed_buffered_n(original, 1074, buffer);
 
             used = s2d_n(buffer, len, &value);
@@ -458,7 +458,7 @@ test_ryu_s2d_decimal_interval(void) {
         {"-1.234567890123456789012345678901e-320",
          0x80000000000009c3ull},
     };
-    double value;
+    f64 value;
 
     for (int32 i = 0; i < LENGTH(cases); i += 1) {
         int32 len = strlen32(cases[i].input);
@@ -486,8 +486,8 @@ test_ryu_s2d_fast(void) {
         ".5 ", "2.", ".", "-", "", "abc", "12abc",
         "3.1415926535897932384626433832795028841971!",
     };
-    double fast_value;
-    double bounded_value;
+    f64 fast_value;
+    f64 bounded_value;
     int32 fast_used;
     int32 bounded_used;
 
@@ -605,7 +605,7 @@ tryu_check_result(char *actual, int32 actual_len, char *expected) {
 static void
 tryu_check_double_format_case(TestRyuDoubleFormatCase test_case) {
     char buffer[128];
-    double value;
+    f64 value;
     int32 len;
 
     value = test_ryu_double_from_bits(test_case.bits);
@@ -635,7 +635,7 @@ tryu_check_float_format_case(TestRyuFloatFormatCase test_case) {
 static void
 tryu_check_fixed_case(TestRyuPrecisionCase test_case) {
     char buffer[128];
-    double value;
+    f64 value;
     int32 len;
 
     value = test_ryu_double_from_bits(test_case.bits);
@@ -650,7 +650,7 @@ tryu_check_fixed_case(TestRyuPrecisionCase test_case) {
 static void
 tryu_check_exp_case(TestRyuPrecisionCase test_case) {
     char buffer[128];
-    double value;
+    f64 value;
     int32 len;
 
     value = test_ryu_double_from_bits(test_case.bits);
@@ -664,7 +664,7 @@ tryu_check_exp_case(TestRyuPrecisionCase test_case) {
 
 static void
 tryu_check_parse_case(TestRyuParseCase test_case) {
-    double value = 123.0;
+    f64 value = 123.0;
     int32 used;
 
     used = s2d(test_case.input, &value);
@@ -838,8 +838,8 @@ static void
 tryu_test_deterministic_double_roundtrip(void) {
     uint64 state = 0xbadc0ffee0ddf00dull;
     char buffer[128];
-    double original;
-    double parsed;
+    f64 original;
+    f64 parsed;
     uint64 bits;
     int32 len;
     int32 used;
@@ -866,7 +866,7 @@ static void
 tryu_test_deterministic_float_roundtrip(void) {
     uint64 state = 0x123456789abcdef0ull;
     char buffer[128];
-    double parsed;
+    f64 parsed;
     float original;
     uint32 bits;
     int32 len;
@@ -1020,7 +1020,7 @@ tryu_benchmark_d2s(int32 nitems) {
     t0 = time_monotonic_now();
     for (int32 i = 0; i < nitems; i += 1) {
         uint64 bits = tryu_next_random(&state) & 0x7fefffffffffffffull;
-        double value = test_ryu_double_from_bits(bits);
+        f64 value = test_ryu_double_from_bits(bits);
 
         total_len += d2s_buffered_n(value, buffer);
     }
@@ -1062,7 +1062,7 @@ tryu_benchmark_d2fixed(int32 nitems) {
     t0 = time_monotonic_now();
     for (int32 i = 0; i < nitems; i += 1) {
         uint64 bits = tryu_next_random(&state) & 0x7fdfffffffffffffull;
-        double value = test_ryu_double_from_bits(bits);
+        f64 value = test_ryu_double_from_bits(bits);
 
         total_len += d2fixed_buffered_n(value, 6, buffer);
     }
@@ -1083,7 +1083,7 @@ tryu_benchmark_d2exp(int32 nitems) {
     t0 = time_monotonic_now();
     for (int32 i = 0; i < nitems; i += 1) {
         uint64 bits = tryu_next_random(&state) & 0x7fefffffffffffffull;
-        double value = test_ryu_double_from_bits(bits);
+        f64 value = test_ryu_double_from_bits(bits);
 
         total_len += d2exp_buffered_n(value, 6, buffer);
     }
@@ -1100,7 +1100,7 @@ tryu_benchmark_s2d_fast(int32 nitems) {
         "1.7976931348623157E308", "5E-324",
         "2.2250738585072014E-308", "123456789.125e-7",
     };
-    double value;
+    f64 value;
     int64 t0;
     int64 t1;
     int64 total_used = 0;
@@ -1134,9 +1134,9 @@ tryu_run_optional_benchmarks(void) {
 #else
     fmt_printf("ryu bench compiler: unknown\n");
 #endif
-    fmt_printf("ryu bench sizes: float=%lld double=%lld long_double=%lld\n",
-               (llong)SIZEOF(float), (llong)SIZEOF(double),
-               (llong)SIZEOF(long double));
+    fmt_printf("ryu bench sizes: float=%lld f64=%lld long_double=%lld\n",
+               (llong)SIZEOF(float), (llong)SIZEOF(f64),
+               (llong)SIZEOF(long f64));
 #if defined(__SIZEOF_INT128__)
     fmt_printf("ryu bench uint128: available\n");
 #else

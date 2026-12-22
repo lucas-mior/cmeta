@@ -170,7 +170,7 @@ here_impl(char *file, int32 line, char *func) {
     return;
 }
 
-#define CLAMP_TYPE double
+#define CLAMP_TYPE f64
 #include "clamp.h"
 
 #define CLAMP_TYPE int64
@@ -525,10 +525,10 @@ rand_int(void) {
     return (int32)(result >> 1);
 }
 
-double
+f64
 rand_float(void) {
     int32 r = rand_int();
-    return (double)r/((double)INT32_MAX + 1.0);
+    return (f64)r/((f64)INT32_MAX + 1.0);
 }
 
 int32
@@ -864,15 +864,15 @@ send_signal(char *executable, int32 signal_number) {
 }
 #endif
 
-double
-rad2deg(double radians) {
-    double RAD2DEG = 180.0 / 3.141592653589793;
+f64
+rad2deg(f64 radians) {
+    f64 RAD2DEG = 180.0 / 3.141592653589793;
     return radians*RAD2DEG;
 }
 
-double
-deg2rad(double degrees) {
-    double DEG2RAD = 3.141592653589793 / 180.0;
+f64
+deg2rad(f64 degrees) {
+    f64 DEG2RAD = 3.141592653589793 / 180.0;
     return degrees*DEG2RAD;
 }
 
@@ -936,8 +936,8 @@ parse_option(char **parsed, char *arg, char *option_name) {
 
 int32
 compare_double(void *left, void *right) {
-    double a = *(double *)left;
-    double b = *(double *)right;
+    f64 a = *(f64 *)left;
+    f64 b = *(f64 *)right;
 
     return (a > b) - (a < b);
 }
@@ -1256,7 +1256,7 @@ main(int argc, char **argv) {
 
     rand_int_seed(1234);
     for (int32 i = 0; i < 100; i += 1) {
-        double value = rand_float();
+        f64 value = rand_float();
 
         ASSERT_GE(value, 0.0);
         ASSERT_LT(value, 1.0);

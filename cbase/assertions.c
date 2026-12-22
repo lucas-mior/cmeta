@@ -641,7 +641,7 @@ a_double_##MODE(char *file, int32 line, char *func,                            \
                 char *name1, char *name2,                                      \
                 char *type1, char *type2,                                      \
                 int32 bits1, int32 bits2,                                      \
-                double var1, double var2) {                                    \
+                f64 var1, f64 var2) {                                    \
     if (!(var1 SYMBOL var2)) {                                                 \
         if (DEBUGGING) {                                                       \
             assert_error(file, line, func,                                     \
@@ -663,28 +663,28 @@ GENERATE_ASSERT_DOUBLE(>=, greater_equal)
 
 #undef GENERATE_ASSERT_DOUBLE
 
-static double
-assert_double_abs(double x) {
-    if (x < (double)0) {
+static f64
+assert_double_abs(f64 x) {
+    if (x < (f64)0) {
         return -x;
     }
     return x;
 }
 
 static bool
-assert_double_is_nan(double x) {
+assert_double_is_nan(f64 x) {
     return x != x;
 }
 
 static bool
-assert_double_is_infinite(double x) {
-    return (x > (double)DBL_MAX) || (x < -(double)DBL_MAX);
+assert_double_is_infinite(f64 x) {
+    return (x > (f64)DBL_MAX) || (x < -(f64)DBL_MAX);
 }
 
 static bool
-assert_double_is_negative(double x) {
+assert_double_is_negative(f64 x) {
     union {
-        double as_double;
+        f64 as_double;
         uint64 as_uint;
     } bits;
     uint64 sign_mask = 0x8000000000000000ull;
@@ -694,8 +694,8 @@ assert_double_is_negative(double x) {
 }
 
 static bool
-assert_double_is_zero(double x) {
-    return x == (double)0;
+assert_double_is_zero(f64 x) {
+    return x == (f64)0;
 }
 
 static int32
@@ -736,9 +736,9 @@ assert_float_ordered_bits(float var) {
 }
 
 static uint64
-assert_double_ordered_bits(double var) {
+assert_double_ordered_bits(f64 var) {
     union {
-        double as_double;
+        f64 as_double;
         uint64 as_uint;
     } bits;
     uint64 sign_mask = 0x8000000000000000ull;
@@ -775,7 +775,7 @@ assert_float_ulp_distance(float var1, float var2) {
 }
 
 static ullong
-assert_double_ulp_distance(double var1, double var2) {
+assert_double_ulp_distance(f64 var1, f64 var2) {
     uint64 bits1 = assert_double_ordered_bits(var1);
     uint64 bits2 = assert_double_ordered_bits(var2);
 
@@ -783,14 +783,14 @@ assert_double_ulp_distance(double var1, double var2) {
 }
 
 static bool
-assert_double_special_close(double var1, double var2,
-                            double *diff_out, bool *handled_out,
+assert_double_special_close(f64 var1, f64 var2,
+                            f64 *diff_out, bool *handled_out,
                             bool reject_opposite_sign) {
     bool sign1;
     bool sign2;
 
     if (diff_out) {
-        *diff_out = (double)0;
+        *diff_out = (f64)0;
     }
     *handled_out = true;
 
@@ -838,14 +838,14 @@ assert_double_special_close(double var1, double var2,
 }
 
 static bool
-assert_double_close_ulps(double var1, double var2,
+assert_double_close_ulps(f64 var1, f64 var2,
                          int32 kind1, int32 kind2,
-                         double *diff_out,
+                         f64 *diff_out,
                          ullong *ulps_out,
                          ullong *max_ulps_out) {
     int32 common_kind;
     bool handled;
-    double diff;
+    f64 diff;
     ullong ulps;
     ullong max_ulps;
 
@@ -875,8 +875,8 @@ assert_double_close_ulps(double var1, double var2,
         float float1;
         float float2;
 
-        if ((assert_double_abs(var1) > (double)FLT_MAX)
-            || (assert_double_abs(var2) > (double)FLT_MAX)) {
+        if ((assert_double_abs(var1) > (f64)FLT_MAX)
+            || (assert_double_abs(var2) > (f64)FLT_MAX)) {
             if (ulps_out) {
                 *ulps_out = ULLONG_MAX;
             }
@@ -898,12 +898,12 @@ assert_double_close_ulps(double var1, double var2,
 }
 
 static bool
-assert_double_close_tol(double var1, double var2,
-                        double tolerance,
-                        double *diff_out,
-                        double *tolerance_out) {
+assert_double_close_tol(f64 var1, f64 var2,
+                        f64 tolerance,
+                        f64 *diff_out,
+                        f64 *tolerance_out) {
     bool handled;
-    double diff;
+    f64 diff;
 
     if (tolerance < 0.0) {
         tolerance = -tolerance;
@@ -933,8 +933,8 @@ assert_double_failure(char *file, int32 line, char *func,
                       char *name1, char *name2,
                       char *type1, char *type2,
                       int32 bits1, int32 bits2,
-                      double var1, double var2,
-                      char *sym, double diff, double tolerance,
+                      f64 var1, f64 var2,
+                      char *sym, f64 diff, f64 tolerance,
                       ullong ulps, ullong max_ulps,
                       bool use_tol) {
     if (DEBUGGING) {
@@ -961,8 +961,8 @@ a_double_##MODE(char *file, int32 line, char *func,                            \
                 char *type1, char *type2,                                      \
                 int32 bits1, int32 bits2,                                      \
                 int32 kind1, int32 kind2,                                      \
-                double var1, double var2) {                                    \
-    double diff;                                                               \
+                f64 var1, f64 var2) {                                    \
+    f64 diff;                                                               \
     ullong ulps;                                                               \
     ullong max_ulps;                                                           \
                                                                                \
@@ -973,7 +973,7 @@ a_double_##MODE(char *file, int32 line, char *func,                            \
                                      type1, type2,                             \
                                      bits1, bits2,                             \
                                      var1, var2,                               \
-                                     SYMBOL, diff, (double)0,                  \
+                                     SYMBOL, diff, (f64)0,                  \
                                      ulps, max_ulps, false);                   \
     }                                                                          \
     return true;                                                               \
@@ -990,10 +990,10 @@ a_double_##MODE(char *file, int32 line, char *func,                       \
                 char *name1, char *name2,                                 \
                 char *type1, char *type2,                                 \
                 int32 bits1, int32 bits2,                                 \
-                double var1, double var2,                                 \
-                double tolerance) {                                       \
-    double diff;                                                          \
-    double tolerance_abs;                                                 \
+                f64 var1, f64 var2,                                 \
+                f64 tolerance) {                                       \
+    f64 diff;                                                          \
+    f64 tolerance_abs;                                                 \
                                                                           \
     if (assert_double_close_tol(var1, var2, tolerance,                    \
                                 &diff, &tolerance_abs) != EXPECT_CLOSE) { \
@@ -1200,8 +1200,8 @@ main(void) {
     ASSERT_GE(0, 0);
     ASSERT_LE(0, 0);
     {
-        double positive = 0.5;
-        double negative = -0.5;
+        f64 positive = 0.5;
+        f64 negative = -0.5;
 
         ASSERT_GT(positive, 0.0);
         ASSERT_LT(negative, 0.0);
@@ -1297,16 +1297,16 @@ main(void) {
         ASSERT_LT(a, 0);
         ASSERT_LE(a, 0);
     } {
-        double a = 0.123;
+        f64 a = 0.123;
         ASSERT_NE(a, 0.123000001);
         ASSERT_LT(a, 0.123000001);
         ASSERT_LE(a, 0.123000001);
         ASSERT_GT_VAR(0.123000001, a);
         ASSERT_GE_VAR(0.123000001, a);
     } {
-        double a = 0.1 + 0.2;
-        double b = 0.3;
-        double c = -1.0e-16;
+        f64 a = 0.1 + 0.2;
+        f64 b = 0.3;
+        f64 c = -1.0e-16;
         ASSERT_CLOSE(a, b);
         ASSERT_CLOSE(b, a);
         ASSERT_NE(a, b + 1.0e-9);
@@ -1320,30 +1320,30 @@ main(void) {
         ASSERT_NOT_CLOSE(c, 0.02, 0.01);
     } {
         float a = 0.3f;
-        double b = 0.3;
+        f64 b = 0.3;
         ASSERT_CLOSE(a, b);
         ASSERT_NOT_CLOSE(a, b + 1.0);
     } {
         float a = 0.1f + 0.2f;
-        double b = 0.3;
+        f64 b = 0.3;
         ASSERT_CLOSE(a, b);
     } {
         long a = -1;
-        double b = -1;
+        f64 b = -1;
         ASSERT_EQ(a, b);
         ASSERT_EQ(b, b);
         ASSERT_GE_VAR(a, b);
         ASSERT_LE_VAR(a, b);
     } {
-        double a = -1;
+        f64 a = -1;
         long b = -1;
         ASSERT_EQ(a, b);
         ASSERT_EQ(b, b);
         ASSERT_GE_VAR(a, b);
         ASSERT_LE_VAR(a, b);
     } {
-        double a = -1;
-        double b = 0;
+        f64 a = -1;
+        f64 b = 0;
         ASSERT_NE(a, b);
         ASSERT_LT_VAR(a, b);
         ASSERT_LE_VAR(a, b);
@@ -1351,7 +1351,7 @@ main(void) {
         ASSERT_GE_VAR(b, a);
     } {
         float a = -1;
-        double b = 1;
+        f64 b = 1;
         ASSERT_NE(a, b);
         ASSERT_LT_VAR(a, b);
         ASSERT_LE_VAR(a, b);
@@ -1359,7 +1359,7 @@ main(void) {
         ASSERT_GE_VAR(b, a);
     } {
         llong a = 1;
-        double b = 1;
+        f64 b = 1;
         ASSERT_EQ(a, b);
         ASSERT_LE_VAR(a, b);
         ASSERT_GE_VAR(b, a);
@@ -1412,7 +1412,7 @@ main(void) {
         ASSERT_BETWEEN(x, 0, 10);
     }
     // uncomment to trigger linking error in the variable path
-    /* double x = 0.1; */
+    /* f64 x = 0.1; */
     /* void *a = NULL; */
     /* ASSERT_GE_VAR(x, a); */
     /* ASSERT_GE_VAR(a, x); */
@@ -1424,9 +1424,9 @@ main(void) {
 #if OS_UNIX
     {
         int32 a = 0;
-        double b = 1;
-        double close_a = 0.1 + 0.2;
-        double close_b = 0.3;
+        f64 b = 1;
+        f64 close_a = 0.1 + 0.2;
+        f64 close_b = 0.3;
         float array[10] = {0};
         char *string_null = NULL;
         char *string_some = "some";

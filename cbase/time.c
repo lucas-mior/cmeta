@@ -33,19 +33,19 @@ print_timings(char *file, int32 line, char *func,
     llong seconds = t1.tv_sec - t0.tv_sec;
     llong nanos = t1.tv_nsec - t0.tv_nsec;
 
-    double total_seconds = (double)seconds + (double)nanos / 1.0e9;
-    double micros_per = 1e6*(total_seconds / (double)nitems);
+    f64 total_seconds = (f64)seconds + (f64)nanos / 1.0e9;
+    f64 micros_per = 1e6*(total_seconds / (f64)nitems);
 
     fmt_printf("\ntime elapsed %s:%d:%s\n", file, line, func);
     fmt_printf("%gs = %gus per item.\n", total_seconds, micros_per);
     return;
 }
 
-double
+f64
 timediff(struct timespec t0, struct timespec t1) {
     llong sec = t1.tv_sec - t0.tv_sec;
     llong nsec = t1.tv_nsec - t0.tv_nsec;
-    double diff = (double)sec + (double)nsec*1e-9;
+    f64 diff = (f64)sec + (f64)nsec*1e-9;
     return diff;
 }
 
@@ -164,11 +164,11 @@ windows_time_monotonic(struct timespec *time) {
 #if defined(__EMSCRIPTEN__)
 static int32
 emscripten_time_monotonic(struct timespec *time) {
-    double seconds;
+    f64 seconds;
 
     seconds = emscripten_get_now() / 1.0e3;
     time->tv_sec = (time_t)seconds;
-    time->tv_nsec = (long)((seconds - (double)time->tv_sec)*1.0e9);
+    time->tv_nsec = (long)((seconds - (f64)time->tv_sec)*1.0e9);
 
     return 0;
 }

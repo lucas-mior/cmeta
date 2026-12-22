@@ -794,15 +794,15 @@ hash_length(void *map) {
 
 #if DEBUGGING
 
-INLINE double
-hash_pow(double x, double n) {
-    double base = x;
-    double result = 1.0;
+INLINE f64
+hash_pow(f64 x, f64 n) {
+    f64 base = x;
+    f64 result = 1.0;
     uint32 exponent;
 
-    ASSERT_BETWEEN(n, 0.0, (double)UINT32_MAX);
+    ASSERT_BETWEEN(n, 0.0, (f64)UINT32_MAX);
     exponent = (uint32)n;
-    ASSERT_EQ((double)exponent, n);
+    ASSERT_EQ((f64)exponent, n);
 
     while (exponent > 0) {
         if (exponent & 1u) {
@@ -815,21 +815,21 @@ hash_pow(double x, double n) {
     return result;
 }
 
-INLINE double
-hash_round(double x) {
+INLINE f64
+hash_round(f64 x) {
     if (x < 0.0) {
-        return (double)((int64)(x - 0.5));
+        return (f64)((int64)(x - 0.5));
     }
 
-    return (double)((int64)(x + 0.5));
+    return (f64)((int64)(x + 0.5));
 }
 
 INLINE uint32
 hash_expected_collisions(void *map) {
     CommonMap *map2 = map;
-    double n = map2->length;
-    double m = map2->capacity;
-    double result = n - m*(1 - hash_pow((m - 1) / m, n));
+    f64 n = map2->length;
+    f64 m = map2->capacity;
+    f64 result = n - m*(1 - hash_pow((m - 1) / m, n));
     return (uint32)(hash_round(result));
 }
 #endif

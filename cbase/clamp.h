@@ -7,7 +7,7 @@
 #include "primitives.h"
 
 #if defined(__INCLUDE_LEVEL__) && (__INCLUDE_LEVEL__ == 0)
-#define CLAMP_TYPE double
+#define CLAMP_TYPE f64
 #endif
 
 #if !defined(CLAMP_TYPE)
