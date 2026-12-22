@@ -720,7 +720,7 @@ csane_run(int32 argc, char **argv) {
             graph_bytes += graph.nodes[i].source_len;
         }
         error2("profile graph_nodes=%d graph_tokenized_bytes=%lld\n",
-                ARRAY_LEN(graph.nodes), graph_bytes);
+               ARRAY_LEN(graph.nodes), graph_bytes);
         for (int32 i = 0; i < LENGTH(work); i += 1) {
             int32 *reads = work[i].reads;
             int32 eligible = 0;
