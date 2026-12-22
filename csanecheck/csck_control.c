@@ -233,7 +233,7 @@ csane_control_if_assignment_wrap(CsaneFile *file, CsaneStatement *stmt) {
         full_width = csane_wrap_flat_length(tokens->text, line_start,
                                             line_end, file->column_limit);
 
-        if (full_width >= 0 && full_width <= file->column_limit) {
+        if (BETWEEN(full_width, 0, file->column_limit)) {
             return;
         }
     }
@@ -422,7 +422,7 @@ csane_control_if_comparator_wrap(CsaneFile *file, CsaneStatement *stmt) {
     }
     width = csane_wrap_flat_length(tokens->text, previous_start, end,
                                    file->column_limit);
-    if (width >= 0 && width <= file->column_limit) {
+    if (BETWEEN(width, 0, file->column_limit)) {
         return;
     }
 
@@ -433,7 +433,7 @@ csane_control_if_comparator_wrap(CsaneFile *file, CsaneStatement *stmt) {
     }
     width = csane_wrap_flat_length(tokens->text, previous_start, end,
                                    file->column_limit);
-    if (width >= 0 && width <= file->column_limit) {
+    if (BETWEEN(width, 0, file->column_limit)) {
         csane_rule_issue(file, tokens->tokens[comparison].offset,
                          SL("FMT-IF-COMPARATOR-WRAP"),
                          "final comparison fits on the preceding if line");

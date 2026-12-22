@@ -967,7 +967,8 @@ csane_layout_gap(CsaneFile *file, int32 start, int32 end,
     char *text = file->tokens->text;
     bool space = false;
     bool newline = false;
-    if (start < 0 || end < start || end > file->tokens->text_len) {
+    if (!BETWEEN(start, 0, end)
+        || !BETWEEN(end, start, file->tokens->text_len)) {
         return false;
     }
 
@@ -3037,8 +3038,8 @@ csane_layout_check(CsaneFile *file) {
             for (int32 j = 0; j < count; j += 1) {
                 for (int32 k = 0; k < count; k += 1) {
                     if (k != j && entries[k].region == entries[j].region
-                        && entries[k].first <= entries[j].question
-                        && entries[j].question <= entries[k].last) {
+                        && BETWEEN(entries[j].question, entries[k].first,
+                                   entries[k].last)) {
                         csane_layout_ternary_report(file, entries[j].question,
                                                     &reported_nested,
                                                     SL("STYLE-TERNARY-NESTED"),

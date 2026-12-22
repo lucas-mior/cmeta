@@ -590,7 +590,7 @@ csane_wrap_call_fewer_lines(CsaneFile *file, CsaneWrapSpan *span) {
 
     ARRAY_INIT_COUNT(args, close - open);
     count = csane_tokens_arguments(&view, open, args, ARRAY_LEN(args));
-    if (count < 2 || count > 256
+    if (!BETWEEN(count, 2, 256)
         || !csane_tokens_subview(&inside, &view,
                                  (TokenRange){open + 1, close})
         || csane_call_arguments(file, &inside, call_args, 256) != count) {
@@ -864,7 +864,7 @@ csane_wrap_call_check(CsaneFile *file) {
                     continue;
                 }
                 call_close = csane_tokens_match(&view, call_open);
-                if (call_close < 0 || call_close > close) {
+                if (!BETWEEN(call_close, 0, close)) {
                     continue;
                 }
                 kind = csane_classify_invocation(tokens, stmt->header, j);

@@ -135,8 +135,8 @@ c_ast_lookup_text_internal(CAst *ast, char *name, int32 name_len, bool tag) {
          scope = ast->scopes[scope].parent) {
         for (int32 i = ARRAY_LEN(ast->bindings) - 1; i >= 0; i -= 1) {
             CBinding *binding = &ast->bindings[i];
-            bool is_tag = binding->name_class >= C_NAME_TAG_STRUCT
-                          && binding->name_class <= C_NAME_TAG_ENUM;
+            bool is_tag = BETWEEN(binding->name_class, C_NAME_TAG_STRUCT,
+                                  C_NAME_TAG_ENUM);
             if ((binding->scope == scope) && (is_tag == tag)
                 && (binding->name_len == name_len)
                 && (memcmp64(name, binding->name_text, name_len) == 0)) {

@@ -1723,7 +1723,7 @@ csane_style_strcmp_simple(CsaneFile *file, CsaneStatement *statement,
     }
 
     count = csane_tokens_split(&view, SL(","), ranges, LENGTH(ranges));
-    if (count < 0 || count > LENGTH(ranges)) {
+    if (!BETWEEN(count, 0, LENGTH(ranges))) {
         return false;
     }
 

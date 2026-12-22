@@ -847,8 +847,7 @@ token_range_is_valid(Tokenization *tokenization, TokenRange range) {
     if (tokenization == NULL) {
         return false;
     }
-    return (range.first >= 0)
-           && (range.first <= range.end)
+    return BETWEEN(range.first, 0, range.end)
            && (range.end <= ARRAY_LEN(tokenization->tokens));
 }
 
@@ -1026,7 +1025,7 @@ token_range_delimiter_depth_before(Tokenization *tokenization,
         *result = (TokenDelimiterDepth){0};
     }
     if (!token_range_is_valid(tokenization, range) || (result == NULL)
-        || (token_index < range.first) || (token_index > range.end)) {
+        || !BETWEEN(token_index, range.first, range.end)) {
         return false;
     }
 
@@ -1550,8 +1549,8 @@ tokenization_source_location(Tokenization *tokenization, int32 offset) {
     int32 first;
     int32 end;
 
-    if ((tokenization == NULL) || (offset < 0)
-        || (offset > tokenization->text_len)) {
+    if ((tokenization == NULL)
+        || !BETWEEN(offset, 0, tokenization->text_len)) {
         return result;
     }
 

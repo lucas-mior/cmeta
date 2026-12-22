@@ -17,8 +17,8 @@
 
 static int32
 preprocessor_logical_line_end_offset(Tokenization *tokenization, int32 offset) {
-    if ((tokenization == NULL) || (offset < 0)
-        || (offset > tokenization->text_len)) {
+    if ((tokenization == NULL)
+        || !BETWEEN(offset, 0, tokenization->text_len)) {
         return -1;
     }
 
@@ -175,9 +175,8 @@ preprocessor_directive_from_source(Tokenization *tokenization,
     int32 first;
     int32 keyword;
 
-    if ((result == NULL) || (source.start < 0)
-        || (source.start > source.end)
-        || (source.end > tokenization->text_len)) {
+    if ((result == NULL) || !BETWEEN(source.start, 0, source.end)
+        || !BETWEEN(source.end, source.start, tokenization->text_len)) {
         return false;
     }
 
@@ -309,7 +308,7 @@ c_preprocessor_define_info(Tokenization *tokenization,
         int32 i;
 
         next_offset = tokenization->tokens[next].offset;
-        adjacent = (name_end >= 0) && (name_end <= next_offset)
+        adjacent = BETWEEN(name_end, 0, next_offset)
                    && (next_offset <= tokenization->text_len);
         i = name_end;
         while (adjacent && (i < next_offset)) {

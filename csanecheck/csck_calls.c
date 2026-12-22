@@ -516,12 +516,12 @@ csane_call_arguments(CsaneFile *file, CsaneTokenView *view,
     int32 parts;
     int32 count = 0;
 
-    if (capacity > 256 || capacity < 0) {
+    if (!BETWEEN(capacity, 0, 256)) {
         return -1;
     }
 
     parts = csane_tokens_split(view, SL(","), ranges, capacity);
-    if (parts < 0 || parts > capacity) {
+    if (!BETWEEN(parts, 0, capacity)) {
         return -1;
     }
 
@@ -978,7 +978,7 @@ csane_calls_check_related(CsaneFile *file, CsaneTokenView *view,
         width = csane_wrap_flat_length(tokens->text,
                                        first.offset - first.column, end,
                                        file->column_limit);
-        if (width >= 0 && width <= file->column_limit) {
+        if (BETWEEN(width, 0, file->column_limit)) {
             csane_rule_issue(file, tokens->tokens[b].offset,
                              SL("FMT-RELATED-ARGS"),
                              "related arguments fit on one line but are "
@@ -1169,8 +1169,8 @@ csane_calls_check_string_pair(CsaneFile *file, CsaneCallArgument *args,
         }
         begin = csane_calls_location(file, args[i].first).line;
         end = csane_calls_location(file, args[i].last).line;
-        if ((begin <= first_line && first_line <= end)
-            || (begin <= second_line && second_line <= end)) {
+        if (BETWEEN(first_line, begin, end)
+            || BETWEEN(second_line, begin, end)) {
             int32 tok_i = args[second_string].first;
 
             csane_rule_issue(file, tokens->tokens[tok_i].offset,

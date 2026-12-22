@@ -186,8 +186,8 @@ csane_regions_group_usable(CsaneRegions *regions, int32 index) {
         directive = pp->directives[branch->directive_index].source;
         if (directive.start < cursor
             || branch->body_source.start != directive.end
-            || branch->body_source.end < branch->body_source.start
-            || branch->body_source.end > group->source.end) {
+            || !BETWEEN(branch->body_source.end, branch->body_source.start,
+                        group->source.end)) {
             return false;
         }
 

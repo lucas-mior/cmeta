@@ -635,8 +635,7 @@ csane_run(int32 argc, char **argv) {
             while ((count = fread(buffer, 1, SIZEOF(buffer), capture)) > 0) {
                 fwrite(buffer, 1, count, stdout);
             }
-            if (status != 2 && output_len >= 0
-                && output_len <= 16*1024*1024
+            if (status != 2 && BETWEEN(output_len, 0, 16*1024*1024)
                 && csane_cache_signature(path, &after)
                 && after.source_size == record.source_size
                 && after.source_mtime == record.source_mtime

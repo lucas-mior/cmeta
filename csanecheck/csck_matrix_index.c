@@ -108,7 +108,7 @@ csane_matrix_index_check(CsaneFile *file) {
             continue;
         }
         count = csane_tokens_split(&expression, SL("+"), terms, 32);
-        if (count < 2 || count > LENGTH(terms)) {
+        if (!BETWEEN(count, 2, LENGTH(terms))) {
             continue;
         }
         for (int32 t = 0; t < count; t += 1) {

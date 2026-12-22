@@ -640,7 +640,7 @@ csane_tokens_arguments(CsaneTokenView *view, int32 open,
     }
 
     count = csane_tokens_split(&inner, SL(","), args, capacity);
-    if (count < 0 || count > capacity) {
+    if (!BETWEEN(count, 0, capacity)) {
         return -1;
     }
 
