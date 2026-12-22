@@ -257,6 +257,7 @@ csane_run(int32 argc, char **argv) {
             csane_paths_free(&options.source_roots);
             continue;
         }
+
         if (csane_value_option(arg, arg_len)) {
             if (i + 1 >= argc) {
                 error2("%.*s requires a value\n", arg_len, arg);
