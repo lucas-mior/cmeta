@@ -25,7 +25,7 @@
 #define ASSERT_FP_KIND_EXPR(VAR)                                               \
 _Generic((VAR),                                                                \
     float:  ASSERT_FP_KIND_FLOAT,                                              \
-    f64: ASSERT_FP_KIND_DOUBLE,                                             \
+    double: ASSERT_FP_KIND_DOUBLE,                                             \
     default: ASSERT_FP_KIND_NONE                                               \
 )
 
@@ -38,8 +38,8 @@ _Generic((VAR),                                                                \
 
 _Static_assert(SIZEOF(float)*CHAR_BIT == 32,
                "assertions.c ULP comparison requires 32-bit float");
-_Static_assert(SIZEOF(f64)*CHAR_BIT == 64,
-               "assertions.c ULP comparison requires 64-bit f64");
+_Static_assert(SIZEOF(double)*CHAR_BIT == 64,
+               "assertions.c ULP comparison requires 64-bit double");
 
 void assert_error(char *file, int32, char *func, char *format,
                   ...) ATTR_PRINTF(4, 5);
@@ -95,7 +95,7 @@ typedef struct AssertCompareValue {
         llong integer;
         ullong unsigned_integer;
         float afloat;
-        f64 adouble;
+        double adouble;
     };
 } AssertCompareValue;
 
@@ -182,7 +182,7 @@ ASSERT_DECLARE_UNSIGN_SIGN(greater_equal)
 #define ASSERT_DECLARE_DOUBLE(MODE)                                            \
 bool a_double_##MODE(char *, int32, char *,                                    \
                      char *, char *, char *, char *,                           \
-                     int32, int32, f64, f64);
+                     int32, int32, double, double);
 
 ASSERT_DECLARE_DOUBLE(less)
 ASSERT_DECLARE_DOUBLE(less_equal)
@@ -196,7 +196,7 @@ ASSERT_DECLARE_DOUBLE(greater_equal)
 #define ASSERT_DECLARE_DOUBLE_CLOSE(MODE)                                      \
 bool a_double_##MODE(char *, int32, char *,                                    \
                      char *, char *, char *, char *,                           \
-                     int32, int32, int, int, f64, f64);
+                     int32, int32, int, int, double, double);
 
 ASSERT_DECLARE_DOUBLE_CLOSE(close)
 ASSERT_DECLARE_DOUBLE_CLOSE(not_close)
@@ -206,7 +206,7 @@ ASSERT_DECLARE_DOUBLE_CLOSE(not_close)
 #define ASSERT_DECLARE_DOUBLE_CLOSE_TOL(MODE)                                  \
 bool a_double_##MODE(char *, int32, char *,                                    \
                      char *, char *, char *, char *,                           \
-                     int32, int32, f64, f64, f64);
+                     int32, int32, double, double, double);
 
 ASSERT_DECLARE_DOUBLE_CLOSE_TOL(close_tol)
 ASSERT_DECLARE_DOUBLE_CLOSE_TOL(not_close_tol)
@@ -449,7 +449,7 @@ _Generic((VAR2),                                                               \
     ulong:   A_SIGN_UNSIGN(MODE,   VAR1, VAR2, TYPE1, TYPE_ULONG  ),           \
     ullong:  A_SIGN_UNSIGN(MODE,   VAR1, VAR2, TYPE1, TYPE_ULLONG ),           \
     float:   A_BOTH_DOUBLE(MODE,   VAR1, VAR2, TYPE1, TYPE_FLOAT  ),           \
-    f64:  A_BOTH_DOUBLE(MODE,   VAR1, VAR2, TYPE1, TYPE_DOUBLE ),           \
+    double:  A_BOTH_DOUBLE(MODE,   VAR1, VAR2, TYPE1, TYPE_DOUBLE ),           \
     default: UNSUPPORTED_TYPE_FOR_GENERIC_A_FIRST_SIGN()                       \
 )
 #define A_BOTH_UNSIGN(MODE, VAR1, VAR2, TYPE1, TYPE2)                          \
@@ -480,7 +480,7 @@ _Generic((VAR2),                                                               \
     ulong:   A_BOTH_UNSIGN(MODE,   VAR1, VAR2, TYPE1, TYPE_ULONG  ),           \
     ullong:  A_BOTH_UNSIGN(MODE,   VAR1, VAR2, TYPE1, TYPE_ULLONG ),           \
     float:   A_BOTH_DOUBLE(MODE,   VAR1, VAR2, TYPE1, TYPE_FLOAT  ),           \
-    f64:  A_BOTH_DOUBLE(MODE,   VAR1, VAR2, TYPE1, TYPE_DOUBLE ),           \
+    double:  A_BOTH_DOUBLE(MODE,   VAR1, VAR2, TYPE1, TYPE_DOUBLE ),           \
     default: UNSUPPORTED_TYPE_FOR_GENERIC_A_FIRST_UNSIGN()                     \
 )
 #define A_BOTH_DOUBLE(MODE, VAR1, VAR2, TYPE1, TYPE2)                          \
@@ -504,7 +504,7 @@ _Generic((VAR2),                                                               \
     ulong:   A_BOTH_DOUBLE(MODE, VAR1, VAR2, TYPE1, TYPE_ULONG  ),             \
     ullong:  A_BOTH_DOUBLE(MODE, VAR1, VAR2, TYPE1, TYPE_ULLONG ),             \
     float:   A_BOTH_DOUBLE(MODE, VAR1, VAR2, TYPE1, TYPE_FLOAT  ),             \
-    f64:  A_BOTH_DOUBLE(MODE, VAR1, VAR2, TYPE1, TYPE_DOUBLE ),             \
+    double:  A_BOTH_DOUBLE(MODE, VAR1, VAR2, TYPE1, TYPE_DOUBLE ),             \
     default: UNSUPPORTED_TYPE_FOR_GENERIC_A_FIRST_DOUBLE()                     \
 )
 #define A_FIRST_BOOL(MODE, VAR1, VAR2, TYPE1)                                  \
@@ -556,7 +556,7 @@ _Generic((VAR2),                                                               \
     ulong:   A_FIRST_UNSIGN(MODE, VAR1, VAR2, TYPE_ULONG  ),                   \
     ullong:  A_FIRST_UNSIGN(MODE, VAR1, VAR2, TYPE_ULLONG ),                   \
     float:   A_FIRST_DOUBLE(MODE, VAR1, VAR2, TYPE_FLOAT  ),                   \
-    f64:  A_FIRST_DOUBLE(MODE, VAR1, VAR2, TYPE_DOUBLE ),                   \
+    double:  A_FIRST_DOUBLE(MODE, VAR1, VAR2, TYPE_DOUBLE ),                   \
     bool:    A_FIRST_BOOL(MODE,   VAR1, VAR2, TYPE_BOOL),                      \
     default: UNSUPPORTED_TYPE_FOR_GENERIC_ASSERT_COMPARE()                     \
   )                                                                            \
@@ -590,7 +590,7 @@ _Generic((VAR2),                                                               \
         ulong: ASSERT_COMPARE_VALUE_UNSIGNED,                                  \
         ullong: ASSERT_COMPARE_VALUE_UNSIGNED,                                 \
         float: ASSERT_COMPARE_VALUE_FLOAT,                                     \
-        f64: ASSERT_COMPARE_VALUE_DOUBLE)
+        double: ASSERT_COMPARE_VALUE_DOUBLE)
 
 #define ASSERT_COMPARE_MEMBER(VALUE, VAR)                                      \
     _Generic((VAR),                                                            \
@@ -609,7 +609,7 @@ _Generic((VAR2),                                                               \
         ulong: (VALUE).unsigned_integer,                                       \
         ullong: (VALUE).unsigned_integer,                                      \
         float: (VALUE).afloat,                                                 \
-        f64: (VALUE).adouble)
+        double: (VALUE).adouble)
 
 #define ASSERT_COMPARE_KIND_IS(KIND, NAME)                                     \
     ((enum AssertCompareValueKind)(KIND) == ASSERT_COMPARE_VALUE_##NAME)
@@ -635,7 +635,7 @@ _Generic((VAR2),                                                               \
         }                                                                      \
         (VALUE).integer = (llong)(VALUE).unsigned_integer;                     \
     } else if (ASSERT_COMPARE_KIND_IS(RAW_KIND, FLOAT)) {                      \
-        (VALUE).adouble = (f64)(VALUE).afloat;                              \
+        (VALUE).adouble = (double)(VALUE).afloat;                              \
     }                                                                          \
 } while (0)
 
@@ -649,7 +649,7 @@ _Generic((VAR2),                                                               \
 
 #define ASSERT_COMPARE_AS_DOUBLE(VALUE, KIND)                                  \
     (ASSERT_COMPARE_KIND_IS(KIND, INTEGER)                                     \
-     ? (f64)(VALUE).integer                                                 \
+     ? (double)(VALUE).integer                                                 \
      : (VALUE).adouble)
 
 #define ASSERT_COMPARE_AS_POINTER(VALUE, KIND)                                 \
@@ -901,9 +901,9 @@ _Generic((VAR2),                                                               \
 
 #define ASSERT_DOUBLE_CLOSE_TYPES(VAR1, VAR2)                                  \
     _Static_assert(ASSERT_FP_KIND_EXPR(VAR1) != ASSERT_FP_KIND_NONE,           \
-                   "first closeness operand must be float or f64");         \
+                   "first closeness operand must be float or double");         \
     _Static_assert(ASSERT_FP_KIND_EXPR(VAR2) != ASSERT_FP_KIND_NONE,           \
-                   "second closeness operand must be float or f64")
+                   "second closeness operand must be float or double")
 
 #define ASSERT_DOUBLE_CLOSE_ULPS(MODE, VAR1, VAR2) do {                        \
     ASSERT_DOUBLE_CLOSE_TYPES(VAR1, VAR2);                                     \
@@ -912,7 +912,7 @@ _Generic((VAR2),                                                               \
                         typename(TYPEID(VAR1)), typename(TYPEID(VAR2)),        \
                         typebits(TYPEID(VAR1)), typebits(TYPEID(VAR2)),        \
                         ASSERT_FP_KIND_EXPR(VAR1), ASSERT_FP_KIND_EXPR(VAR2),  \
-                        (f64)(VAR1), (f64)(VAR2)));                      \
+                        (double)(VAR1), (double)(VAR2)));                      \
 } while (0)
 
 #define ASSERT_DOUBLE_CLOSE_TOL(MODE, VAR1, VAR2, TOL) do {                    \
@@ -921,7 +921,7 @@ _Generic((VAR2),                                                               \
         a_double_##MODE(__FILE__, __LINE__, FUNC__, #VAR1, QUOTE(VAR2),        \
                         typename(TYPEID(VAR1)), typename(TYPEID(VAR2)),        \
                         typebits(TYPEID(VAR1)), typebits(TYPEID(VAR2)),        \
-                        (f64)(VAR1), (f64)(VAR2), (f64)(TOL)));       \
+                        (double)(VAR1), (double)(VAR2), (double)(TOL)));       \
 } while (0)
 
 #if CC_GCC || CC_CLANG

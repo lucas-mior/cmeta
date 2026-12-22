@@ -54,31 +54,31 @@ union Primitive {
     ulong aulong;
     ullong aullong;
     float afloat;
-    f64 adouble;
+    double adouble;
 };
 
 int fprint_0(FILE *restrict, ...);
 int snprint_0(char *restrict, int64, ...);
 char *toString(char *restrict buf, int64, char *restrict fmt, ...);
-f64 double_from_voidp(void *);
-f64 double_from_charp(char *);
-f64 double_from_bool(bool);
-f64 double_from_char(char);
-f64 double_from_schar(schar);
-f64 double_from_short(short);
-f64 double_from_int(int);
-f64 double_from_long(long);
-f64 double_from_llong(llong);
-f64 double_from_uchar(uchar);
-f64 double_from_ushort(ushort);
-f64 double_from_uint(uint);
-f64 double_from_ulong(ulong);
-f64 double_from_ullong(ullong);
-f64 double_from_float(float);
-f64 double_from_double(f64);
+double double_from_voidp(void *);
+double double_from_charp(char *);
+double double_from_bool(bool);
+double double_from_char(char);
+double double_from_schar(schar);
+double double_from_short(short);
+double double_from_int(int);
+double double_from_long(long);
+double double_from_llong(llong);
+double double_from_uchar(uchar);
+double double_from_ushort(ushort);
+double double_from_uint(uint);
+double double_from_ulong(ulong);
+double double_from_ullong(ullong);
+double double_from_float(float);
+double double_from_double(double);
 int32 typebits(enum Type);
 char *typename(enum Type);
-f64 double_get(union Primitive, enum Type);
+double double_get(union Primitive, enum Type);
 void UNSUPPORTED_TYPE_FOR_DOUBLE_GET_GENERIC(void);
 
 #if !defined(S_BSZ)
@@ -106,7 +106,7 @@ toString((char[S_BSZ]){ "" }, S_BSZ, _Generic((X),      \
     ulong:   "%lu",                                     \
     ullong:  "%llu",                                    \
     float:   "%." QUOTE(FLT_DIG) "g",                   \
-    f64:  "%." QUOTE(DBL_DIG) "g",                   \
+    double:  "%." QUOTE(DBL_DIG) "g",                   \
     default: "%p"                                       \
 ), (X))
 
@@ -134,7 +134,7 @@ _Generic((VAR),              \
     ulong:   "ulong",        \
     ullong:  "ullong",       \
     float:   "float",        \
-    f64:  "f64",       \
+    double:  "double",       \
     default: "unknown"       \
 )
 
@@ -153,7 +153,7 @@ _Generic((VARIABLE),         \
     char:    CHAR_MIN,       \
     bool:    0,              \
     float:   -FLT_MAX,       \
-    f64:  -DBL_MAX,       \
+    double:  -DBL_MAX,       \
     default: 0               \
 )
 
@@ -172,7 +172,7 @@ _Generic((VARIABLE),         \
     char:    CHAR_MAX,       \
     bool:    1,              \
     float:   FLT_MAX,        \
-    f64:  DBL_MAX,        \
+    double:  DBL_MAX,        \
     default: 1               \
 )
 
@@ -193,7 +193,7 @@ _Generic((VAR),              \
     ulong:   TYPE_ULONG,     \
     ullong:  TYPE_ULLONG,    \
     float:   TYPE_FLOAT,     \
-    f64:  TYPE_DOUBLE,    \
+    double:  TYPE_DOUBLE,    \
     default: TYPE_OTHER      \
 )
 
@@ -216,7 +216,7 @@ _Generic((x),                                        \
     ulong:   double_from_ulong,                      \
     ullong:  double_from_ullong,                     \
     float:   double_from_float,                      \
-    f64:  double_from_double,                     \
+    double:  double_from_double,                     \
     default: UNSUPPORTED_TYPE_FOR_DOUBLE_GET_GENERIC \
 )(x)
 
@@ -259,7 +259,7 @@ _Generic((VAR),                                                        \
     ulong:   PRINT_UNSIGNED(VAR, TYPE_ULONG),                          \
     ullong:  PRINT_UNSIGNED(VAR, TYPE_ULLONG),                         \
     float:   PRINT_DOUBLE(VAR,   TYPE_FLOAT),                          \
-    f64:  PRINT_DOUBLE(VAR,   TYPE_DOUBLE),                         \
+    double:  PRINT_DOUBLE(VAR,   TYPE_DOUBLE),                         \
     default: 0                                                         \
 )
 

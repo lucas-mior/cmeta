@@ -119,7 +119,7 @@ fmt_float32_shortest(char *buffer, int64 capacity, float value) {
 }
 
 int32
-fmt_float64_shortest(char *buffer, int64 capacity, f64 value) {
+fmt_float64_shortest(char *buffer, int64 capacity, double value) {
     int32 status;
     int32 len;
     char temp[NUMTOSTR_FLOAT_RYU_BUFFER_SIZE];
@@ -133,7 +133,7 @@ fmt_float64_shortest(char *buffer, int64 capacity, f64 value) {
 }
 
 int32
-fmt_float64_fixed(char *buffer, int64 capacity, f64 value, int32 precision) {
+fmt_float64_fixed(char *buffer, int64 capacity, double value, int32 precision) {
     int32 status;
     int32 len;
     char temp[NUMTOSTR_FLOAT_RYU_BUFFER_SIZE];
@@ -150,7 +150,7 @@ fmt_float64_fixed(char *buffer, int64 capacity, f64 value, int32 precision) {
 }
 
 int32
-fmt_float64_exp(char *buffer, int64 capacity, f64 value, int32 precision) {
+fmt_float64_exp(char *buffer, int64 capacity, double value, int32 precision) {
     int32 status;
     int32 len;
     char temp[NUMTOSTR_FLOAT_RYU_BUFFER_SIZE];
@@ -171,7 +171,7 @@ bytes_pretty(char *buffer, int64 raw) {
     static char *const suffixes[] = {
         "B", "kB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB",
     };
-    f64 aux_pretty;
+    double aux_pretty;
     int64 i;
     int32 precision;
     int32 n;
@@ -191,7 +191,7 @@ bytes_pretty(char *buffer, int64 raw) {
         return n;
     }
 
-    aux_pretty = (f64)raw;
+    aux_pretty = (double)raw;
     i = 0;
     while ((aux_pretty >= 1024.0) && (i < LENGTH(suffixes))) {
         aux_pretty /= 1024.0;
@@ -220,7 +220,7 @@ bytes_pretty(char *buffer, int64 raw) {
 }
 
 int32
-fmt_time_elapsed(char *buffer, f64 elapsed) {
+fmt_time_elapsed(char *buffer, double elapsed) {
     bool negative = false;
     char number[32];
     char raw_seconds[32];

@@ -109,8 +109,8 @@ GENERATE_COMPARE_UNSIGNED_SIGNED(max, >)
 #undef GENERATE_COMPARE_UNSIGNED_SIGNED
 
 #define GENERATE_COMPARE_DOUBLE(MODE, SYMBOL)                              \
-static f64                                                              \
-get_double_##MODE(f64 var1, f64 var2) {                              \
+static double                                                              \
+get_double_##MODE(double var1, double var2) {                              \
     if (var1 SYMBOL var2) {                                                \
         return var1;                                                       \
     } else {                                                               \
@@ -168,7 +168,7 @@ _Generic((VAR2),                                                          \
     ulong:   SIGNED_UNSIGNED(MODE, VAR1, VAR2, TYPE1, TYPE_ULONG  ),      \
     ullong:  SIGNED_UNSIGNED(MODE, VAR1, VAR2, TYPE1, TYPE_ULLONG ),      \
     float:   BOTH_DOUBLE(MODE,     VAR1, VAR2, TYPE1, TYPE_FLOAT  ),      \
-    f64:  BOTH_DOUBLE(MODE,     VAR1, VAR2, TYPE1, TYPE_DOUBLE ),      \
+    double:  BOTH_DOUBLE(MODE,     VAR1, VAR2, TYPE1, TYPE_DOUBLE ),      \
     default: UNSUPPORTED_TYPE_FOR_GENERIC_FIRST_SIGNED()                  \
 )
 #define BOTH_UNSIGNED(MODE, VAR1, VAR2, TYPE1, TYPE2)                     \
@@ -190,7 +190,7 @@ _Generic((VAR2),                                                          \
     ulong:   BOTH_UNSIGNED(MODE,   VAR1, VAR2, TYPE1, TYPE_ULONG  ),      \
     ullong:  BOTH_UNSIGNED(MODE,   VAR1, VAR2, TYPE1, TYPE_ULLONG ),      \
     float:   BOTH_DOUBLE(MODE,     VAR1, VAR2, TYPE1, TYPE_FLOAT  ),      \
-    f64:  BOTH_DOUBLE(MODE,     VAR1, VAR2, TYPE1, TYPE_DOUBLE ),      \
+    double:  BOTH_DOUBLE(MODE,     VAR1, VAR2, TYPE1, TYPE_DOUBLE ),      \
     default: UNSUPPORTED_TYPE_FOR_GENERIC_FIRST_UNSIGNED()                \
 )
 #define BOTH_DOUBLE(MODE, VAR1, VAR2, TYPE1, TYPE2)                       \
@@ -209,7 +209,7 @@ _Generic((VAR2),                                                          \
     ulong:   BOTH_DOUBLE(MODE, VAR1, VAR2, TYPE1, TYPE_ULONG  ),          \
     ullong:  BOTH_DOUBLE(MODE, VAR1, VAR2, TYPE1, TYPE_ULLONG ),          \
     float:   BOTH_DOUBLE(MODE, VAR1, VAR2, TYPE1, TYPE_FLOAT  ),          \
-    f64:  BOTH_DOUBLE(MODE, VAR1, VAR2, TYPE1, TYPE_DOUBLE ),          \
+    double:  BOTH_DOUBLE(MODE, VAR1, VAR2, TYPE1, TYPE_DOUBLE ),          \
     default: UNSUPPORTED_TYPE_FOR_GENERIC_FIRST_DOUBLE()                  \
 )
 #define POINTERS(MODE, VAR1, VAR2)                                        \
@@ -233,7 +233,7 @@ _Generic((VAR1),                                                          \
     ulong:   FIRST_UNSIGNED(MODE, VAR1, VAR2, TYPE_ULONG  ),              \
     ullong:  FIRST_UNSIGNED(MODE, VAR1, VAR2, TYPE_ULLONG ),              \
     float:   FIRST_DOUBLE(MODE,   VAR1, VAR2, TYPE_FLOAT  ),              \
-    f64:  FIRST_DOUBLE(MODE,   VAR1, VAR2, TYPE_DOUBLE ),              \
+    double:  FIRST_DOUBLE(MODE,   VAR1, VAR2, TYPE_DOUBLE ),              \
     default: UNSUPPORTED_TYPE_FOR_GENERIC_MINMAX_COMPARE()                \
 )
 
@@ -267,7 +267,7 @@ _Generic((VAR),                                      \
     ulong:  1,                                       \
     ullong: 1,                                       \
     float:  1,                                       \
-    f64: 1,                                       \
+    double: 1,                                       \
     default: 0                                       \
 )
 
@@ -326,10 +326,10 @@ _Generic((VAR1),                                                           \
 int
 main(void) {
     {
-        f64 x = 0.0;
-        f64 y = 1.0;
-        f64 min = MIN(x, y);
-        f64 max = MAX(x, y);
+        double x = 0.0;
+        double y = 1.0;
+        double min = MIN(x, y);
+        double max = MAX(x, y);
         ASSERT_EQ(min, x);
         ASSERT_EQ(max, y);
     }
@@ -364,14 +364,14 @@ main(void) {
     } {
         llong a = -1;
         ullong b = 0;
-        f64 min = (f64)MIN(a, b);
-        f64 max = (f64)MAX(a, b);
+        double min = (double)MIN(a, b);
+        double max = (double)MAX(a, b);
         ASSERT_EQ(min, a);
         ASSERT_EQ(max, b);
     } {
         llong a = MINOF(a);
         ullong b = MAXOF(a);
-        f64 min = (f64)MIN(a, b);
+        double min = (double)MIN(a, b);
         ullong max = (ullong)MAX(a, b);
         ASSERT_EQ((llong)min, a);
         ASSERT_EQ(max, b);
@@ -392,9 +392,9 @@ main(void) {
         ASSERT_EQ(min, -1);
         ASSERT_EQ(max, 0);
     } {
-        f64 a = 2.123;
-        f64 min = MIN(a, 2);
-        f64 max = MAX(a, 2);
+        double a = 2.123;
+        double min = MIN(a, 2);
+        double max = MAX(a, 2);
         ASSERT_EQ(min, 2.0);
         ASSERT_EQ(max, a);
     } {

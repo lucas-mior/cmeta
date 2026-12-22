@@ -49,9 +49,9 @@ typedef struct rapidhash128_t {
 rapidhash128_t rapidhash128(void *, uint64);
 uint64 rapidhash(void *, int64);
 
-int64 ceil64(f64);
-int64 floor64(f64);
-int64 round64(f64);
+int64 ceil64(double);
+int64 floor64(double);
+int64 round64(double);
 int32 compare_double(void *left, void *right);
 
 int fdtruncate64(int32, int64);
@@ -286,9 +286,9 @@ char *begins_with(char *string, int32 string_len,
                   char *prefix, int32 prefix_len);
 bool byte_matches_any(char, void *, int64);
 int32 bytes_pretty(char *, int64);
-int32 fmt_time_elapsed(char *, f64);
+int32 fmt_time_elapsed(char *, double);
 void catfile(int, char *);
-f64 deg2rad(f64);
+double deg2rad(double);
 int32 dirname2(char *buffer, char *path, int32 *);
 char *ends_with(char *string, int32 string_len, char *suffix, int32 suffix_len);
 void error_async_safe(char *, int32);
@@ -301,10 +301,10 @@ void qsort64(void *, int64 n, int64 size, int (*)(void *a, void *b));
 void random_filename_inplace(char *, int32);
 void rand_int_seed(uint64);
 int32 rand_int(void);
-f64 rand_float(void);
+double rand_float(void);
 int32 rand_int_range(int32);
 void rand_shuffle(void *, int32 item_count, int32 item_size);
-f64 rad2deg(f64);
+double rad2deg(double);
 int32 random_ascii_string(char *, int32 capacity, int32 min_len);
 bool path_missing(char *);
 int32 read_entire_file(char *, char **);
@@ -316,9 +316,9 @@ void str_clear(String *);
 int32 str_copy(String *dest, String *source);
 void str_free(String *);
 void str_itoa(String *, llong);
-void str_float64(String *, f64);
-void str_float64_fixed(String *, f64, int32);
-void str_float64_exp(String *, f64, int32);
+void str_float64(String *, double);
+void str_float64_fixed(String *, double, int32);
+void str_float64_exp(String *, double, int32);
 void str_bytes_pretty(String *, llong);
 void str_move(String *dest, String *source);
 void str_printf(String *, char *, ...);
@@ -514,28 +514,28 @@ StrFlex *strflex_list_at(StrFlexList *, int32);
 // terminating '\0'. Negative return values are errno-style failures:
 // -EINVAL for invalid input, -ENOSPC when capacity is insufficient, and
 // -ERANGE when the requested precision is unsupported. Fixed/exp
-// f64 precision is capped at DBL_MANT_DIG - DBL_MIN_EXP.
+// double precision is capped at DBL_MANT_DIG - DBL_MIN_EXP.
 
 // This layer exposes shortest round-trip, fixed precision, and exp
 // precision formatting. It intentionally does not expose a %g/general format
 // helper: exact %g behavior needs a separate policy layer to choose between
 // fixed and exp output and to handle trailing-zero rules.
 int32 fmt_float32_shortest(char *, int64, float);
-int32 fmt_float64_shortest(char *, int64, f64);
-int32 fmt_float64_fixed(char *, int64, f64, int32);
-int32 fmt_float64_exp(char *, int64, f64, int32);
+int32 fmt_float64_shortest(char *, int64, double);
+int32 fmt_float64_fixed(char *, int64, double, int32);
+int32 fmt_float64_exp(char *, int64, double, int32);
 
 int32 string_from_strings(char *buffer, int32 size, char *separator, char **,
                           int32 length);
-int32 string_from_doubles(char *buffer, int32 size, char *separator, f64 *,
+int32 string_from_doubles(char *buffer, int32 size, char *separator, double *,
                           int32 length);
-f64 clamp_double(f64 x, f64 min, f64 max);
-f64 square_double(f64);
+double clamp_double(double x, double min, double max);
+double square_double(double);
 int64 clamp_int64(int64 x, int64 min, int64 max);
 int32 clamp_int32(int32 x, int32 min, int32 max);
 int64 square_int64(int64);
 int32 square_int32(int32);
-f64 abs_double(f64);
+double abs_double(double);
 int32 abs_int32(int32);
 int64 abs_int64(int64);
 
@@ -632,7 +632,7 @@ int strncmp32(char *left, char *right, int64);
 void sleep_ms(int64);
 void sleep_ns(int64);
 void sleep_us(int64);
-f64 timediff(struct timespec t0, struct timespec t1);
+double timediff(struct timespec t0, struct timespec t1);
 int64 time_elapsed_ms(int64 start, int64 end);
 int64 time_elapsed_ns(int64 start, int64 end);
 void time_monotonic_coarse(struct timespec *);
@@ -717,14 +717,14 @@ void here_impl(char *file, int32, char *func);
 
 #define STRING_FROM_ARRAY(BUFFER, SEP, ARRAY, LENGTH)  \
 _Generic((ARRAY),                                      \
-    f64 *: string_from_doubles,                     \
+    double *: string_from_doubles,                     \
     char **: string_from_strings                       \
 )(BUFFER, SIZEOF(BUFFER), SEP, ARRAY, LENGTH)
 
 #define CLAMP(VAR, VMIN, VMAX)                         \
 _Generic((VAR),                                        \
     float:   clamp_double,                             \
-    f64:  clamp_double,                             \
+    double:  clamp_double,                             \
     int32:   clamp_int32,                              \
     default: clamp_int64                               \
 )(VAR, VMIN, VMAX)
@@ -732,7 +732,7 @@ _Generic((VAR),                                        \
 #define SQUARE(VAR)                                    \
 _Generic((VAR),                                        \
     float:   square_double,                            \
-    f64:  square_double,                            \
+    double:  square_double,                            \
     int32:   square_int32,                             \
     default: square_int64                              \
 )(VAR)
@@ -740,7 +740,7 @@ _Generic((VAR),                                        \
 #define ABS(VAR)                                       \
 _Generic((VAR),                                        \
     float:   abs_double,                               \
-    f64:  abs_double,                               \
+    double:  abs_double,                               \
     int32:   abs_int32,                                \
     default: abs_int64                                 \
 )(VAR)

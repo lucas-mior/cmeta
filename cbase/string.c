@@ -21,7 +21,7 @@
 #include "sfa.h"
 
 #define SFA_LINKAGE
-#define SFA_TYPE f64
+#define SFA_TYPE double
 #define SFA_NAME doubles
 #define SFA_FORMAT "%f"
 #include "sfa.h"
@@ -537,7 +537,7 @@ str_bytes_pretty(String *str, llong size) {
 }
 
 void
-str_float64(String *string, f64 value) {
+str_float64(String *string, double value) {
     int32 len;
 
     str_reserve(string, RYU_D2S_BUFFER_SIZE - 1);
@@ -549,7 +549,7 @@ str_float64(String *string, f64 value) {
 }
 
 void
-str_float64_fixed(String *str, f64 value, int32 precision) {
+str_float64_fixed(String *str, double value, int32 precision) {
     int32 len;
     int32 reserve;
 
@@ -569,7 +569,7 @@ str_float64_fixed(String *str, f64 value, int32 precision) {
 }
 
 void
-str_float64_exp(String *str, f64 value, int32 precision) {
+str_float64_exp(String *str, double value, int32 precision) {
     int32 len;
     int32 reserve;
 
@@ -993,7 +993,7 @@ main(void) {
     {
         char b[64];
         char *strs[] = {"one", "two", "three"};
-        f64 dbls[] = {1.1, 2.2};
+        double dbls[] = {1.1, 2.2};
         string_from_strings(b, SIZEOF(b), "|", strs, 3);
         ASSERT_EQ(b, "one|two|three");
         string_from_doubles(b, SIZEOF(b), ",", dbls, 2);

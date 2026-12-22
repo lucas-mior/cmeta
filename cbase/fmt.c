@@ -1719,7 +1719,7 @@ fmt_decode_binary64_ldouble(ldouble value, FormatBinaryFloat *parts) {
     bool negative;
 
     ASSERT(parts != NULL);
-    ASSERT(SIZEOF(ldouble) == SIZEOF(f64));
+    ASSERT(SIZEOF(ldouble) == SIZEOF(double));
 
     memcpy64(&bits, &value, SIZEOF(bits));
     negative = (bits >> 63) != 0;
@@ -1884,7 +1884,7 @@ fmt_decompose_ldouble(ldouble value, FormatBinaryFloat *parts) {
 #if FLT_RADIX != 2
     return -ENOSYS;
 #elif LDBL_MANT_DIG == DBL_MANT_DIG && LDBL_MAX_EXP == DBL_MAX_EXP
-    if (SIZEOF(ldouble) != SIZEOF(f64)) {
+    if (SIZEOF(ldouble) != SIZEOF(double)) {
         return -ENOSYS;
     }
     return fmt_decode_binary64_ldouble(value, parts);
@@ -1959,7 +1959,7 @@ fmt_load_float_width_precision(FormatSpec *spec, FormatArgs *args) {
 }
 
 static int32
-fmt_float_special_body(f64 value, FormatSpec *spec,
+fmt_float_special_body(double value, FormatSpec *spec,
                        char *body, int32 *body_len) {
     ASSERT(spec != NULL);
     ASSERT(body != NULL);
@@ -3279,7 +3279,7 @@ fmt_write_float_sign(FormatSink *sink, FormatSpec *spec,
 }
 
 static int32
-fmt_float_generate_hex_body(FormatSpec *spec, f64 value,
+fmt_float_generate_hex_body(FormatSpec *spec, double value,
                             char *buffer, int32 capacity) {
     char digits[FMT_DOUBLE_HEX_DIGITS];
     uint64 fraction_mask;
@@ -3370,7 +3370,7 @@ fmt_float_generate_hex_body(FormatSpec *spec, f64 value,
                                          exponent, upper);
 }
 
-static int32 fmt_float_generate_body(FormatSpec *, f64, char *, int32);
+static int32 fmt_float_generate_body(FormatSpec *, double, char *, int32);
 
 static int32
 fmt_float_parse_exponent(char *body, int32 body_len, int32 *exponent) {
@@ -3472,7 +3472,7 @@ fmt_float_strip_trailing_zeros(char *body, int32 body_len) {
 }
 
 static int32
-fmt_float_generate_general_body(FormatSpec *spec, f64 value,
+fmt_float_generate_general_body(FormatSpec *spec, double value,
                                 char *buffer, int32 capacity) {
     FormatSpec work_spec;
     int32 exponent;
@@ -3523,7 +3523,7 @@ fmt_float_generate_general_body(FormatSpec *spec, f64 value,
 }
 
 static int32
-fmt_float_generate_body(FormatSpec *spec, f64 value,
+fmt_float_generate_body(FormatSpec *spec, double value,
                         char *buffer, int32 capacity) {
     int32 body_len;
 
@@ -3830,7 +3830,7 @@ fmt_estimate_spec(FormatSpec *spec, FormatArgs *fmt_args, int64 *estimate) {
         if (spec->length == FMT_LENGTH_BIG_L) {
             (void)va_arg(fmt_args->args, ldouble);
         } else {
-            (void)va_arg(fmt_args->args, f64);
+            (void)va_arg(fmt_args->args, double);
         }
         *estimate = fmt_estimate_apply_width(spec, capacity64 + 1);
         return 0;
@@ -4165,11 +4165,11 @@ fmt_execute_spec(FormatSink *sink, FormatSpec *spec, FormatArgs *fmt_args) {
             return sink->status;
         } else {
             char body[FMT_DOUBLE_PRINTF_BUFFER_SIZE];
-            f64 value;
+            double value;
             char sign;
             int32 body_len;
 
-            value = va_arg(fmt_args->args, f64);
+            value = va_arg(fmt_args->args, double);
             body_len = fmt_float_generate_body(spec, value, body, SIZEOF(body));
             if (body_len < 0) {
                 return body_len;
@@ -5463,20 +5463,20 @@ test_fmt_pointer_count_outputs(void) {
     return;
 }
 
-static f64
+static double
 fmt_test_double_from_bits(uint64 bits) {
-    f64 value;
+    double value;
 
     memcpy64(&value, &bits, SIZEOF(value));
     return value;
 }
 
-static f64
+static double
 fmt_test_positive_nan(void) {
     return fmt_test_double_from_bits(UINT64_C(0x7ff8000000000000));
 }
 
-static f64
+static double
 fmt_test_negative_nan(void) {
     return fmt_test_double_from_bits(UINT64_C(0xfff8000000000000));
 }
@@ -5484,9 +5484,9 @@ fmt_test_negative_nan(void) {
 static void
 test_fmt_printf_float_outputs(void) {
     char buffer[64];
-    f64 pos_nan;
-    f64 neg_nan;
-    f64 true_min;
+    double pos_nan;
+    double neg_nan;
+    double true_min;
 
     pos_nan = fmt_test_positive_nan();
     neg_nan = fmt_test_negative_nan();
@@ -5596,11 +5596,11 @@ test_fmt_printf_general_outputs(void) {
 static void
 test_fmt_printf_hex_float_outputs(void) {
     char buffer[64];
-    f64 lsb_after_one;
-    f64 true_min;
-    f64 normal_min;
-    f64 largest_subnormal;
-    f64 before_one;
+    double lsb_after_one;
+    double true_min;
+    double normal_min;
+    double largest_subnormal;
+    double before_one;
 
     lsb_after_one = fmt_test_double_from_bits(UINT64_C(0x3ff0000000000001));
     true_min = fmt_test_double_from_bits(UINT64_C(0x0000000000000001));
@@ -6372,7 +6372,7 @@ test_fmt_float32_shortest(float value, char *expected) {
 }
 
 static void
-test_fmt_float64_shortest(f64 value, char *expected) {
+test_fmt_float64_shortest(double value, char *expected) {
     char buffer[FMT_FLOAT_RYU_BUFFER_SIZE];
     int32 len = fmt_float64_shortest(buffer, SIZEOF(buffer), value);
     ASSERT_EQ(buffer, len, expected);
@@ -6380,7 +6380,7 @@ test_fmt_float64_shortest(f64 value, char *expected) {
 }
 
 static void
-test_fmt_float64_fixed(f64 value, int32 precision, char *expected) {
+test_fmt_float64_fixed(double value, int32 precision, char *expected) {
     char buffer[FMT_FLOAT_RYU_BUFFER_SIZE];
     int32 len = fmt_float64_fixed(buffer, SIZEOF(buffer), value, precision);
     ASSERT_EQ(buffer, len, expected);
@@ -6388,7 +6388,7 @@ test_fmt_float64_fixed(f64 value, int32 precision, char *expected) {
 }
 
 static void
-test_fmt_float64_exp(f64 val, int32 precision, char *expected) {
+test_fmt_float64_exp(double val, int32 precision, char *expected) {
     char buffer[FMT_FLOAT_RYU_BUFFER_SIZE];
     int32 len = fmt_float64_exp(buffer, SIZEOF(buffer), val, precision);
     ASSERT_EQ(buffer, len, expected);
@@ -6403,7 +6403,7 @@ test_fmt_float32_bits(float value) {
 }
 
 static uint64
-test_fmt_float64_bits(f64 value) {
+test_fmt_float64_bits(double value) {
     uint64 bits;
     memcpy64(&bits, &value, SIZEOF(bits));
     return bits;
@@ -6428,10 +6428,10 @@ test_fmt_float32_round_trip(float value) {
 }
 
 static void
-test_fmt_float64_round_trip(f64 value) {
+test_fmt_float64_round_trip(double value) {
     char buffer[FMT_FLOAT_RYU_BUFFER_SIZE];
     char *end;
-    f64 parsed;
+    double parsed;
     int32 len;
 
     len = fmt_float64_shortest(buffer, SIZEOF(buffer), value);
