@@ -183,6 +183,7 @@ typedef struct CsaneFile {
     bool color;
     CsanePolicy *policy;
     struct CsaneIncludeGraph *include_graph;
+    int32 include_node;
 } CsaneFile;
 
 /* Physical source files are identified by device/inode when available.
@@ -208,7 +209,8 @@ typedef struct CsaneIncludeNode {
     uint64 inode;
     CsaneIncludeEdge *edges;
     CsaneIncludeName *names;
-    CsanePaths unresolved_paths;
+    int32 unresolved_first;
+    int32 unresolved_count;
     int32 *units; /* Possible containing .c translation-unit roots. */
 #if OS_UNIX
     uint64 source_size;
@@ -217,13 +219,37 @@ typedef struct CsaneIncludeNode {
     bool signature_valid;
 #endif
     bool unresolved_source;
+    bool unit_has_unresolved;
     bool identity_valid;
     bool scanned;
     bool uncertain; /* Missing files, macro includes, malformed directives. */
 } CsaneIncludeNode;
 
+typedef struct CsaneIncludePosting {
+    int32 node;
+    int32 next;
+} CsaneIncludePosting;
+
+typedef struct CsaneIncludeNameEntry {
+    uint64 hash;
+    int32 node;
+    int32 offset;
+    int32 len;
+    int32 head;
+    int32 last_node;
+} CsaneIncludeNameEntry;
+
 typedef struct CsaneIncludeGraph {
     CsaneIncludeNode *nodes;
+    CsanePaths unresolved_paths;
+    CsaneIncludeNameEntry *name_table;
+    int32 name_table_cap;
+    int32 name_table_count;
+    CsaneIncludePosting *postings;
+    bool index_built;
+    int64 ref_queries;
+    int64 ref_candidate_nodes;
+    int64 ref_name_comparisons;
 } CsaneIncludeGraph;
 
 typedef struct CsaneIncludeReachability {
@@ -338,6 +364,9 @@ CsaneIncludeReachability csane_include_graph_reach(CsaneIncludeGraph *,
                                                    int32 from, int32 to);
 bool csane_include_graph_foreign_reference(CsaneIncludeGraph *, char *path,
                                            char *name, int32);
+bool csane_include_graph_foreign_reference_node(CsaneIncludeGraph *,
+                                                int32 definition, char *,
+                                                int32 name_len);
 
 bool csane_paths_add(CsanePaths *, char *, int32);
 void csane_paths_sort_unique(CsanePaths *);

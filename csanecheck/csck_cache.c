@@ -141,11 +141,12 @@ csane_cache_graph_fingerprint(uint64 base, CsanePaths *roots,
                                     SIZEOF(edge_flags));
         }
 
-        unresolved_count = strflex_list_len(&node->unresolved_paths.strings);
+        unresolved_count = node->unresolved_count;
         hash = csane_cache_hash(hash, (char *)&unresolved_count,
                                 SIZEOF(unresolved_count));
         for (int32 j = 0; j < unresolved_count; j += 1) {
-            StrFlex *missing = node->unresolved_paths.strings.items[j];
+            int32 idx = node->unresolved_first + j;
+            StrFlex *missing = graph->unresolved_paths.strings.items[idx];
 
             if (stat(missing->data, &st) == 0) {
                 return false;

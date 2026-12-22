@@ -422,9 +422,10 @@ csane_single_use_check(CsaneFile *file) {
             }
         }
         if (count <= 1 && !uncertain && !deep_call
-            && !csane_include_graph_foreign_reference(file->include_graph,
-                                                      file->path, name->text,
-                                                      name->len)) {
+            && !csane_include_graph_foreign_reference_node(file->include_graph,
+                                                           file->include_node,
+                                                           name->text,
+                                                           name->len)) {
             char *format;
             int64 capacity;
             char *message;

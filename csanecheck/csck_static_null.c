@@ -314,10 +314,10 @@ csane_static_null_check(CsaneFile *file) {
             guarded_name = &tokens->tokens[parameter_name];
             parameter = csane_static_null_parameter(&full, item, guarded_name);
             if (parameter >= 0
-                && !csane_include_graph_foreign_reference(file->include_graph,
-                                                          file->path,
-                                                          name->text,
-                                                          name->len)
+                && !csane_include_graph_foreign_reference_node(file->include_graph,
+                                                               file->include_node,
+                                                               name->text,
+                                                               name->len)
                 && csane_static_null_all_calls(file, item, parameter)) {
                 char message[256];
 

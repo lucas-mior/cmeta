@@ -386,6 +386,7 @@ csane_run(int32 argc, char **argv) {
         StrFlex *entry = options.files.strings.items[file_i];
         char *path = entry->data;
         int32 status;
+        int32 include_node = -1;
 #if OS_UNIX
         bool is_c = ENDS_WITH(path, entry->len, ".c");
         CsaneCacheRecord record = {
@@ -413,19 +414,15 @@ csane_run(int32 argc, char **argv) {
         }
         SNPRINTF(cache_name, ".cache/csanecheck/%016llx.bin", path_hash);
         if (is_c) {
-            int32 node_idx = -1;
-
-            if (graph_cacheable) {
-                node_idx = csane_include_graph_find(&graph, path);
-            }
-            cacheable = node_idx >= 0
+            include_node = csane_include_graph_find(&graph, path);
+            cacheable = graph_cacheable && include_node >= 0
                         && csane_cache_signature(path, &record)
-                        && graph.nodes[node_idx].signature_valid
-                        && graph.nodes[node_idx].source_size
+                        && graph.nodes[include_node].signature_valid
+                        && graph.nodes[include_node].source_size
                            == record.source_size
-                        && graph.nodes[node_idx].source_mtime
+                        && graph.nodes[include_node].source_mtime
                            == record.source_mtime
-                        && graph.nodes[node_idx].source_ctime
+                        && graph.nodes[include_node].source_ctime
                            == record.source_ctime;
         } else {
             cacheable = csane_cache_signature(path, &record);
@@ -510,6 +507,9 @@ csane_run(int32 argc, char **argv) {
                 .preprocessor = &pp,
                 .policy = &in_options->policy,
                 .include_graph = &graph,
+                .include_node = include_node >= 0
+                                ? include_node
+                                : csane_include_graph_find(&graph, in_path),
                 .color = in_options->color,
             };
             csane_rules_prepare(&file);
@@ -744,6 +744,10 @@ csane_run(int32 argc, char **argv) {
         }
         error2("profile graph_nodes=%d graph_tokenized_bytes=%lld\n",
                ARRAY_LEN(graph.nodes), graph_bytes);
+        error2("profile foreign_ref_queries=%lld candidate_nodes=%lld "
+               "name_comparisons=%lld\n",
+               graph.ref_queries, graph.ref_candidate_nodes,
+               graph.ref_name_comparisons);
         for (int32 i = 0; i < LENGTH(work); i += 1) {
             int32 *reads = work[i].reads;
             int32 eligible = 0;

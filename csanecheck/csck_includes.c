@@ -79,6 +79,8 @@ csane_include_graph_scan(CsaneIncludeGraph *graph, int32 index) {
     bool valid;
 
     graph->nodes[index].scanned = true;
+    graph->nodes[index].unresolved_first =
+        strflex_list_len(&graph->unresolved_paths.strings);
     length = read_entire_file(graph->nodes[index].path, &source);
     if (length < 0 || source == NULL) {
 #if OS_UNIX
@@ -185,8 +187,10 @@ csane_include_graph_scan(CsaneIncludeGraph *graph, int32 index) {
         }
         if (stat(path, &st) != 0) {
             graph->nodes[index].uncertain = true;
-            if (!csane_paths_add(&graph->nodes[index].unresolved_paths,
-                                 path, strlen32(path))) {
+            if (csane_paths_add(&graph->unresolved_paths,
+                                path, strlen32(path))) {
+                graph->nodes[index].unresolved_count += 1;
+            } else {
 #if OS_UNIX
                 graph->nodes[index].signature_valid = false;
 #endif
@@ -261,6 +265,7 @@ csane_include_graph_build(CsaneIncludeGraph *graph, CsanePaths *roots) {
         uint8 *seen;
         int32 head = 0;
         int32 count = ARRAY_LEN(graph->nodes);
+        bool has_unresolved = false;
 
         if (!ENDS_WITH(origin->path, origin->path_len, ".c")) {
             continue;
@@ -275,6 +280,9 @@ csane_include_graph_build(CsaneIncludeGraph *graph, CsanePaths *roots) {
 
             head += 1;
             ARRAY_PUSH(node->units, root);
+            if (node->unresolved_source) {
+                has_unresolved = true;
+            }
             for (int32 j = 0; j < ARRAY_LEN(node->edges); j += 1) {
                 int32 next = node->edges[j].target;
 
@@ -284,6 +292,11 @@ csane_include_graph_build(CsaneIncludeGraph *graph, CsanePaths *roots) {
                 }
             }
         }
+        if (has_unresolved) {
+            for (int32 j = 0; j < ARRAY_LEN(queue); j += 1) {
+                graph->nodes[queue[j]].unit_has_unresolved = true;
+            }
+        }
         free2(seen, count*SIZEOF(*seen));
         ARRAY_FREE(queue);
     }
@@ -291,35 +304,171 @@ csane_include_graph_build(CsaneIncludeGraph *graph, CsanePaths *roots) {
 }
 
 bool
-csane_include_graph_foreign_reference(CsaneIncludeGraph *graph, char *path,
-                                      char *name, int32 name_len) {
-    int32 definition;
+csane_include_graph_foreign_reference_node(CsaneIncludeGraph *graph,
+                                           int32 definition,
+                                           char *name, int32 name_len) {
     CsaneIncludeNode *owner;
+    uint64 hash;
+    uint32 mask;
+    uint32 slot;
+    CsaneIncludeNameEntry *found = NULL;
 
     if (graph == NULL) {
         return false;
     }
 
-    definition = csane_include_graph_find(graph, path);
-    if (definition < 0) {
+    graph->ref_queries += 1;
+    if (definition < 0 || definition >= ARRAY_LEN(graph->nodes)) {
         return true; /* Do not assert locality for an unindexed file. */
     }
 
     owner = &graph->nodes[definition];
-    for (int32 i = 0; i < ARRAY_LEN(graph->nodes); i += 1) {
-        CsaneIncludeNode *node = &graph->nodes[i];
+    /* An unknown .c inclusion in the owner's unit could contain a reference. */
+    if (owner->unit_has_unresolved) {
+        return true;
+    }
+    if (ARRAY_LEN(owner->units) == 0 || name == NULL || name_len <= 0) {
+        return false;
+    }
+
+    if (!graph->index_built) {
+        int32 cap = 1024;
+        int64 bytes;
+
+        graph->index_built = true;
+        bytes = cap*SIZEOF(*graph->name_table);
+        graph->name_table = malloc2(bytes);
+        memset64(graph->name_table, 0, bytes);
+        graph->name_table_cap = cap;
+        graph->name_table_count = 0;
+
+        for (int32 i = 0; i < ARRAY_LEN(graph->nodes); i += 1) {
+            CsaneIncludeNode *node = &graph->nodes[i];
+
+            if (node->source == NULL) {
+                continue;
+            }
+            for (int32 j = 0; j < ARRAY_LEN(node->names); j += 1) {
+                CsaneIncludeName *ref = &node->names[j];
+                char *text = node->source + ref->offset;
+                uint64 h = rapidhash(text, ref->len);
+                uint32 m;
+                uint32 idx;
+
+                if (graph->name_table_count*2 >= graph->name_table_cap) {
+                    int32 new_cap = graph->name_table_cap*2;
+                    int64 new_bytes = new_cap*SIZEOF(*graph->name_table);
+                    CsaneIncludeNameEntry *next = malloc2(new_bytes);
+                    uint32 new_mask = (uint32)(new_cap - 1);
+
+                    memset64(next, 0, new_bytes);
+                    for (int32 k = 0; k < graph->name_table_cap; k += 1) {
+                        CsaneIncludeNameEntry *old = &graph->name_table[k];
+                        uint32 pos;
+
+                        if (old->len == 0) {
+                            continue;
+                        }
+                        pos = (uint32)old->hash & new_mask;
+                        while (next[pos].len != 0) {
+                            pos = (pos + 1) & new_mask;
+                        }
+                        next[pos] = *old;
+                    }
+                    free2(graph->name_table,
+                          (int64)graph->name_table_cap
+                          *SIZEOF(*graph->name_table));
+                    graph->name_table = next;
+                    graph->name_table_cap = new_cap;
+                }
+
+                m = (uint32)(graph->name_table_cap - 1);
+                idx = (uint32)h & m;
+                for (;;) {
+                    CsaneIncludeNameEntry *entry = &graph->name_table[idx];
+
+                    if (entry->len == 0) {
+                        CsaneIncludePosting post = {
+                            .node = i,
+                            .next = -1,
+                        };
+                        int32 post_idx = ARRAY_LEN(graph->postings);
+
+                        ARRAY_PUSH(graph->postings, post);
+                        *entry = (CsaneIncludeNameEntry){
+                            .hash = h,
+                            .node = i,
+                            .offset = ref->offset,
+                            .len = ref->len,
+                            .head = post_idx,
+                            .last_node = i,
+                        };
+                        graph->name_table_count += 1;
+                        break;
+                    }
+                    if (entry->hash == h && entry->len == ref->len
+                        && !memcmp64(graph->nodes[entry->node].source
+                                     + entry->offset, text, ref->len)) {
+                        if (entry->last_node != i) {
+                            CsaneIncludePosting post = {
+                                .node = i,
+                                .next = entry->head,
+                            };
+                            int32 post_idx = ARRAY_LEN(graph->postings);
+
+                            ARRAY_PUSH(graph->postings, post);
+                            entry->head = post_idx;
+                            entry->last_node = i;
+                        }
+                        break;
+                    }
+                    idx = (idx + 1) & m;
+                }
+            }
+        }
+    }
+
+    if (graph->name_table_cap == 0) {
+        return false;
+    }
+
+    hash = rapidhash(name, name_len);
+    mask = (uint32)(graph->name_table_cap - 1);
+    slot = (uint32)hash & mask;
+    for (;;) {
+        CsaneIncludeNameEntry *entry = &graph->name_table[slot];
+
+        if (entry->len == 0) {
+            break;
+        }
+        graph->ref_name_comparisons += 1;
+        if (entry->hash == hash && entry->len == name_len
+            && !memcmp64(graph->nodes[entry->node].source + entry->offset,
+                         name, name_len)) {
+            found = entry;
+            break;
+        }
+        slot = (slot + 1) & mask;
+    }
+    if (found == NULL) {
+        return false;
+    }
+
+    for (int32 p = found->head; p >= 0; p = graph->postings[p].next) {
+        int32 node_i = graph->postings[p].node;
+        CsaneIncludeNode *node;
         int32 owner_unit = 0;
         int32 node_unit = 0;
-        bool shared = false;
 
-        /* Two physical sources share a possible .c translation unit only when
-         * a single .c root includes both (possibly through headers or #if
-         * branches). */
+        if (node_i == definition) {
+            continue;
+        }
+        graph->ref_candidate_nodes += 1;
+        node = &graph->nodes[node_i];
         while (owner_unit < ARRAY_LEN(owner->units)
                && node_unit < ARRAY_LEN(node->units)) {
             if (owner->units[owner_unit] == node->units[node_unit]) {
-                shared = true;
-                break;
+                return true;
             }
             if (owner->units[owner_unit] < node->units[node_unit]) {
                 owner_unit += 1;
@@ -327,28 +476,22 @@ csane_include_graph_foreign_reference(CsaneIncludeGraph *graph, char *path,
                 node_unit += 1;
             }
         }
-        if (!shared) {
-            continue;
-        }
-        /* An unknown .c inclusion could contain an unseen reference. */
-        if (node->unresolved_source) {
-            return true;
-        }
-
-        if (i == definition || node->source == NULL) {
-            continue;
-        }
-        for (int32 j = 0; j < ARRAY_LEN(node->names); j += 1) {
-            CsaneIncludeName *candidate = &node->names[j];
-
-            if (candidate->len == name_len
-                && !memcmp64(node->source + candidate->offset,
-                             name, name_len)) {
-                return true;
-            }
-        }
     }
     return false;
+}
+
+bool
+csane_include_graph_foreign_reference(CsaneIncludeGraph *graph, char *path,
+                                      char *name, int32 name_len) {
+    int32 node;
+
+    if (graph == NULL) {
+        return false;
+    }
+
+    node = csane_include_graph_find(graph, path);
+    return csane_include_graph_foreign_reference_node(graph, node,
+                                                      name, name_len);
 }
 
 void
@@ -362,11 +505,14 @@ csane_include_graph_free(CsaneIncludeGraph *graph) {
 
         ARRAY_FREE(node->edges);
         ARRAY_FREE(node->names);
-        csane_paths_free(&node->unresolved_paths);
         ARRAY_FREE(node->units);
         free2(node->source, (int64)node->source_len + 1);
         free2(node->path, (int64)node->path_len + 1);
     }
+    csane_paths_free(&graph->unresolved_paths);
+    free2(graph->name_table,
+          graph->name_table_cap*SIZEOF(*graph->name_table));
+    ARRAY_FREE(graph->postings);
     ARRAY_FREE(graph->nodes);
     return;
 }
