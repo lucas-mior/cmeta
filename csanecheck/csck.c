@@ -729,17 +729,17 @@ csane_run(int32 argc, char **argv) {
                 eligible += reads[j];
             }
             error2("profile ext=%s selected=%d selected_bytes=%lld "
-                    "analysis_tokenized_bytes=%lld eligible=%d bypassed=%d "
-                    "hits=%d absent=%d io=%d invalid=%d fingerprint=%d "
-                    "source_changed=%d written=%d\n",
-                    extensions[i], work[i].selected,
-                    work[i].replayed_bytes + work[i].analyzed_bytes,
-                    work[i].analyzed_bytes,
-                    eligible, work[i].selected - eligible,
-                    reads[CSANE_CACHE_HIT], reads[CSANE_CACHE_ABSENT],
-                    reads[CSANE_CACHE_IO], reads[CSANE_CACHE_INVALID],
-                    reads[CSANE_CACHE_FINGERPRINT], reads[CSANE_CACHE_SOURCE],
-                    work[i].written);
+                   "analysis_tokenized_bytes=%lld eligible=%d bypassed=%d "
+                   "hits=%d absent=%d io=%d invalid=%d fingerprint=%d "
+                   "source_changed=%d written=%d\n",
+                   extensions[i], work[i].selected,
+                   work[i].replayed_bytes + work[i].analyzed_bytes,
+                   work[i].analyzed_bytes,
+                   eligible, work[i].selected - eligible,
+                   reads[CSANE_CACHE_HIT], reads[CSANE_CACHE_ABSENT],
+                   reads[CSANE_CACHE_IO], reads[CSANE_CACHE_INVALID],
+                   reads[CSANE_CACHE_FINGERPRINT], reads[CSANE_CACHE_SOURCE],
+                   work[i].written);
         }
     }
 #endif
