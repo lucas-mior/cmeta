@@ -386,7 +386,7 @@ CsaneIncludeReachability csane_include_graph_reach(CsaneIncludeGraph *,
                                                    int32 from, int32 to);
 bool csane_include_graph_foreign_reference(CsaneIncludeGraph *, char *path,
                                            char *name, int32);
-bool csane_file_foreign_ref(CsaneFile *, char *, int32 name_len);
+bool csane_file_foreign_ref(CsaneFile *, char *, int32);
 void csane_foreign_queries_free(CsaneForeignQuery **);
 bool csane_graph_foreign_ref(CsaneIncludeGraph *, int32 definition, char *,
                              int32 name_len);
@@ -405,12 +405,11 @@ bool csane_collect_file_list(CsanePaths *, char *, int32);
 uint64 csane_cache_hash(uint64, char *, int64);
 uint64 csane_cache_fingerprint(int32, char **, CsanePolicy *);
 bool csane_cache_signature(char *, CsaneCacheRecord *);
-bool csane_cache_same_source(CsaneCacheRecord *, CsaneCacheRecord *);
+bool csane_cache_same_source(CsaneCacheRecord *left, CsaneCacheRecord *right);
 enum CsaneCacheResult csane_cache_read(char *, CsaneCacheRecord *,
-                                       CsaneIncludeGraph *, int32 node,
+                                       CsaneIncludeGraph *, int32,
                                        CsaneStats *, int32 *);
-bool csane_cache_write(char *, CsaneCacheRecord *, FILE *,
-                       CsaneForeignQuery *);
+bool csane_cache_write(char *, CsaneCacheRecord *, FILE *, CsaneForeignQuery *);
 #endif
 int32 csane_run(int32, char **);
 
