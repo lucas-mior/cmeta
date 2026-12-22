@@ -2238,6 +2238,7 @@ csane_expression_style_check(CsaneFile *file) {
                 csane_style_sizeof_length(file, &local, i, next, close);
                 csane_style_sizeof_int64_cast(file, &local, i, close);
             }
+            csane_matrix_accessor_int64_cast_check(file, &local, i, next);
             if (TOKEN_IS(token, "floor") || TOKEN_IS(token, "ceil")
                 || TOKEN_IS(token, "round")) {
                 csane_style_int64_cast(file, &local, i, close);

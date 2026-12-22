@@ -144,6 +144,10 @@ c_ast_lookup_text_internal(CAst *ast, char *name, int32 name_len, bool tag) {
             }
         }
     }
+    if (!tag && (STREQUAL(name, name_len, "f64")
+                 || STREQUAL(name, name_len, "ldouble"))) {
+        return C_NAME_TYPEDEF;
+    }
     return C_NAME_UNKNOWN;
 }
 

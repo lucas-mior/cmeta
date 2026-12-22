@@ -228,7 +228,8 @@ c_text_is_type_word(char *text, int32 text_len) {
     if (STREQUAL(text, text_len, "float")) {
         return true;
     }
-    if (STREQUAL(text, text_len, "double")) {
+    if (STREQUAL(text, text_len, "double")
+        || STREQUAL(text, text_len, "f64")) {
         return true;
     }
     if (STREQUAL(text, text_len, "size_t")) {
