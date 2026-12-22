@@ -187,8 +187,7 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
                              == C_PREPROCESSOR_DIRECTIVE_ELIF)
                             ? C_PP_ISSUE_ELIF_AFTER_ELSE
                             : C_PP_ISSUE_DUPLICATE_ELSE;
-                    preproc_analysis_add_issue(analysis, issue,
-                                               directive_idx);
+                    preproc_analysis_add_issue(analysis, issue, directive_idx);
                 } else {
                     ASSERT_GE(current_branch, 0);
                     analysis->branches[current_branch].body_source.end =
