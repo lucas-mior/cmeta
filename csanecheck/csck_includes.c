@@ -97,7 +97,7 @@ csane_include_graph_scan(CsaneIncludeGraph *graph, int32 index) {
             continue;
         }
         token_idx = tokenization_next_significant(&tokens,
-                                                    directive->keyword_token);
+                                                  directive->keyword_token);
         if (token_idx < 0 || token_idx >= directive->tokens.end) {
             graph->nodes[index].uncertain = true;
             continue;

@@ -107,8 +107,7 @@ csane_regions_directive(CsaneRegions *regions, int32 parent,
     /* A syntax problem belongs to its directive, not every code region. */
     regions->items[index].complete = true;
     for (int32 i = 0; i < ARRAY_LEN(regions->preprocessor->issues); i += 1) {
-        if (regions->preprocessor->issues[i].directive_idx
-            == directive_idx) {
+        if (regions->preprocessor->issues[i].directive_idx == directive_idx) {
             regions->items[index].complete = false;
             break;
         }

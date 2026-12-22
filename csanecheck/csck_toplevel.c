@@ -1173,8 +1173,7 @@ csane_toplevel_init(CsaneTopLevels *top, CsaneRegions *regions) {
 
         Tokenization *tokens = in_top->regions->tokens;
         int32 original_count = ARRAY_LEN(in_top->items);
-        for (int32 item_idx = 0; item_idx < original_count;
-             item_idx += 1) {
+        for (int32 item_idx = 0; item_idx < original_count; item_idx += 1) {
             CsaneTopItem *item = &in_top->items[item_idx];
             int32 owner = item->owner_region;
             bool is_enum = false;

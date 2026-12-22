@@ -20,7 +20,7 @@ csane_rt_tokens(CsaneFile *file, int32 region) {
  * preprocessor streams can describe the same source token differently. */
 static void
 csane_layout_idx_range(int32 *index, int32 count, TokenRange range,
-                         int32 item) {
+                       int32 item) {
     if (range.first < 0) {
         range.first = 0;
     }
@@ -59,8 +59,8 @@ csane_layout_idx_init(CsaneFile *file) {
             } else if (stmt->kind != CSANE_STMT_SIMPLE) {
                 continue;
             }
-            csane_layout_idx_range(file->layout_statement_idx, count,
-                                     range, i);
+            csane_layout_idx_range(file->layout_statement_idx, count, range,
+                                   i);
         }
     }
     if (file->toplevel != NULL) {
@@ -2889,8 +2889,7 @@ csane_layout_check(CsaneFile *file) {
                 } while (false);
             }
             if (TOKEN_IS(token, "++") || TOKEN_IS(token, "--")) {
-                int32 region = csane_regions_at_token(file->regions,
-                                                      _i36_idx);
+                int32 region = csane_regions_at_token(file->regions, _i36_idx);
                 CsaneTokenView view;
                 bool allowed;
 

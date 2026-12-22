@@ -9,8 +9,7 @@
 #include "csck_tokens.h"
 
 static bool
-csane_status_is(CsaneFile *file, int32 token_idx,
-                char *text, int32 text_len) {
+csane_status_is(CsaneFile *file, int32 token_idx, char *text, int32 text_len) {
     return token_idx >= 0 && token_idx < ARRAY_LEN(file->tokens->tokens)
            && TOKEN_IS(&file->tokens->tokens[token_idx], text, text_len);
 }
