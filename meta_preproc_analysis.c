@@ -17,17 +17,17 @@
 
 static int32
 preproc_analysis_append_branch(CPreprocessorAnalysis *analysis,
-                               int32 group_index, int32 directive_index) {
+                               int32 group_idx, int32 directive_idx) {
     CPreprocessorGroup *group;
     CPreprocessorBranch branch = {0};
     int32 index = ARRAY_LEN(analysis->branches);
 
-    group = &analysis->groups[group_index];
-    branch.group_index = group_index;
+    group = &analysis->groups[group_idx];
+    branch.group_idx = group_idx;
     branch.parent_branch = group->parent_branch;
-    branch.directive_index = directive_index;
+    branch.directive_idx = directive_idx;
     branch.next_branch = -1;
-    branch.body_source.start = analysis->directives[directive_index].source.end;
+    branch.body_source.start = analysis->directives[directive_idx].source.end;
     branch.body_source.end = analysis->tokenization->text_len;
 
     ARRAY_PUSH(analysis->branches, branch);
@@ -44,8 +44,8 @@ preproc_analysis_append_branch(CPreprocessorAnalysis *analysis,
 static void
 preproc_analysis_add_issue(CPreprocessorAnalysis *analysis,
                            enum CPreprocessorIssueKind kind,
-                           int32 directive_index) {
-    ARRAY_PUSH(analysis->issues, (CPreprocessorIssue){kind, directive_index});
+                           int32 directive_idx) {
+    ARRAY_PUSH(analysis->issues, (CPreprocessorIssue){kind, directive_idx});
     return;
 }
 
@@ -53,11 +53,11 @@ static void
 preproc_analysis_mark_tokens(CPreprocessorAnalysis *analysis,
                              TokenRange range,
                              enum CPreprocessorTokenRole role,
-                             int32 directive_index, int32 branch_index) {
+                             int32 directive_idx, int32 branch_idx) {
     for (int32 i = range.first; i < range.end; i += 1) {
         analysis->token_roles[i] = role;
-        analysis->token_directives[i] = directive_index;
-        analysis->token_branches[i] = branch_index;
+        analysis->token_directives[i] = directive_idx;
+        analysis->token_branches[i] = branch_idx;
     }
     return;
 }
@@ -95,7 +95,7 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
     cursor = 0;
     for (int32 i = 0; i < count; i += 1) {
         CPreprocessorDirective directive;
-        int32 directive_index;
+        int32 directive_idx;
         int32 directive_branch;
 
         if (!c_preprocessor_directive_at(tokenization, i, &directive)) {
@@ -103,7 +103,7 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
         }
         preproc_analysis_mark_tokens(analysis, (TokenRange){cursor, i},
                                      C_PP_TOKEN_CODE, -1, current_branch);
-        directive_index = ARRAY_LEN(analysis->directives);
+        directive_idx = ARRAY_LEN(analysis->directives);
         ARRAY_PUSH(analysis->directives, directive);
         directive_branch = current_branch;
         if (((directive.kind == C_PREPROCESSOR_DIRECTIVE_ELIF)
@@ -113,18 +113,18 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
             directive_branch = analysis->groups[current_group].parent_branch;
         }
         preproc_analysis_mark_tokens(analysis, directive.tokens,
-                                     C_PP_TOKEN_DIRECTIVE, directive_index,
+                                     C_PP_TOKEN_DIRECTIVE, directive_idx,
                                      directive_branch);
         if (directive.kind == C_PREPROCESSOR_DIRECTIVE_DEFINE) {
             CPreprocessorDirective *define_directive;
             CPreprocessorDefine define;
             int32 content_end;
 
-            define_directive = &analysis->directives[directive_index];
+            define_directive = &analysis->directives[directive_idx];
             if (!c_preprocessor_define_info(tokenization, define_directive,
                                             &define)) {
                 preproc_analysis_add_issue(analysis, C_PP_ISSUE_BAD_DEFINE,
-                                           directive_index);
+                                           directive_idx);
             } else {
                 if (define.function_like) {
                     for (int32 j = define.parameter_list.first;
@@ -153,7 +153,7 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
 
             current_group = ARRAY_LEN(analysis->groups);
             group.source.start =
-                analysis->directives[directive_index].source.start;
+                analysis->directives[directive_idx].source.start;
             group.source.end = analysis->tokenization->text_len;
             group.parent_branch = current_branch;
             group.first_branch = -1;
@@ -162,7 +162,7 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
             ARRAY_PUSH(analysis->groups, group);
             current_branch = preproc_analysis_append_branch(analysis,
                                                             current_group,
-                                                            directive_index);
+                                                            directive_idx);
         } else if ((directive.kind == C_PREPROCESSOR_DIRECTIVE_ELIF)
                    || (directive.kind == C_PREPROCESSOR_DIRECTIVE_ELSE)
                    || (directive.kind == C_PREPROCESSOR_DIRECTIVE_ENDIF)) {
@@ -175,7 +175,7 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
                 } else if (directive.kind == C_PREPROCESSOR_DIRECTIVE_ELSE) {
                     issue = C_PP_ISSUE_STRAY_ELSE;
                 }
-                preproc_analysis_add_issue(analysis, issue, directive_index);
+                preproc_analysis_add_issue(analysis, issue, directive_idx);
             } else {
                 CPreprocessorGroup *group = &analysis->groups[current_group];
 
@@ -188,19 +188,19 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
                             ? C_PP_ISSUE_ELIF_AFTER_ELSE
                             : C_PP_ISSUE_DUPLICATE_ELSE;
                     preproc_analysis_add_issue(analysis, issue,
-                                               directive_index);
+                                               directive_idx);
                 } else {
                     ASSERT_GE(current_branch, 0);
                     analysis->branches[current_branch].body_source.end =
-                        analysis->directives[directive_index].source.start;
+                        analysis->directives[directive_idx].source.start;
                     if (directive.kind == C_PREPROCESSOR_DIRECTIVE_ENDIF) {
                         int32 parent = group->parent_branch;
 
-                        group->endif_directive = directive_index;
+                        group->endif_directive = directive_idx;
                         group->source.end =
-                            analysis->directives[directive_index].source.end;
+                            analysis->directives[directive_idx].source.end;
                         current_group = (parent >= 0)
-                                        ? analysis->branches[parent].group_index
+                                        ? analysis->branches[parent].group_idx
                                         : -1;
                         current_branch = parent;
                     } else {
@@ -210,7 +210,7 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
                         current_branch =
                             preproc_analysis_append_branch(analysis,
                                                            current_group,
-                                                           directive_index);
+                                                           directive_idx);
                     }
                 }
             }
@@ -226,10 +226,10 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
 
         preproc_analysis_add_issue(analysis, C_PP_ISSUE_UNCLOSED_IF,
                                    analysis->branches[group->first_branch]
-                                       .directive_index);
+                                       .directive_idx);
         parent = group->parent_branch;
         current_group = (parent >= 0)
-                        ? analysis->branches[parent].group_index
+                        ? analysis->branches[parent].group_idx
                         : -1;
     }
     for (int32 i = 0; i < ARRAY_LEN(analysis->branches); i += 1) {
@@ -271,23 +271,23 @@ c_preprocessor_analysis_free(CPreprocessorAnalysis *analysis) {
 
 bool
 c_preprocessor_token_context(CPreprocessorAnalysis *analysis,
-                             int32 token_index,
+                             int32 token_idx,
                              enum CPreprocessorTokenRole *role,
-                             int32 *directive_index, int32 *branch_index) {
+                             int32 *directive_idx, int32 *branch_idx) {
     if ((analysis == NULL) || (analysis->tokenization == NULL)
-        || (token_index < 0)
-        || (token_index >= ARRAY_LEN(analysis->tokenization->tokens))) {
+        || (token_idx < 0)
+        || (token_idx >= ARRAY_LEN(analysis->tokenization->tokens))) {
         return false;
     }
 
     if (role) {
-        *role = analysis->token_roles[token_index];
+        *role = analysis->token_roles[token_idx];
     }
-    if (directive_index) {
-        *directive_index = analysis->token_directives[token_index];
+    if (directive_idx) {
+        *directive_idx = analysis->token_directives[token_idx];
     }
-    if (branch_index) {
-        *branch_index = analysis->token_branches[token_index];
+    if (branch_idx) {
+        *branch_idx = analysis->token_branches[token_idx];
     }
     return true;
 }

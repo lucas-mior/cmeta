@@ -33,9 +33,9 @@ decl_sig(DeclCursor *c, int32 pos) {
 }
 
 static bool
-decl_at(DeclCursor *c, int32 token_index, char *text) {
-    return (token_index < c->range.end)
-           && TOKEN_IS(&c->ast->tokenization->tokens[token_index],
+decl_at(DeclCursor *c, int32 token_idx, char *text) {
+    return (token_idx < c->range.end)
+           && TOKEN_IS(&c->ast->tokenization->tokens[token_idx],
                        text, strlen32(text));
 }
 
@@ -113,25 +113,25 @@ decl_skip_to(DeclCursor *c, int32 start, char *a, char *b) {
 }
 
 static bool
-decl_is_extension(DeclCursor *c, int32 token_index) {
-    return decl_at(c, token_index, "__attribute__")
-           || decl_at(c, token_index, "__declspec")
-           || decl_at(c, token_index, "typeof")
-           || decl_at(c, token_index, "__typeof__");
+decl_is_extension(DeclCursor *c, int32 token_idx) {
+    return decl_at(c, token_idx, "__attribute__")
+           || decl_at(c, token_idx, "__declspec")
+           || decl_at(c, token_idx, "typeof")
+           || decl_at(c, token_idx, "__typeof__");
 }
 
 /* Macro annotations are common in the supported codebases. They must
  * not be confused with a typedef or with a declarator's actual name. */
 static bool
-decl_upper_macro(DeclCursor *c, int32 token_index) {
+decl_upper_macro(DeclCursor *c, int32 token_idx) {
     Token *token;
     bool has_letter = false;
-    if (token_index >= c->range.end) {
+    if (token_idx >= c->range.end) {
         return false;
     }
 
-    token = &c->ast->tokenization->tokens[token_index];
-    if (token->kind != TOKEN_IDENT || c_ast_lookup(c->ast, token_index)
+    token = &c->ast->tokenization->tokens[token_idx];
+    if (token->kind != TOKEN_IDENT || c_ast_lookup(c->ast, token_idx)
                                       != C_NAME_UNKNOWN) {
         return false;
     }
@@ -151,15 +151,15 @@ decl_upper_macro(DeclCursor *c, int32 token_index) {
  * Ordinary declarators, expressions and macro calls are never expanded.
  * Attribute arguments are opaque balanced ranges. */
 static int32
-decl_annotation_end(DeclCursor *c, int32 token_index) {
+decl_annotation_end(DeclCursor *c, int32 token_idx) {
     int32 next;
     int32 close;
-    if (token_index >= c->range.end) {
+    if (token_idx >= c->range.end) {
         return -1;
     }
-    if (decl_at(c, token_index, "__attribute__")
-        || decl_at(c, token_index, "__declspec")) {
-        next = decl_sig(c, token_index + 1);
+    if (decl_at(c, token_idx, "__attribute__")
+        || decl_at(c, token_idx, "__declspec")) {
+        next = decl_sig(c, token_idx + 1);
         if (!decl_at(c, next, "(")) {
             return -1;
         }
@@ -167,12 +167,12 @@ decl_annotation_end(DeclCursor *c, int32 token_index) {
         close = decl_match(c, next);
         return close >= 0 ? decl_sig(c, close + 1) : -1;
     }
-    if (!decl_upper_macro(c, token_index)
-        && !decl_at(c, token_index, "noreturn")) {
+    if (!decl_upper_macro(c, token_idx)
+        && !decl_at(c, token_idx, "noreturn")) {
         return -1;
     }
 
-    next = decl_sig(c, token_index + 1);
+    next = decl_sig(c, token_idx + 1);
     if (decl_at(c, next, "(")) {
         close = decl_match(c, next);
         return close >= 0 ? decl_sig(c, close + 1) : -1;

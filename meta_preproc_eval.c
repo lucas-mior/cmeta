@@ -386,20 +386,20 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
             int32 stop;
             while (lo < hi) {
                 int32 mid = lo + (hi - lo)/2;
-                if (a->branches[mid].directive_index < i) {
+                if (a->branches[mid].directive_idx < i) {
                     lo = mid + 1;
                 } else {
                     hi = mid;
                 }
             }
-            stop = a->groups[a->branches[lo].group_index].endif_directive;
+            stop = a->groups[a->branches[lo].group_idx].endif_directive;
             for (int32 j = lo; j >= 0; j = a->branches[j].next_branch) {
                 CPreprocessorBranch branch = a->branches[j];
                 int32 next = branch.next_branch < 0
                              ? stop
-                             : a->branches[branch.next_branch].directive_index;
+                             : a->branches[branch.next_branch].directive_idx;
                 int64 truth = 1;
-                d = &a->directives[branch.directive_index];
+                d = &a->directives[branch.directive_idx];
                 c.range = d->tokens;
                 c.index = c_preprocessor_next_token(tokens, c.range,
                                                     d->keyword_token);
@@ -429,13 +429,13 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
                 if (truth && (forked || truth < 0)) {
                     CMacroEnvironment arm = {0};
                     pp_join(&arm, env, true);
-                    ok = pp_walk(walk, &arm, branch.directive_index + 1,
+                    ok = pp_walk(walk, &arm, branch.directive_idx + 1,
                                  next, true, depth + 1);
                     pp_join(&joined, &arm, !forked);
                     c_macro_environment_free(&arm);
                     forked = true;
                 } else if (truth > 0) {
-                    ok = pp_walk(walk, env, branch.directive_index + 1,
+                    ok = pp_walk(walk, env, branch.directive_idx + 1,
                                  next, possible, depth + 1);
                 }
                 if (!ok || truth > 0) {

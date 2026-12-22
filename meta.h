@@ -411,7 +411,7 @@ bool char_is_number_body(char);
 bool char_is_operator_or_punct(char);
 void free_tokenization(Tokenization *);
 bool line_starts_preprocessor(char *, int32);
-int32 literal_quote_index(char *, int32 text_len, int32 start);
+int32 literal_quote_idx(char *, int32 text_len, int32 start);
 enum TokenKind operator_or_punct_category(char *, int32 len, int32 start,
                                           int32 *);
 int32 scan_block_comment(char *, int32 len, int32 start, bool *);
@@ -436,15 +436,15 @@ int32 token_range_last_significant(Tokenization *, TokenRange);
  */
 int32 token_range_next_kind(Tokenization *, TokenRange, int32, enum TokenKind);
 int32 token_range_next_significant(Tokenization *, TokenRange, int32);
-int32 token_range_next_text(Tokenization *, TokenRange, int32 token_index,
+int32 token_range_next_text(Tokenization *, TokenRange, int32 token_idx,
                             char *, int32 text_len);
 int32 token_range_previous_kind(Tokenization *, TokenRange, int32,
                                 enum TokenKind);
 int32 token_range_previous_significant(Tokenization *, TokenRange, int32);
-int32 token_range_previous_text(Tokenization *, TokenRange, int32 token_index,
+int32 token_range_previous_text(Tokenization *, TokenRange, int32 token_idx,
                                 char *, int32 text_len);
 /*
- * Depth is measured before the token at token_index. token_index may equal
+ * Depth is measured before the token at token_idx. token_idx may equal
  * range.end, which returns the final depth. False means malformed nesting.
  */
 bool token_range_delimiter_depth_before(Tokenization *, TokenRange, int32,
@@ -455,26 +455,26 @@ int32 token_range_matching_delimiter_reverse(Tokenization *, TokenRange, int32);
 int32 token_range_next_kind_at_depth(Tokenization *, TokenRange, int32,
                                      TokenDelimiterDepth, enum TokenKind);
 int32 token_range_next_text_at_depth(Tokenization *, TokenRange,
-                                     int32 token_index, TokenDelimiterDepth,
+                                     int32 token_idx, TokenDelimiterDepth,
                                      char *, int32 text_len);
 int32 token_range_previous_kind_at_depth(Tokenization *, TokenRange, int32,
                                          TokenDelimiterDepth, enum TokenKind);
 int32 token_range_previous_text_at_depth(Tokenization *, TokenRange,
-                                         int32 token_index, TokenDelimiterDepth,
+                                         int32 token_idx, TokenDelimiterDepth,
                                          char *, int32 text_len);
 /* Compares exact token kind/text sequences after ignoring trivia. */
 bool token_range_significant_equal(Tokenization *left, TokenRange left_range,
                                    Tokenization *right, TokenRange right_range);
 SourceRange token_range_source_range(Tokenization *, TokenRange);
 TokenRange token_range_trim_trivia(Tokenization *, TokenRange);
-bool tokenization_blank_line_between(Tokenization *, int32 left_index,
-                                     int32 right_index);
-bool tokenization_comment_between(Tokenization *, int32 left_index,
-                                  int32 right_index);
+bool tokenization_blank_line_between(Tokenization *, int32 left_idx,
+                                     int32 right_idx);
+bool tokenization_comment_between(Tokenization *, int32 left_idx,
+                                  int32 right_idx);
 int32 tokenization_find_matching(Tokenization *, int32);
 bool tokenization_is_in_preprocessor_define(Tokenization *, int32);
-bool tokenization_line_continuation_between(Tokenization *, int32 left_index,
-                                            int32 right_index);
+bool tokenization_line_continuation_between(Tokenization *, int32 left_idx,
+                                            int32 right_idx);
 
 /*
  * Split at exact separator tokens outside balanced (), [] and {}.
@@ -545,9 +545,9 @@ enum CPreprocessorIssueKind {
 typedef struct CPreprocessorBranch {
     SourceRange body_source;
     TokenRange body_tokens;
-    int32 group_index;
+    int32 group_idx;
     int32 parent_branch;
-    int32 directive_index;
+    int32 directive_idx;
     int32 next_branch;
 } CPreprocessorBranch;
 
@@ -562,7 +562,7 @@ typedef struct CPreprocessorGroup {
 
 typedef struct CPreprocessorIssue {
     enum CPreprocessorIssueKind kind;
-    int32 directive_index;
+    int32 directive_idx;
 } CPreprocessorIssue;
 
 typedef struct CPreprocessorAnalysis {
@@ -585,7 +585,7 @@ void c_preprocessor_analysis_free(CPreprocessorAnalysis *);
 /* Invalid token indices produce false and do not modify the outputs. */
 bool c_preprocessor_token_context(CPreprocessorAnalysis *, int32,
                                   enum CPreprocessorTokenRole *,
-                                  int32 *directive_index, int32 *branch_index);
+                                  int32 *directive_idx, int32 *branch_idx);
 
 /* Evaluation borrows all source and file identity spans until the environment
  * is freed. Absent reserved names (__X or _Upper) are unknown. Other absent
@@ -626,8 +626,8 @@ bool c_preprocessor_evaluate(CPreprocessorAnalysis *, CMacroEnvironment *,
                              char *, bool, CIncludeVisitor, void *);
 
 int32 tokenization_logical_line_start_offset(Tokenization *, int32);
-bool tokenization_newline_between(Tokenization *, int32 left_index,
-                                  int32 right_index);
+bool tokenization_newline_between(Tokenization *, int32 left_idx,
+                                  int32 right_idx);
 int32 tokenization_next_significant(Tokenization *, int32);
 int32 tokenization_physical_line_count(Tokenization *);
 /* Physical line arguments are 1-based; end offsets are exclusive. */

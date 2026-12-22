@@ -31,9 +31,9 @@ stmt_sig(StmtCursor *c, int32 start) {
 }
 
 static bool
-stmt_at(StmtCursor *c, int32 token_index, char *text) {
-    return (token_index < c->range.end)
-           && TOKEN_IS(&c->ast->tokenization->tokens[token_index],
+stmt_at(StmtCursor *c, int32 token_idx, char *text) {
+    return (token_idx < c->range.end)
+           && TOKEN_IS(&c->ast->tokenization->tokens[token_idx],
                        text, strlen32(text));
 }
 
@@ -124,7 +124,7 @@ stmt_match(StmtCursor *c, int32 open) {
                 CPreprocessorGroup *g = &c->pp->groups[j];
                 int32 b = g->first_branch;
                 if ((b >= 0)
-                    && (c->pp->branches[b].directive_index == directive)) {
+                    && (c->pp->branches[b].directive_idx == directive)) {
                     if (g->endif_directive < 0) {
                         return -1;
                     }
@@ -479,7 +479,7 @@ stmt_parse_one(StmtCursor *c) {
         for (int32 i = 0; i < ARRAY_LEN(c->pp->groups); i += 1) {
             int32 branch = c->pp->groups[i].first_branch;
             if ((branch >= 0)
-                && (c->pp->branches[branch].directive_index == directive)) {
+                && (c->pp->branches[branch].directive_idx == directive)) {
                 group = i;
                 break;
             }
@@ -524,7 +524,7 @@ stmt_parse_one(StmtCursor *c) {
             inner.range = branch->body_tokens;
             inner.pos = inner.range.first;
             inner.depth += 1;
-            c->ast->statements[part].directive = branch->directive_index;
+            c->ast->statements[part].directive = branch->directive_idx;
             c->ast->statements[part].tokens = branch->body_tokens;
             stmt_append(c, node, &tail, part);
             /* No conditional alternative can export a typedef to its

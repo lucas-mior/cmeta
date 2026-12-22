@@ -124,7 +124,7 @@ tokenization_add_token(Tokenization *tokenization, enum TokenKind category,
 }
 
 int32
-literal_quote_index(char *text, int32 text_len, int32 start) {
+literal_quote_idx(char *text, int32 text_len, int32 start) {
     int32 result = -1;
 
     switch (text[start]) {
@@ -159,18 +159,18 @@ literal_quote_index(char *text, int32 text_len, int32 start) {
 int32
 scan_literal_token(char *text, int32 text_len, int32 start) {
     char quote;
-    int32 quote_index;
+    int32 quote_idx;
     int32 i;
     int32 result;
 
     result = 0;
-    quote_index = literal_quote_index(text, text_len, start);
-    if (quote_index < 0) {
+    quote_idx = literal_quote_idx(text, text_len, start);
+    if (quote_idx < 0) {
         return result;
     }
 
-    quote = text[quote_index];
-    i = quote_index + 1;
+    quote = text[quote_idx];
+    i = quote_idx + 1;
     while (i < text_len) {
         if (text[i] == '\\') {
             if ((i + 1) < text_len) {
@@ -407,7 +407,7 @@ token_is_trivia(Token *token) {
 }
 
 static void
-tokenization_build_significant_index(Tokenization *tokenization) {
+tokenization_build_significant_idx(Tokenization *tokenization) {
     int32 count = ARRAY_LEN(tokenization->tokens);
     int32 next = count;
     int32 previous = -1;
@@ -438,7 +438,7 @@ tokenization_build_significant_index(Tokenization *tokenization) {
     return;
 }
 
-static void tokenization_build_delimiter_index(Tokenization *);
+static void tokenization_build_delimiter_idx(Tokenization *);
 
 Tokenization
 tokenize_with_flags(char *text, int32 text_len, int32 flags) {
@@ -452,8 +452,8 @@ tokenize_with_flags(char *text, int32 text_len, int32 flags) {
     if ((flags & TOKENIZE_PREPROCESSOR_LINES)
         && line_starts_preprocessor(text, text_len)) {
         tokenization_add_token(&result, TOKEN_PREPROC, text, text_len, 0);
-        tokenization_build_significant_index(&result);
-        tokenization_build_delimiter_index(&result);
+        tokenization_build_significant_idx(&result);
+        tokenization_build_delimiter_idx(&result);
         return result;
     }
 
@@ -589,8 +589,8 @@ tokenize_with_flags(char *text, int32 text_len, int32 flags) {
             }
         }
     }
-    tokenization_build_significant_index(&result);
-    tokenization_build_delimiter_index(&result);
+    tokenization_build_significant_idx(&result);
+    tokenization_build_delimiter_idx(&result);
     return result;
 }
 
@@ -652,7 +652,7 @@ token_close_delimiter_kind(Token *token) {
  * delimiter invalidates the current stack; later independent pairs recover.
  * Logical token paths may pair differently and must not use this index. */
 static void
-tokenization_build_delimiter_index(Tokenization *tokenization) {
+tokenization_build_delimiter_idx(Tokenization *tokenization) {
     int32 count = ARRAY_LEN(tokenization->tokens);
     int32 *stack = NULL;
 
@@ -664,7 +664,7 @@ tokenization_build_delimiter_index(Tokenization *tokenization) {
     for (int32 i = 0; i < count; i += 1) {
         Token *token = &tokenization->tokens[i];
         enum TokenDelimiterKind kind = token_open_delimiter_kind(token);
-        int32 open_index;
+        int32 open_idx;
 
         if (kind != TOKEN_DELIMITER_NONE) {
             ARRAY_PUSH(stack, i);
@@ -674,15 +674,15 @@ tokenization_build_delimiter_index(Tokenization *tokenization) {
         if ((kind == TOKEN_DELIMITER_NONE) || (ARRAY_LEN(stack) == 0)) {
             continue;
         }
-        open_index = stack[ARRAY_LEN(stack) - 1];
-        if (token_open_delimiter_kind(&tokenization->tokens[open_index])
+        open_idx = stack[ARRAY_LEN(stack) - 1];
+        if (token_open_delimiter_kind(&tokenization->tokens[open_idx])
             != kind) {
             ARRAY_CLEAR(stack);
             continue;
         }
         ARRAY_SET_COUNT(stack, ARRAY_LEN(stack) - 1);
-        tokenization->matching_delimiter[open_index] = i;
-        tokenization->matching_delimiter[i] = open_index;
+        tokenization->matching_delimiter[open_idx] = i;
+        tokenization->matching_delimiter[i] = open_idx;
     }
     ARRAY_FREE(stack);
     return;
@@ -882,43 +882,43 @@ token_range_last_significant(Tokenization *tokenization, TokenRange range) {
 }
 
 /*
- * Range navigation treats token_index as a cursor. Forward searches begin
+ * Range navigation treats token_idx as a cursor. Forward searches begin
  * after it and return range.end when exhausted. Reverse searches begin before
  * it and return range.first - 1 when exhausted. Cursors outside the range are
  * clamped to the corresponding edge.
  */
 static int32
-token_range_next_start(TokenRange range, int32 token_index) {
-    if (token_index < range.first) {
+token_range_next_start(TokenRange range, int32 token_idx) {
+    if (token_idx < range.first) {
         return range.first;
     }
-    if (token_index >= (range.end - 1)) {
+    if (token_idx >= (range.end - 1)) {
         return range.end;
     }
-    return token_index + 1;
+    return token_idx + 1;
 }
 
 static int32
-token_range_previous_start(TokenRange range, int32 token_index) {
-    if (token_index > range.end) {
+token_range_previous_start(TokenRange range, int32 token_idx) {
+    if (token_idx > range.end) {
         return range.end - 1;
     }
-    if (token_index <= range.first) {
+    if (token_idx <= range.first) {
         return range.first - 1;
     }
-    return token_index - 1;
+    return token_idx - 1;
 }
 
 int32
 token_range_next_significant(Tokenization *tokenization, TokenRange range,
-                             int32 token_index) {
+                             int32 token_idx) {
     int32 i;
 
     if (!token_range_is_valid(tokenization, range)) {
         return -1;
     }
 
-    i = token_range_next_start(range, token_index);
+    i = token_range_next_start(range, token_idx);
     i = tokenization->next_significant[i];
     if (i > range.end) {
         return range.end;
@@ -928,14 +928,14 @@ token_range_next_significant(Tokenization *tokenization, TokenRange range,
 
 int32
 token_range_previous_significant(Tokenization *tokenization, TokenRange range,
-                                 int32 token_index) {
+                                 int32 token_idx) {
     int32 i;
 
     if (!token_range_is_valid(tokenization, range)) {
         return -1;
     }
 
-    i = token_range_previous_start(range, token_index);
+    i = token_range_previous_start(range, token_idx);
     if (i < range.first) {
         return range.first - 1;
     }
@@ -949,14 +949,14 @@ token_range_previous_significant(Tokenization *tokenization, TokenRange range,
 
 int32
 token_range_next_kind(Tokenization *tokenization, TokenRange range,
-                      int32 token_index, enum TokenKind kind) {
+                      int32 token_idx, enum TokenKind kind) {
     int32 i;
 
     if (!token_range_is_valid(tokenization, range)) {
         return -1;
     }
 
-    i = token_range_next_start(range, token_index);
+    i = token_range_next_start(range, token_idx);
     while ((i < range.end) && (tokenization->tokens[i].kind != kind)) {
         i += 1;
     }
@@ -965,14 +965,14 @@ token_range_next_kind(Tokenization *tokenization, TokenRange range,
 
 int32
 token_range_previous_kind(Tokenization *tokenization, TokenRange range,
-                          int32 token_index, enum TokenKind kind) {
+                          int32 token_idx, enum TokenKind kind) {
     int32 i;
 
     if (!token_range_is_valid(tokenization, range)) {
         return -1;
     }
 
-    i = token_range_previous_start(range, token_index);
+    i = token_range_previous_start(range, token_idx);
     while ((i >= range.first) && (tokenization->tokens[i].kind != kind)) {
         i -= 1;
     }
@@ -981,14 +981,14 @@ token_range_previous_kind(Tokenization *tokenization, TokenRange range,
 
 int32
 token_range_next_text(Tokenization *tokenization, TokenRange range,
-                      int32 token_index, char *text, int32 text_len) {
+                      int32 token_idx, char *text, int32 text_len) {
     int32 i;
 
     if (!token_range_is_valid(tokenization, range) || (text_len < 0)) {
         return -1;
     }
 
-    i = token_range_next_start(range, token_index);
+    i = token_range_next_start(range, token_idx);
     while ((i < range.end)
            && !TOKEN_IS(&tokenization->tokens[i], text, text_len)) {
         i += 1;
@@ -998,14 +998,14 @@ token_range_next_text(Tokenization *tokenization, TokenRange range,
 
 int32
 token_range_previous_text(Tokenization *tokenization, TokenRange range,
-                          int32 token_index, char *text, int32 text_len) {
+                          int32 token_idx, char *text, int32 text_len) {
     int32 i;
 
     if (!token_range_is_valid(tokenization, range) || (text_len < 0)) {
         return -1;
     }
 
-    i = token_range_previous_start(range, token_index);
+    i = token_range_previous_start(range, token_idx);
     while ((i >= range.first)
            && !TOKEN_IS(&tokenization->tokens[i], text, text_len)) {
         i -= 1;
@@ -1015,7 +1015,7 @@ token_range_previous_text(Tokenization *tokenization, TokenRange range,
 
 bool
 token_range_delimiter_depth_before(Tokenization *tokenization,
-                                   TokenRange range, int32 token_index,
+                                   TokenRange range, int32 token_idx,
                                    TokenDelimiterDepth *result) {
     TokenDelimiterStack stack;
     TokenDelimiterDepth depth = {0};
@@ -1025,12 +1025,12 @@ token_range_delimiter_depth_before(Tokenization *tokenization,
         *result = (TokenDelimiterDepth){0};
     }
     if (!token_range_is_valid(tokenization, range) || (result == NULL)
-        || !BETWEEN(token_index, range.first, range.end)) {
+        || !BETWEEN(token_idx, range.first, range.end)) {
         return false;
     }
 
     token_delimiter_stack_init(&stack, range.end - range.first);
-    for (int32 i = range.first; i < token_index; i += 1) {
+    for (int32 i = range.first; i < token_idx; i += 1) {
         if (!token_delimiter_stack_consume_forward(&stack, &depth,
                                                    &tokenization->tokens[i])) {
             valid = false;
@@ -1071,14 +1071,14 @@ token_range_is_balanced(Tokenization *tokenization, TokenRange range) {
 
 int32
 token_range_matching_delimiter_forward(Tokenization *tokenization,
-                                       TokenRange range, int32 open_index) {
+                                       TokenRange range, int32 open_idx) {
     TokenDelimiterStack stack;
     TokenDelimiterDepth depth = {0};
     int32 result = -1;
 
     if (!token_range_is_valid(tokenization, range)
-        || (open_index < range.first) || (open_index >= range.end)
-        || !token_is_open_delimiter(&tokenization->tokens[open_index])) {
+        || (open_idx < range.first) || (open_idx >= range.end)
+        || !token_is_open_delimiter(&tokenization->tokens[open_idx])) {
         return -1;
     }
 
@@ -1086,14 +1086,14 @@ token_range_matching_delimiter_forward(Tokenization *tokenization,
      * Unindexed or clipped pairs require the original bounded scan. */
     if (ARRAY_LEN(tokenization->matching_delimiter)
         == ARRAY_LEN(tokenization->tokens)) {
-        int32 match = tokenization->matching_delimiter[open_index];
-        if ((match > open_index) && (match < range.end)) {
+        int32 match = tokenization->matching_delimiter[open_idx];
+        if ((match > open_idx) && (match < range.end)) {
             return match;
         }
     }
 
-    token_delimiter_stack_init(&stack, range.end - open_index);
-    for (int32 i = open_index; i < range.end; i += 1) {
+    token_delimiter_stack_init(&stack, range.end - open_idx);
+    for (int32 i = open_idx; i < range.end; i += 1) {
         if (!token_delimiter_stack_consume_forward(&stack, &depth,
                                                    &tokenization->tokens[i])) {
             break;
@@ -1109,26 +1109,26 @@ token_range_matching_delimiter_forward(Tokenization *tokenization,
 
 int32
 token_range_matching_delimiter_reverse(Tokenization *tokenization,
-                                       TokenRange range, int32 close_index) {
+                                       TokenRange range, int32 close_idx) {
     TokenDelimiterStack stack;
     int32 result = -1;
 
     if (!token_range_is_valid(tokenization, range)
-        || (close_index < range.first) || (close_index >= range.end)
-        || !token_is_close_delimiter(&tokenization->tokens[close_index])) {
+        || (close_idx < range.first) || (close_idx >= range.end)
+        || !token_is_close_delimiter(&tokenization->tokens[close_idx])) {
         return -1;
     }
 
     if (ARRAY_LEN(tokenization->matching_delimiter)
         == ARRAY_LEN(tokenization->tokens)) {
-        int32 match = tokenization->matching_delimiter[close_index];
-        if ((match >= range.first) && (match < close_index)) {
+        int32 match = tokenization->matching_delimiter[close_idx];
+        if ((match >= range.first) && (match < close_idx)) {
             return match;
         }
     }
 
-    token_delimiter_stack_init(&stack, close_index - range.first + 1);
-    for (int32 i = close_index; i >= range.first; i -= 1) {
+    token_delimiter_stack_init(&stack, close_idx - range.first + 1);
+    for (int32 i = close_idx; i >= range.first; i -= 1) {
         if (!token_delimiter_stack_consume_reverse(&stack,
                                                    &tokenization->tokens[i])) {
             break;
@@ -1153,7 +1153,7 @@ token_at_depth_matches(Token *token, bool match_text, enum TokenKind kind,
 
 static int32
 token_range_next_at_depth(Tokenization *tokenization, TokenRange range,
-                          int32 token_index, TokenDelimiterDepth target,
+                          int32 token_idx, TokenDelimiterDepth target,
                           bool match_text, enum TokenKind kind,
                           char *text, int32 text_len) {
     TokenDelimiterStack stack;
@@ -1167,7 +1167,7 @@ token_range_next_at_depth(Tokenization *tokenization, TokenRange range,
         return -1;
     }
 
-    start = token_range_next_start(range, token_index);
+    start = token_range_next_start(range, token_idx);
     result = range.end;
     token_delimiter_stack_init(&stack, range.end - range.first);
     for (int32 i = range.first; i < range.end; i += 1) {
@@ -1192,7 +1192,7 @@ token_range_next_at_depth(Tokenization *tokenization, TokenRange range,
 
 static int32
 token_range_previous_at_depth(Tokenization *tokenization, TokenRange range,
-                              int32 token_index, TokenDelimiterDepth target,
+                              int32 token_idx, TokenDelimiterDepth target,
                               bool match_text, enum TokenKind kind,
                               char *text, int32 text_len) {
     TokenDelimiterStack stack;
@@ -1206,7 +1206,7 @@ token_range_previous_at_depth(Tokenization *tokenization, TokenRange range,
         return -1;
     }
 
-    limit = token_range_previous_start(range, token_index);
+    limit = token_range_previous_start(range, token_idx);
     result = range.first - 1;
     if (limit < range.first) {
         return result;
@@ -1234,35 +1234,35 @@ token_range_previous_at_depth(Tokenization *tokenization, TokenRange range,
 
 int32
 token_range_next_kind_at_depth(Tokenization *tokenization, TokenRange range,
-                               int32 token_index, TokenDelimiterDepth depth,
+                               int32 token_idx, TokenDelimiterDepth depth,
                                enum TokenKind kind) {
-    return token_range_next_at_depth(tokenization, range, token_index, depth,
+    return token_range_next_at_depth(tokenization, range, token_idx, depth,
                                      false, kind, NULL, 0);
 }
 
 int32
 token_range_next_text_at_depth(Tokenization *tokenization, TokenRange range,
-                               int32 token_index, TokenDelimiterDepth depth,
+                               int32 token_idx, TokenDelimiterDepth depth,
                                char *text, int32 text_len) {
-    return token_range_next_at_depth(tokenization, range, token_index, depth,
+    return token_range_next_at_depth(tokenization, range, token_idx, depth,
                                      true, TOKEN_UNKNOWN, text, text_len);
 }
 
 int32
 token_range_previous_kind_at_depth(Tokenization *tokenization,
-                                   TokenRange range, int32 token_index,
+                                   TokenRange range, int32 token_idx,
                                    TokenDelimiterDepth depth,
                                    enum TokenKind kind) {
-    return token_range_previous_at_depth(tokenization, range, token_index,
+    return token_range_previous_at_depth(tokenization, range, token_idx,
                                          depth, false, kind, NULL, 0);
 }
 
 int32
 token_range_previous_text_at_depth(Tokenization *tokenization,
-                                   TokenRange range, int32 token_index,
+                                   TokenRange range, int32 token_idx,
                                    TokenDelimiterDepth depth,
                                    char *text, int32 text_len) {
-    return token_range_previous_at_depth(tokenization, range, token_index,
+    return token_range_previous_at_depth(tokenization, range, token_idx,
                                          depth, true, TOKEN_UNKNOWN,
                                          text, text_len);
 }
@@ -1355,20 +1355,20 @@ token_range_source_range(Tokenization *tokenization, TokenRange range) {
 }
 
 static SourceRange
-tokenization_source_between(Tokenization *tokenization, int32 left_index,
-                            int32 right_index) {
+tokenization_source_between(Tokenization *tokenization, int32 left_idx,
+                            int32 right_idx) {
     SourceRange result = {-1, -1};
     Token *left;
     Token *right;
 
-    if ((tokenization == NULL) || (left_index < 0)
-        || (right_index <= left_index)
-        || (right_index >= ARRAY_LEN(tokenization->tokens))) {
+    if ((tokenization == NULL) || (left_idx < 0)
+        || (right_idx <= left_idx)
+        || (right_idx >= ARRAY_LEN(tokenization->tokens))) {
         return result;
     }
 
-    left = &tokenization->tokens[left_index];
-    right = &tokenization->tokens[right_index];
+    left = &tokenization->tokens[left_idx];
+    right = &tokenization->tokens[right_idx];
     result.start = left->offset + left->len;
     result.end = right->offset;
     if (result.start > result.end) {
@@ -1378,11 +1378,11 @@ tokenization_source_between(Tokenization *tokenization, int32 left_index,
 }
 
 bool
-tokenization_newline_between(Tokenization *tokenization, int32 left_index,
-                             int32 right_index) {
+tokenization_newline_between(Tokenization *tokenization, int32 left_idx,
+                             int32 right_idx) {
     SourceRange source;
 
-    source = tokenization_source_between(tokenization, left_index, right_index);
+    source = tokenization_source_between(tokenization, left_idx, right_idx);
     if (source.start < 0) {
         return false;
     }
@@ -1396,15 +1396,15 @@ tokenization_newline_between(Tokenization *tokenization, int32 left_index,
 }
 
 bool
-tokenization_comment_between(Tokenization *tokenization, int32 left_index,
-                             int32 right_index) {
-    if ((tokenization == NULL) || (left_index < 0)
-        || (right_index <= left_index)
-        || (right_index >= ARRAY_LEN(tokenization->tokens))) {
+tokenization_comment_between(Tokenization *tokenization, int32 left_idx,
+                             int32 right_idx) {
+    if ((tokenization == NULL) || (left_idx < 0)
+        || (right_idx <= left_idx)
+        || (right_idx >= ARRAY_LEN(tokenization->tokens))) {
         return false;
     }
 
-    for (int32 i = left_index + 1; i < right_index; i += 1) {
+    for (int32 i = left_idx + 1; i < right_idx; i += 1) {
         if (tokenization->tokens[i].kind == TOKEN_COMMENT) {
             return true;
         }
@@ -1413,12 +1413,12 @@ tokenization_comment_between(Tokenization *tokenization, int32 left_index,
 }
 
 bool
-tokenization_blank_line_between(Tokenization *tokenization, int32 left_index,
-                                int32 right_index) {
+tokenization_blank_line_between(Tokenization *tokenization, int32 left_idx,
+                                int32 right_idx) {
     SourceRange source;
     int32 i;
 
-    source = tokenization_source_between(tokenization, left_index, right_index);
+    source = tokenization_source_between(tokenization, left_idx, right_idx);
     if (source.start < 0) {
         return false;
     }
@@ -1446,11 +1446,11 @@ tokenization_blank_line_between(Tokenization *tokenization, int32 left_index,
 
 bool
 tokenization_line_continuation_between(Tokenization *tokenization,
-                                       int32 left_index,
-                                       int32 right_index) {
+                                       int32 left_idx,
+                                       int32 right_idx) {
     SourceRange source;
 
-    source = tokenization_source_between(tokenization, left_index, right_index);
+    source = tokenization_source_between(tokenization, left_idx, right_idx);
     if (source.start < 0) {
         return false;
     }
@@ -1471,9 +1471,9 @@ tokenization_line_continuation_between(Tokenization *tokenization,
 }
 
 static void
-tokenization_build_line_index(Tokenization *tokenization) {
+tokenization_build_line_idx(Tokenization *tokenization) {
     int32 line_count;
-    int32 line_index;
+    int32 line_idx;
 
     if (tokenization->line_starts != NULL) {
         return;
@@ -1492,14 +1492,14 @@ tokenization_build_line_index(Tokenization *tokenization) {
     tokenization->line_capacity = line_count;
     tokenization->line_starts[0] = 0;
 
-    line_index = 1;
+    line_idx = 1;
     for (int32 i = 0; i < tokenization->text_len; i += 1) {
         if (tokenization->text[i] == '\n') {
-            tokenization->line_starts[line_index] = i + 1;
-            line_index += 1;
+            tokenization->line_starts[line_idx] = i + 1;
+            line_idx += 1;
         }
     }
-    ASSERT_EQ(line_index, line_count);
+    ASSERT_EQ(line_idx, line_count);
     return;
 }
 
@@ -1509,7 +1509,7 @@ tokenization_physical_line_count(Tokenization *tokenization) {
         return 0;
     }
 
-    tokenization_build_line_index(tokenization);
+    tokenization_build_line_idx(tokenization);
     return tokenization->line_count;
 }
 
@@ -1520,7 +1520,7 @@ tokenization_physical_line_start_offset(Tokenization *tokenization,
         return -1;
     }
 
-    tokenization_build_line_index(tokenization);
+    tokenization_build_line_idx(tokenization);
     if ((line <= 0) || (line > tokenization->line_count)) {
         return -1;
     }
@@ -1533,7 +1533,7 @@ tokenization_physical_line_end_offset(Tokenization *tokenization, int32 line) {
         return -1;
     }
 
-    tokenization_build_line_index(tokenization);
+    tokenization_build_line_idx(tokenization);
     if ((line <= 0) || (line > tokenization->line_count)) {
         return -1;
     }
@@ -1554,7 +1554,7 @@ tokenization_source_location(Tokenization *tokenization, int32 offset) {
         return result;
     }
 
-    tokenization_build_line_index(tokenization);
+    tokenization_build_line_idx(tokenization);
 
     first = 0;
     end = tokenization->line_count;
@@ -1575,41 +1575,41 @@ tokenization_source_location(Tokenization *tokenization, int32 offset) {
 }
 
 SourceLocation
-tokenization_token_location(Tokenization *tokenization, int32 token_index) {
+tokenization_token_location(Tokenization *tokenization, int32 token_idx) {
     SourceLocation result = {.offset = -1};
     int32 offset;
 
-    if ((tokenization == NULL) || (token_index < 0)
-        || (token_index >= ARRAY_LEN(tokenization->tokens))) {
+    if ((tokenization == NULL) || (token_idx < 0)
+        || (token_idx >= ARRAY_LEN(tokenization->tokens))) {
         return result;
     }
 
-    offset = tokenization->tokens[token_index].offset;
+    offset = tokenization->tokens[token_idx].offset;
     return tokenization_source_location(tokenization, offset);
 }
 
 int32
 tokenization_significant_at_or_after(Tokenization *tokenization,
-                                     int32 token_index) {
-    ASSERT_GE(token_index, 0);
-    if (token_index >= ARRAY_LEN(tokenization->tokens)) {
-        return token_index;
+                                     int32 token_idx) {
+    ASSERT_GE(token_idx, 0);
+    if (token_idx >= ARRAY_LEN(tokenization->tokens)) {
+        return token_idx;
     }
-    return tokenization->next_significant[token_index];
+    return tokenization->next_significant[token_idx];
 }
 
 int32
-tokenization_next_significant(Tokenization *tokenization, int32 token_index) {
-    return tokenization_significant_at_or_after(tokenization, token_index + 1);
+tokenization_next_significant(Tokenization *tokenization, int32 token_idx) {
+    return tokenization_significant_at_or_after(tokenization, token_idx + 1);
 }
 
 int32
 tokenization_previous_significant(Tokenization *tokenization,
-                                  int32 token_index) {
-    if (token_index <= 0 || token_index > ARRAY_LEN(tokenization->tokens)) {
-        return token_index - 1;
+                                  int32 token_idx) {
+    if (token_idx <= 0 || token_idx > ARRAY_LEN(tokenization->tokens)) {
+        return token_idx - 1;
     }
-    return tokenization->previous_significant[token_index];
+    return tokenization->previous_significant[token_idx];
 }
 
 int32
@@ -1669,31 +1669,31 @@ tokenization_logical_line_start_offset(Tokenization *tokenization,
 
 bool
 tokenization_is_in_preprocessor_define(Tokenization *tokenization,
-                                       int32 token_index) {
+                                       int32 token_idx) {
     CPreprocessorDirective directive;
 
-    return c_preprocessor_directive_containing(tokenization, token_index,
+    return c_preprocessor_directive_containing(tokenization, token_idx,
                                                &directive)
            && (directive.kind == C_PREPROCESSOR_DIRECTIVE_DEFINE);
 }
 
 int32
-tokenization_find_matching(Tokenization *tokenization, int32 open_index) {
+tokenization_find_matching(Tokenization *tokenization, int32 open_idx) {
     char *close;
     Token *open;
     int32 depth;
 
-    if ((open_index < 0) || (open_index >= ARRAY_LEN(tokenization->tokens))) {
+    if ((open_idx < 0) || (open_idx >= ARRAY_LEN(tokenization->tokens))) {
         return -1;
     }
 
-    open = &tokenization->tokens[open_index];
+    open = &tokenization->tokens[open_idx];
     close = NULL;
-    if (TOKEN_IS(&tokenization->tokens[open_index], "(")) {
+    if (TOKEN_IS(&tokenization->tokens[open_idx], "(")) {
         close = ")";
-    } else if (TOKEN_IS(&tokenization->tokens[open_index], "[")) {
+    } else if (TOKEN_IS(&tokenization->tokens[open_idx], "[")) {
         close = "]";
-    } else if (TOKEN_IS(&tokenization->tokens[open_index], "{")) {
+    } else if (TOKEN_IS(&tokenization->tokens[open_idx], "{")) {
         close = "}";
     }
     if (close == NULL) {
@@ -1701,7 +1701,7 @@ tokenization_find_matching(Tokenization *tokenization, int32 open_index) {
     }
 
     depth = 0;
-    for (int32 i = open_index; i < ARRAY_LEN(tokenization->tokens); i += 1) {
+    for (int32 i = open_idx; i < ARRAY_LEN(tokenization->tokens); i += 1) {
         Token *token = &tokenization->tokens[i];
 
         if (TOKEN_IS(token, open->text, open->len)) {
@@ -1938,10 +1938,10 @@ static void
 test_literal_scanners(void) {
     char *literal = "\"a\\\"b\" tail";
 
-    ASSERT_EQ(literal_quote_index(SL("'x'"), 0), 0);
-    ASSERT_EQ(literal_quote_index(SL("L\"abc\""), 0), 1);
-    ASSERT_EQ(literal_quote_index(SL("u8\"abc\""), 0), 2);
-    ASSERT_EQ(literal_quote_index(SL("name"), 0), -1);
+    ASSERT_EQ(literal_quote_idx(SL("'x'"), 0), 0);
+    ASSERT_EQ(literal_quote_idx(SL("L\"abc\""), 0), 1);
+    ASSERT_EQ(literal_quote_idx(SL("u8\"abc\""), 0), 2);
+    ASSERT_EQ(literal_quote_idx(SL("name"), 0), -1);
     ASSERT_EQ(scan_literal_token(literal, strlen32(literal), 0), 6);
     ASSERT_EQ(scan_literal_token(SL("u8\"xy\";"), 0), 6);
     ASSERT_EQ(scan_literal_token(SL("name"), 0), 0);

@@ -35,9 +35,9 @@ enum {
 };
 
 static int32
-expr_sig(ExprCursor *c, int32 token_index) {
+expr_sig(ExprCursor *c, int32 token_idx) {
     return token_range_next_significant(c->ast->tokenization, c->range,
-                                        token_index - 1);
+                                        token_idx - 1);
 }
 
 static int32
@@ -46,9 +46,9 @@ expr_next(ExprCursor *c) {
 }
 
 static bool
-expr_at(ExprCursor *c, int32 token_index, char *text) {
-    return (token_index < c->range.end)
-           && TOKEN_IS(&c->ast->tokenization->tokens[token_index],
+expr_at(ExprCursor *c, int32 token_idx, char *text) {
+    return (token_idx < c->range.end)
+           && TOKEN_IS(&c->ast->tokenization->tokens[token_idx],
                        text, strlen32(text));
 }
 

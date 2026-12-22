@@ -47,15 +47,15 @@ preprocessor_token_is_hash(Token *token) {
 
 bool
 c_preprocessor_token_is_line_splice(Tokenization *tokenization,
-                                    int32 token_index) {
+                                    int32 token_idx) {
     Token *token;
     int32 offset;
 
-    if ((token_index < 0) || (token_index >= ARRAY_LEN(tokenization->tokens))) {
+    if ((token_idx < 0) || (token_idx >= ARRAY_LEN(tokenization->tokens))) {
         return false;
     }
 
-    token = &tokenization->tokens[token_index];
+    token = &tokenization->tokens[token_idx];
     if (!TOKEN_IS(token, "\\")) {
         return false;
     }
@@ -73,24 +73,24 @@ c_preprocessor_token_is_line_splice(Tokenization *tokenization,
 }
 
 static bool
-preprocessor_token_is_trivia(Tokenization *tokenization, int32 token_index) {
-    return token_is_trivia(&tokenization->tokens[token_index])
-           || c_preprocessor_token_is_line_splice(tokenization, token_index);
+preprocessor_token_is_trivia(Tokenization *tokenization, int32 token_idx) {
+    return token_is_trivia(&tokenization->tokens[token_idx])
+           || c_preprocessor_token_is_line_splice(tokenization, token_idx);
 }
 
 int32
 c_preprocessor_next_token(Tokenization *tokenization, TokenRange range,
-                          int32 token_index) {
+                          int32 token_idx) {
     int32 result;
 
     if (!token_range_is_valid(tokenization, range)) {
         return -1;
     }
 
-    if (token_index < range.first) {
+    if (token_idx < range.first) {
         result = range.first;
     } else {
-        result = token_index + 1;
+        result = token_idx + 1;
     }
     while ((result < range.end)
            && preprocessor_token_is_trivia(tokenization, result)) {
@@ -210,7 +210,7 @@ preprocessor_directive_from_source(Tokenization *tokenization,
 }
 
 bool
-c_preprocessor_directive_at(Tokenization *tokenization, int32 token_index,
+c_preprocessor_directive_at(Tokenization *tokenization, int32 token_idx,
                             CPreprocessorDirective *result) {
     SourceRange source;
     Token *token;
@@ -218,12 +218,12 @@ c_preprocessor_directive_at(Tokenization *tokenization, int32 token_index,
     int32 end;
 
     if ((tokenization == NULL) || (result == NULL)
-        || (token_index < 0)
-        || (token_index >= ARRAY_LEN(tokenization->tokens))) {
+        || (token_idx < 0)
+        || (token_idx >= ARRAY_LEN(tokenization->tokens))) {
         return false;
     }
 
-    token = &tokenization->tokens[token_index];
+    token = &tokenization->tokens[token_idx];
     if (!preprocessor_token_is_hash(token)) {
         return false;
     }
@@ -238,12 +238,12 @@ c_preprocessor_directive_at(Tokenization *tokenization, int32 token_index,
     if (!preprocessor_directive_from_source(tokenization, source, result)) {
         return false;
     }
-    return result->hash_token == token_index;
+    return result->hash_token == token_idx;
 }
 
 bool
 c_preprocessor_directive_containing(Tokenization *tokenization,
-                                    int32 token_index,
+                                    int32 token_idx,
                                     CPreprocessorDirective *result) {
     SourceRange source;
     Token *token;
@@ -251,12 +251,12 @@ c_preprocessor_directive_containing(Tokenization *tokenization,
     int32 end;
 
     if ((tokenization == NULL) || (result == NULL)
-        || (token_index < 0)
-        || (token_index >= ARRAY_LEN(tokenization->tokens))) {
+        || (token_idx < 0)
+        || (token_idx >= ARRAY_LEN(tokenization->tokens))) {
         return false;
     }
 
-    token = &tokenization->tokens[token_index];
+    token = &tokenization->tokens[token_idx];
     start = tokenization_logical_line_start_offset(tokenization, token->offset);
     end = preprocessor_logical_line_end_offset(tokenization, start);
     if (end < 0) {
@@ -397,13 +397,13 @@ c_preprocessor_define_parameter_count(Tokenization *tokenization,
 bool
 c_preprocessor_define_parameter(Tokenization *tokenization,
                                 CPreprocessorDefine *define,
-                                int32 parameter_index, TokenRange *result) {
+                                int32 parameter_idx, TokenRange *result) {
     TokenDelimiterDepth zero = {0};
     TokenRange parameters;
     int32 first;
 
     if ((tokenization == NULL) || (define == NULL) || (result == NULL)
-        || (parameter_index < 0) || !define->function_like
+        || (parameter_idx < 0) || !define->function_like
         || !token_range_is_valid(tokenization, define->parameters)) {
         return false;
     }
@@ -425,7 +425,7 @@ c_preprocessor_define_parameter(Tokenization *tokenization,
             parameter.end = parameters.end;
         }
         parameter = preprocessor_trim_range(tokenization, parameter);
-        if (i == parameter_index) {
+        if (i == parameter_idx) {
             *result = parameter;
             return true;
         }

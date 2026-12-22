@@ -188,7 +188,7 @@ unit_preprocessor(UnitCursor *c, int32 first, int32 directive) {
     for (int32 i = 0; i < ARRAY_LEN(c->pp->groups); i += 1) {
         int32 branch = c->pp->groups[i].first_branch;
         if ((branch >= 0)
-            && (c->pp->branches[branch].directive_index == directive)) {
+            && (c->pp->branches[branch].directive_idx == directive)) {
             group = i;
             break;
         }
@@ -220,7 +220,7 @@ unit_preprocessor(UnitCursor *c, int32 first, int32 directive) {
         int32 part = unit_new(c, C_EXTERNAL_PP_BRANCH, branch->body_tokens);
         int32 child_head = -1;
         int32 child_tail = -1;
-        c->ast->externals[part].directive = branch->directive_index;
+        c->ast->externals[part].directive = branch->directive_idx;
         unit_append(c, node, &head, &tail, part);
         inner.range = branch->body_tokens;
         inner.pos = inner.range.first;
@@ -292,7 +292,7 @@ unit_partial_function_open(UnitCursor *c, int32 first) {
                 CPreprocessorGroup *g = &c->pp->groups[j];
                 int32 b = g->first_branch;
                 if ((b >= 0)
-                    && c->pp->branches[b].directive_index == directive
+                    && c->pp->branches[b].directive_idx == directive
                     && g->endif_directive >= 0) {
                     i = c->pp->directives[g->endif_directive].tokens.end - 1;
                     skipped = true;
@@ -439,7 +439,7 @@ unit_macro_invocation(UnitCursor *c, int32 first) {
     possible = false;
     for (int32 i = 0; i < ARRAY_LEN(c->pp->directives); i += 1) {
         CPreprocessorDirective *directive = &c->pp->directives[i];
-        int32 candidate_index = -1;
+        int32 candidate_idx = -1;
         Token *candidate;
         if (directive->hash_token >= first) {
             break;
@@ -447,19 +447,19 @@ unit_macro_invocation(UnitCursor *c, int32 first) {
         if (directive->kind == C_PREPROCESSOR_DIRECTIVE_DEFINE) {
             CPreprocessorDefine define;
             if (c_preprocessor_define_info(tokens, directive, &define)) {
-                candidate_index = define.name_token;
+                candidate_idx = define.name_token;
             }
         } else if (directive->kind == C_PREPROCESSOR_DIRECTIVE_UNDEF) {
             TokenRange scope = directive->tokens;
             int32 keyword = directive->keyword_token;
-            candidate_index = token_range_next_significant(tokens, scope,
+            candidate_idx = token_range_next_significant(tokens, scope,
                                                            keyword);
         }
-        if (candidate_index < 0
-            || candidate_index >= directive->tokens.end) {
+        if (candidate_idx < 0
+            || candidate_idx >= directive->tokens.end) {
             continue;
         }
-        candidate = &tokens->tokens[candidate_index];
+        candidate = &tokens->tokens[candidate_idx];
         if (candidate->len == name->len
             && !memcmp64(candidate->text, name->text, name->len)) {
             /* A conditional mutation cannot establish an unconditional
@@ -642,7 +642,7 @@ c_ast_parse_translation_unit(CAst *ast, TokenRange range,
     };
     for (int32 i = 0; i < ARRAY_LEN(pp->issues); i += 1) {
         StmtCursor issue = {.ast = ast};
-        int32 d = pp->issues[i].directive_index;
+        int32 d = pp->issues[i].directive_idx;
         int32 token = pp->directives[d].hash_token;
         stmt_issue(&issue, C_PARSE_ISSUE_PREPROCESSOR, token,
                    pp->directives[d].tokens);
