@@ -81,7 +81,7 @@ void *xrealloc(void *, int64);
       realloc4(OLD, OLD_CAPACITY, NEW_CAPACITY, OBJECT_SIZE)
   #define realloc_flex(OLD, OLD_CAPACITY, NEW_CAPACITY, OBJECT_SIZE)           \
       xrealloc(OLD, SIZEOF(*(OLD)) + (OBJECT_SIZE)*(NEW_CAPACITY))
-  #define free2(POINTER, SIZE) free2_(POINTER, SIZE)
+  #define free2(POINTER, SIZE_EXPR) free2_(POINTER, (int64)SIZE_EXPR)
 #endif
 
 #endif /* MEMORY_H */
