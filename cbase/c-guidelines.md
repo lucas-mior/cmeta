@@ -2252,6 +2252,7 @@ code. Some good, allowed abbreviations are:
 - configuration -> config
 - source -> src
 - destination -> dst
+- documentation -> docs
 
 ### Not abbreviate:
 - color -> color (not col)
