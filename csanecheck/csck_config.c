@@ -667,6 +667,7 @@ csane_policy_free(CsanePolicy *policy) {
     csane_patterns_free(&policy->rule_exemptions);
     csane_patterns_free(&policy->macro_exemptions);
     csane_patterns_free(&policy->typedef_exemptions);
+    csane_patterns_free(&policy->zero_equalities);
     for (int32 i = 0; i < ARRAY_LEN(policy->param_breaks); i += 1) {
         CsaneParamBreak *rule = &policy->param_breaks[i];
 
@@ -889,6 +890,7 @@ static StrFlex *csane_known_rules[] = {
     SFLIT("FMT-EARLY-RETURN-NEWLINE"),
     SFLIT("STYLE-INCDEC"),
     SFLIT("STYLE-FORBIDDEN-WORD"),
+    SFLIT("STYLE-ZERO-EQUALITY"),
     SFLIT("FMT-SIZEOF-FIRST"),
     SFLIT("STYLE-SIZEOF-LITERAL"),
     SFLIT("STYLE-SIZEOF-LENGTH"),
@@ -1121,6 +1123,11 @@ csane_policy_config(CsanePolicy *policy, char *filename, int32 filename_len) {
                                                second, second_len,
                                                first, first_len,
                                                extra, extra_len, 0);
+            } else if (STREQUAL(key, key_len, "forbid-zero-equality")
+                       && first && (second == NULL)) {
+                valid = csane_policy_add_regex(&policy->zero_equalities,
+                                               first, first_len,
+                                               NULL, 0, NULL, 0, 0);
             } else if (STREQUAL(key, key_len, "never-use")
                        && csane_identifier(first, first_len)
                        && (second == NULL)) {

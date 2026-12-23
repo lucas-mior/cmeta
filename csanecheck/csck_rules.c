@@ -767,6 +767,149 @@ csane_rule_forbidden_words(CsaneFile *file) {
     return;
 }
 
+static bool
+csane_zero_member(Token *token) {
+    return TOKEN_IS(token, ".") || TOKEN_IS(token, "->");
+}
+
+/* Variable, member or called name compared on the left of the operator, or -1.
+ * The right operand of % and - is not the compared value. */
+static int32
+csane_zero_name_left(CsaneTokenView *view, int32 op) {
+    Token *tokens = view->tokens->tokens;
+    int32 name = csane_tokens_previous(view, op);
+    int32 before;
+
+    if (name >= view->range.first && TOKEN_IS(&tokens[name], ")")) {
+        name = csane_tokens_previous(view, csane_tokens_match(view, name));
+    }
+    if (name < view->range.first || tokens[name].kind != TOKEN_IDENT) {
+        return -1;
+    }
+
+    before = csane_tokens_previous(view, name);
+    while (before >= view->range.first && csane_zero_member(&tokens[before])) {
+        int32 owner = csane_tokens_previous(view, before);
+
+        while (owner >= view->range.first
+               && (TOKEN_IS(&tokens[owner], "]")
+                   || TOKEN_IS(&tokens[owner], ")"))) {
+            owner = csane_tokens_previous(view,
+                                          csane_tokens_match(view, owner));
+        }
+        if (owner < view->range.first) {
+            return -1;
+        }
+
+        /* A parenthesized owner, as in (*p).name, has no identifier. */
+        before = owner;
+        if (tokens[owner].kind == TOKEN_IDENT) {
+            before = csane_tokens_previous(view, owner);
+        }
+    }
+    if (before >= view->range.first
+        && (TOKEN_IS(&tokens[before], "%") || TOKEN_IS(&tokens[before], "-"))) {
+        return -1;
+    }
+    return name;
+}
+
+/* Variable, member or called name compared on the right of the operator,
+ * or -1. */
+static int32
+csane_zero_name_right(CsaneTokenView *view, int32 op) {
+    Token *tokens = view->tokens->tokens;
+    int32 name = csane_tokens_next(view, op);
+    int32 after;
+
+    if (name >= view->range.end || tokens[name].kind != TOKEN_IDENT) {
+        return -1;
+    }
+
+    after = csane_tokens_next(view, name);
+    while (after < view->range.end) {
+        if (TOKEN_IS(&tokens[after], "[")) {
+            int32 close = csane_tokens_match(view, after);
+
+            if (close < 0) {
+                return -1;
+            }
+            name = close;
+        } else if (csane_zero_member(&tokens[after])) {
+            name = csane_tokens_next(view, after);
+            if (name >= view->range.end) {
+                return -1;
+            }
+        } else {
+            break;
+        }
+        after = csane_tokens_next(view, name);
+    }
+    if (after < view->range.end && TOKEN_IS(&tokens[after], "(")) {
+        int32 close = csane_tokens_match(view, after);
+
+        if (close < 0) {
+            return -1;
+        }
+        after = csane_tokens_next(view, close);
+    }
+    if (tokens[name].kind != TOKEN_IDENT
+        || (after < view->range.end
+            && (TOKEN_IS(&tokens[after], "%") || TOKEN_IS(&tokens[after], "-")
+                || TOKEN_IS(&tokens[after], "[")
+                || TOKEN_IS(&tokens[after], "(")
+                || csane_zero_member(&tokens[after])))) {
+        return -1;
+    }
+    return name;
+}
+
+/* Names from forbid-zero-equality must be compared with <= 0, not == 0. */
+static void
+csane_rule_zero_equality(CsaneFile *file) {
+    Tokenization *tokens = file->tokens;
+    CsanePatterns *patterns = &file->policy->zero_equalities;
+    TokenRange range = {0, ARRAY_LEN(tokens->tokens)};
+    CsaneTokenView view;
+
+    if (ARRAY_LEN(patterns->items) <= 0
+        || !csane_tokens_view(&view, tokens, range)) {
+        return;
+    }
+
+    for (int32 i = 0; i < range.end; i += 1) {
+        int32 left;
+        int32 right;
+        int32 name = -1;
+        char *text;
+        int32 text_len;
+
+        if (!TOKEN_IS(&tokens->tokens[i], "==")) {
+            continue;
+        }
+        left = csane_tokens_previous(&view, i);
+        right = csane_tokens_next(&view, i);
+        if (right < range.end && TOKEN_IS(&tokens->tokens[right], "0")) {
+            name = csane_zero_name_left(&view, i);
+        } else if (left >= 0 && TOKEN_IS(&tokens->tokens[left], "0")) {
+            name = csane_zero_name_right(&view, i);
+        }
+        if (name < 0) {
+            continue;
+        }
+
+        text_len = tokens->tokens[name].len;
+        text = xstrndup(tokens->tokens[name].text, text_len);
+        if (csane_policy_match(patterns, text, text_len)) {
+            csane_rule_issue(file, tokens->tokens[i].offset,
+                             SL("STYLE-ZERO-EQUALITY"),
+                             "use <= 0 instead of == 0 for this name");
+        }
+        free2(text, text_len + 1);
+    }
+    return;
+}
+
 /* Analysis passes require only the source and its local token structures.
  * The ordering within each pass retains
  * the legacy dispatch order and its rule-specific exemptions. */
@@ -788,6 +931,8 @@ static CsaneRule csane_rules[] = {
     {SL("API"), csane_rule_calls, CSANE_PASS_TOKEN,
      CSANE_TARGET_APIS, true},
     {SL("STYLE-FORBIDDEN-WORD"), csane_rule_forbidden_words,
+     CSANE_PASS_TOKEN, CSANE_TARGET_LINES, false},
+    {SL("STYLE-ZERO-EQUALITY"), csane_rule_zero_equality,
      CSANE_PASS_TOKEN, CSANE_TARGET_LINES, false},
     {SL("CONTROL"), csane_control_check, CSANE_PASS_TOKEN,
      CSANE_TARGET_CONTROL, false},

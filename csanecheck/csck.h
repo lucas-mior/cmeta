@@ -64,6 +64,7 @@ typedef struct CsanePolicy {
     CsanePatterns typedef_exemptions;
     CsaneParamBreak *param_breaks;
     CsaneForbiddenWord *forbidden_words;
+    CsanePatterns zero_equalities;
     int32 default_columns;
     bool skip_project_config;
 } CsanePolicy;
