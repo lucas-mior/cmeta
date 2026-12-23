@@ -614,8 +614,8 @@ alone on its line. This includes a string and its `<string>_len`, a value and
 `strlen32(string)`. The same layout rule applies to other related names, such
 as `items`/`nitems`, `axis_x`/`axis_y`, `box_width`/`box_height`,
 `start`/`stop`, `start`/`end`, `num`/`den`, `numerator`/`denominator`,
-`rtol`/`atol`, `upper` and `lower`, etc. These words may be part of longer
-names, such as `num_scale` and `den_scale`.
+`rtol`/`atol`, `nrows`/`ncols`, `upper` and `lower`, etc. These words may be
+part of longer names, such as `num_scale` and `den_scale`.
 
 ### Public name/path APIs with optional explicit lengths
 

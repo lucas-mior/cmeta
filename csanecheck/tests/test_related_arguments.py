@@ -289,6 +289,37 @@ class RelatedArgumentsTests(unittest.TestCase):
             "rtol_atol_reversed": (
                 "    work(prefix, atol,\n"
                 "         rtol);\n", []),
+            "nrows_ncols_pair": (
+                "    work(prefix, nrows,\n"
+                "         ncols);\n", [3]),
+            "nrows_ncols_members_shared_lines": (
+                "    *value = cy_time_sample_values(data->time, data->values, data->nrows,\n"
+                "                                   data->ncols, column, t, semantics, NULL);\n",
+                [3]),
+            "nrows_ncols_separate_lines": (
+                "    work(prefix,\n"
+                "         &nrows,\n"
+                "         &ncols);\n", [4]),
+            "nrows_ncols_joined": (
+                "    work(prefix, nrows, ncols);\n", []),
+            "nrows_ncols_prefix_word": (
+                "    work(prefix, nrows_a,\n"
+                "         ncols_a);\n", [3]),
+            "nrows_ncols_suffix_word": (
+                "    work(prefix, a_nrows,\n"
+                "         a_ncols);\n", [3]),
+            "nrows_ncols_different_suffix": (
+                "    work(prefix, nrows_a,\n"
+                "         ncols_b);\n", []),
+            "nrows_ncols_different_owners": (
+                "    work(prefix, a->nrows,\n"
+                "         b->ncols);\n", []),
+            "nrows_ncols_not_whole_words": (
+                "    work(prefix, xnrows,\n"
+                "         xncols);\n", []),
+            "nrows_ncols_reversed": (
+                "    work(prefix, ncols,\n"
+                "         nrows);\n", []),
             "length_shared_first_line": (
                 "    work(prefix, items,\n"
                 "         LENGTH(items));\n", [3]),
