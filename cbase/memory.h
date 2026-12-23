@@ -72,8 +72,8 @@ void *xrealloc(void *, int64);
   #define realloc_flex(OLD, OLD_CAPACITY, NEW_CAPACITY, OBJECT_SIZE)           \
       realloc_flex_debug(__FILE__, __LINE__, FUNC, OLD, SIZEOF(*(OLD)),        \
                          OLD_CAPACITY, NEW_CAPACITY, OBJECT_SIZE)
-  #define free2(POINTER, SIZE)                                                 \
-      free_debug(__FILE__, __LINE__, FUNC, POINTER, SIZE)
+  #define free2(POINTER, SIZE_EXPR)                                            \
+      free_debug(__FILE__, __LINE__, FUNC, POINTER, (int64)SIZE_EXPR)
 #else
   #define malloc2_zero(SIZE) xmalloc(SIZE, true)
   #define malloc2(SIZE) xmalloc(SIZE, false)

@@ -215,7 +215,7 @@ csane_walk(CsanePaths *paths, char *directory, int32 directory_len,
                    && !csane_paths_add(paths, path, path_len)) {
             ok = false;
         }
-        free2(path, (int64)path_len + 1);
+        free2(path, path_len + 1);
     }
     free2(entries, count*SIZEOF(*entries));
     return ok;
@@ -266,7 +266,7 @@ csane_collect_root(CsanePaths *paths, char *root, int32 root_len,
                 ok = false;
             }
         }
-        free2(path, (int64)path_len + 1);
+        free2(path, path_len + 1);
     }
     /* Ryu's vendored sources are checked at all nesting depths. */
     ryu = csane_join(root, root_len, SL("cbase/ryu"), &ryu_len);
@@ -275,7 +275,7 @@ csane_collect_root(CsanePaths *paths, char *root, int32 root_len,
             ok = false;
         }
     }
-    free2(ryu, (int64)ryu_len + 1);
+    free2(ryu, ryu_len + 1);
     /* The cbase repository can also be checked directly (with cbase.h
      * in its root rather than under a cbase subdirectory).
      */
@@ -286,9 +286,9 @@ csane_collect_root(CsanePaths *paths, char *root, int32 root_len,
             && !csane_walk(paths, ryu, ryu_len, 0, -1, skip_dirs)) {
             ok = false;
         }
-        free2(ryu, (int64)ryu_len + 1);
+        free2(ryu, ryu_len + 1);
     }
-    free2(standalone, (int64)standalone_len + 1);
+    free2(standalone, standalone_len + 1);
     return ok;
 }
 

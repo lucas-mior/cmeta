@@ -338,6 +338,8 @@ Avoid using `SIZEOF(TypePointedTo)`. Prefer to use `SIZEOF(*pointer)`.
       // allowed if all 3 or more terms are int32. Never happened in my life.
       free2(pointer, term*nrows*ncols);
       ```
+      The checker reports `STYLE-FREE2-INT64-CAST`, or `STYLE-SIZEOF-INT64-CAST`
+      if a single name is cast right before `*SIZEOF`.
   * When freeing a null-terminated string whose length is not tracked, use
     `free2(pointer, opt_strlen32(pointer) + 1)`, not
     `free2(pointer, strlen32(pointer) + 1)`. `strlen32` requires a non-NULL

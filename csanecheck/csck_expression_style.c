@@ -1253,6 +1253,88 @@ csane_style_sizeof_int64_cast(CsaneFile *file, CsaneTokenView *view,
     }
 }
 
+/* free2 itself casts the beginning of its size to int64. Three or more
+ * operands without SIZEOF may all be int32, so they can keep the cast. */
+static void
+csane_style_free2_int64_cast(CsaneFile *file, CsaneTokenView *view,
+                             int32 open) {
+    Tokenization *tokens = view->tokens;
+    TokenRange args[2];
+    TokenRange size;
+    int32 cast;
+    int32 type;
+    int32 cast_close;
+    int32 operand;
+    int32 last;
+    int32 noperands = 1;
+    bool has_sizeof = false;
+    bool after_operand = false;
+
+    if (csane_tokens_arguments(view, open, args, LENGTH(args)) != 2) {
+        return;
+    }
+
+    size = args[1];
+    cast = csane_tokens_next(view, size.first - 1);
+    while (cast < size.end
+           && c_preprocessor_token_is_line_splice(tokens, cast)) {
+        cast = csane_tokens_next(view, cast);
+    }
+    type = csane_tokens_next(view, cast);
+    cast_close = csane_tokens_next(view, type);
+    operand = csane_tokens_next(view, cast_close);
+    if (operand >= size.end || !TOKEN_IS(&tokens->tokens[cast], "(")
+        || !TOKEN_IS(&tokens->tokens[type], "int64")
+        || !TOKEN_IS(&tokens->tokens[cast_close], ")")) {
+        return;
+    }
+
+    /* STYLE-SIZEOF-INT64-CAST already reports (int64)name*SIZEOF(...). */
+    if (csane_style_sizeof_cast_operand(view, operand, &last) >= 0) {
+        int32 multiply = csane_tokens_next(view, last);
+        int32 factor = csane_tokens_next(view, multiply);
+
+        if (factor < size.end && TOKEN_IS(&tokens->tokens[multiply], "*")
+            && TOKEN_IS(&tokens->tokens[factor], "SIZEOF")) {
+            return;
+        }
+    }
+
+    for (int32 i = operand; i < size.end; i = csane_tokens_next(view, i)) {
+        Token *token = &tokens->tokens[i];
+
+        if (TOKEN_IS(token, "SIZEOF")) {
+            has_sizeof = true;
+            break;
+        }
+        if (TOKEN_IS(token, "(") || TOKEN_IS(token, "[")) {
+            int32 group_close = csane_tokens_match(view, i);
+            if (group_close < 0) {
+                return;
+            }
+
+            i = group_close;
+            after_operand = true;
+        } else if (TOKEN_IS(token, "*") || TOKEN_IS(token, "/")
+                   || TOKEN_IS(token, "%") || TOKEN_IS(token, "+")
+                   || TOKEN_IS(token, "-")) {
+            noperands += after_operand;
+            after_operand = false;
+        } else {
+            after_operand = true;
+        }
+    }
+    if (noperands >= 3 && !has_sizeof) {
+        return;
+    }
+
+    csane_rule_issue(file, tokens->tokens[cast].offset,
+                     SL("STYLE-FREE2-INT64-CAST"),
+                     "remove redundant int64 cast: free2 already casts "
+                     "its size");
+    return;
+}
+
 /* Keep the first SIZEOF operand on the opening parenthesis line, even
  * when comments or a preprocessor line splice separate the tokens. */
 static void
@@ -2247,6 +2329,9 @@ csane_expression_style_check(CsaneFile *file) {
             if (TOKEN_IS(token, "SIZEOF")) {
                 csane_style_sizeof_length(file, &local, i, next, close);
                 csane_style_sizeof_int64_cast(file, &local, i, close);
+            }
+            if (TOKEN_IS(token, "free2")) {
+                csane_style_free2_int64_cast(file, &local, next);
             }
             /* Few calls contain an int64 token. Rule out the others before
              * splitting arguments and matching policy expressions. */

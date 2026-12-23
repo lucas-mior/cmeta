@@ -259,7 +259,7 @@ csane_scan_names_recover(CsaneIncludeNode *node) {
     }
     if ((uint64)length != node->source_size
         || !csane_include_node_unchanged(node)) {
-        free2(source, (int64)length + 1);
+        free2(source, length + 1);
         return false;
     }
 
@@ -930,7 +930,7 @@ csane_file_foreign_ref(CsaneFile *file, char *name, int32 name_len) {
 void
 csane_foreign_queries_free(CsaneForeignQuery **queries) {
     for (int32 i = 0; i < ARRAY_LEN(*queries); i += 1) {
-        free2((*queries)[i].name, (int64)(*queries)[i].name_len + 1);
+        free2((*queries)[i].name, (*queries)[i].name_len + 1);
     }
     ARRAY_FREE(*queries);
     return;
@@ -964,8 +964,8 @@ csane_include_graph_free(CsaneIncludeGraph *graph) {
 #if OS_UNIX
         free2(node->scan_name_blob, node->scan_name_bytes);
 #endif
-        free2(node->source, (int64)node->source_len + 1);
-        free2(node->path, (int64)node->path_len + 1);
+        free2(node->source, node->source_len + 1);
+        free2(node->path, node->path_len + 1);
     }
     free2(graph->name_table, graph->name_table_cap*SIZEOF(*graph->name_table));
     ARRAY_FREE(graph->postings);

@@ -919,7 +919,7 @@ scanner_free(Scanner *s) {
         ParsedFile *entry = s->cache[i];
         c_preprocessor_analysis_free(&entry->analysis);
         free_tokenization(&entry->tokens);
-        free2(entry->text, (int64)entry->text_len + 1);
+        free2(entry->text, entry->text_len + 1);
         free(entry->path);
         free(entry->canonical);
         free(entry);

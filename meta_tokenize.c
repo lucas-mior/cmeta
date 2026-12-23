@@ -1752,7 +1752,7 @@ free_tokenization(Tokenization *tokenization) {
     ARRAY_FREE(tokenization->matching_delimiter);
     free2(tokenization->line_starts,
           tokenization->line_capacity*SIZEOF(*tokenization->line_starts));
-    free2(tokenization->owned_text, (int64)tokenization->text_len + 1);
+    free2(tokenization->owned_text, tokenization->text_len + 1);
 
     tokenization->text = NULL;
     tokenization->text_len = 0;

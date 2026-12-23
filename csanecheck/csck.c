@@ -532,7 +532,7 @@ csane_run(int32 argc, char **argv) {
                 c_preprocessor_analysis_free(&pp);
                 free_tokenization(&tokens);
                 if (!borrowed_source) {
-                    free2(source, (int64)len + 1);
+                    free2(source, len + 1);
                 }
                 in_result_analyze = 2;
                 break;
@@ -544,7 +544,7 @@ csane_run(int32 argc, char **argv) {
                 c_preprocessor_analysis_free(&pp);
                 free_tokenization(&tokens);
                 if (!borrowed_source) {
-                    free2(source, (int64)len + 1);
+                    free2(source, len + 1);
                 }
                 in_result_analyze = 2;
                 break;
@@ -557,7 +557,7 @@ csane_run(int32 argc, char **argv) {
                 c_preprocessor_analysis_free(&pp);
                 free_tokenization(&tokens);
                 if (!borrowed_source) {
-                    free2(source, (int64)len + 1);
+                    free2(source, len + 1);
                 }
                 in_result_analyze = 2;
                 break;
@@ -684,7 +684,7 @@ csane_run(int32 argc, char **argv) {
             c_preprocessor_analysis_free(&pp);
             free_tokenization(&tokens);
             if (!borrowed_source) {
-                free2(source, (int64)len + 1);
+                free2(source, len + 1);
             }
 
             if (violations > 0 || (in_options->strict_parse && issues > 0)
