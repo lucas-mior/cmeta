@@ -400,6 +400,66 @@ csane_call_previous(CsaneFile *file, TokenRange range, int32 before) {
 }
 
 static bool
+csane_call_declaration_word(Token *token) {
+    return token->kind == TOKEN_IDENT
+           && !TOKEN_IS(token, "return") && !TOKEN_IS(token, "else")
+           && !TOKEN_IS(token, "do") && !TOKEN_IS(token, "case")
+           && !TOKEN_IS(token, "goto") && !TOKEN_IS(token, "sizeof");
+}
+
+/* Upper case names are probably macros. All pieces of a pasted name count, so
+ * run_##KIND is not upper case. */
+static bool
+csane_call_upper_case(CsaneFile *file, TokenRange range, int32 name) {
+    Token *tokens = file->tokens->tokens;
+
+    while (name >= range.first) {
+        int32 paste = csane_call_previous(file, range, name);
+
+        if (csane_name_kind(&tokens[name]) != CSANE_NAME_MACRO) {
+            return false;
+        }
+        if (paste < range.first || !TOKEN_IS(&tokens[paste], "##")) {
+            return true;
+        }
+        name = csane_call_previous(file, range, paste);
+    }
+    return false;
+}
+
+/* Function headers in a macro replacement are not top-level items. There, a
+ * name, possibly pasted, is declared if a type comes before it. */
+static bool
+csane_call_macro_declarator(CsaneFile *file, TokenRange range, int32 name) {
+    Token *tokens = file->tokens->tokens;
+    int32 before = csane_call_previous(file, range, name);
+    int32 type;
+
+    while (before >= range.first && TOKEN_IS(&tokens[before], "##")) {
+        before = csane_call_previous(file, range, before);
+        before = csane_call_previous(file, range, before);
+    }
+    type = before;
+    while (type >= range.first && TOKEN_IS(&tokens[type], "*")) {
+        type = csane_call_previous(file, range, type);
+    }
+    if (type < range.first || !csane_call_declaration_word(&tokens[type])) {
+        return false;
+    }
+    if (type == before || csane_type_name(&tokens[type])) {
+        return true;
+    }
+
+    /* Distinguish 'T *name(' from the product 'x = a*name('. */
+    before = csane_call_previous(file, range, type);
+    return before < range.first
+           || csane_call_declaration_word(&tokens[before])
+           || TOKEN_IS(&tokens[before], ";")
+           || TOKEN_IS(&tokens[before], "{")
+           || TOKEN_IS(&tokens[before], "}");
+}
+
+static bool
 csane_call_string(Token *token) {
     int32 quote;
 
@@ -1713,12 +1773,20 @@ csane_calls_token_check(CsaneFile *file) {
                 char c = call_tokens->text[j];
                 if (c == '\n') {
                     newline = true;
-                } else if (c != '\r' && c != ' ' && c != '\t') {
+                } else if (c != '\r' && c != ' ' && c != '\t'
+                           && (!macro || c != '\\')) {
                     plain = false;
                     break;
                 }
             }
-            if (newline && plain) {
+            if (newline && plain && macro) {
+                if (!csane_call_upper_case(file, local.range, name)
+                    && !csane_call_macro_declarator(file, local.range, name)) {
+                    csane_rule_issue(file, call_tokens->tokens[_i9_open].offset,
+                                     SL("FMT-CALL-FIRST-MACRO"),
+                                     "call breaks before the first argument");
+                }
+            } else if (newline && plain) {
                 struct StrFlex *rule;
                 bool top_macro;
                 bool _i8_result;
@@ -1741,7 +1809,7 @@ csane_calls_token_check(CsaneFile *file) {
                     goto _i8_done;
                     _i8_done: ;
                 } while (false);
-                top_macro = !macro && _i8_result;
+                top_macro = _i8_result;
                 rule = top_macro ? SFLIT("FMT-CALL-FIRST-TOPLEVEL")
                                  : SFLIT("FMT-CALL-FIRST");
 
