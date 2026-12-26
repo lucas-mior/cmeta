@@ -370,7 +370,7 @@ csane_join_path(char *root, int32 a, char *name, int32 b, int32 *path_len) {
 static bool
 csane_exists(char *path, int32 path_len) {
     struct stat st;
-    ASSERT(path[path_len] == '\0');
+    ASSERT_EQ(path[path_len], '\0');
     return stat(path, &st) == 0;
 }
 
@@ -865,6 +865,7 @@ static StrFlex *csane_known_rules[] = {
     SFLIT("STYLE-ASSERT-ASSIGN"),
     SFLIT("STYLE-ASSERT-BOOL-INIT"),
     SFLIT("STYLE-ASSERT-REL"),
+    SFLIT("STYLE-ASSERT-EQ"),
     SFLIT("STYLE-ASSERT-ARRAY-LEN"),
     SFLIT("STYLE-ASSERT-STREQUAL"),
     SFLIT("STYLE-ASSERT-BOUNDS"),

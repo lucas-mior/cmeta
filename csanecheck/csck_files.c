@@ -158,7 +158,7 @@ csane_discovery_defaults(CsanePaths *roots, CsanePaths *skip_dirs) {
 static bool
 csane_discovered_directory(char *path, int32 path_len) {
     struct stat st;
-    ASSERT(path[path_len] == '\0');
+    ASSERT_EQ(path[path_len], '\0');
 #if OS_WINDOWS
     if (stat(path, &st) != 0) {
 #else
@@ -299,7 +299,7 @@ csane_collect_file_list(CsanePaths *paths, char *filename, int32 filename_len) {
     bool ok = true;
     int32 start = 0;
 
-    ASSERT(filename[filename_len] == '\0');
+    ASSERT_EQ(filename[filename_len], '\0');
     len = read_entire_file(filename, &text);
 
     if (len < 0 || text == NULL) {

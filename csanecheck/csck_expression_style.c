@@ -873,9 +873,8 @@ csane_style_array_len_call(CsaneTokenView *view, TokenRange range) {
     return close >= 0 && csane_tokens_next(&local, close) >= range.end;
 }
 
-/* ASSERT_EQ prints both values. Other equalities are not reported, because
- * it is not meant for enums and pointers. */
-static void
+/* ASSERT_EQ prints both values. */
+static bool
 csane_style_assert_array_len(CsaneFile *file, CsaneTokenView *view,
                              int32 name, int32 open) {
     TokenRange args[1];
@@ -886,17 +885,17 @@ csane_style_assert_array_len(CsaneFile *file, CsaneTokenView *view,
     int32 equal;
 
     if (csane_tokens_arguments(view, open, args, 1) != 1) {
-        return;
+        return false;
     }
 
     condition = csane_tokens_unwrap(view, args[0]);
     if (!csane_tokens_subview(&expression, view, condition)) {
-        return;
+        return false;
     }
 
     equal = csane_tokens_top_level(&expression, condition.first - 1, SL("=="));
-    if (equal >= condition.end) {
-        return;
+    if (equal < 0 || equal >= condition.end) {
+        return false;
     }
 
     left = (TokenRange){condition.first, equal};
@@ -909,7 +908,262 @@ csane_style_assert_array_len(CsaneFile *file, CsaneTokenView *view,
                          SL("STYLE-ASSERT-ARRAY-LEN"),
                          "use ASSERT_EQ(ARRAY_LEN(array), count) instead of "
                          "ASSERT(ARRAY_LEN(array) == count)");
+        return true;
     }
+    return false;
+}
+
+/* Whether this file, or another one of its translation units, declares the
+ * name as described by the marker (see csane_declared_names). */
+static bool
+csane_style_declared(CsaneFile *file, CsaneIncludeName *names,
+                     char *marker, Token *token) {
+    char name[256];
+    int32 len = strlen32(marker) + token->len;
+
+    if (len >= SIZEOF(name)) {
+        return false;
+    }
+
+    SNPRINTF(name, "%s%.*s", marker, token->len, token->text);
+    for (int32 i = 0; i < ARRAY_LEN(names); i += 1) {
+        if (STREQUAL(file->tokens->text + names[i].offset, names[i].len,
+                     name, len)) {
+            return true;
+        }
+    }
+    return csane_file_foreign_ref(file, name, len);
+}
+
+/* The only token of an operand, ignoring parentheses and a sign, or -1. */
+static int32
+csane_style_single_token(CsaneTokenView *view, TokenRange range) {
+    CsaneTokenView local;
+    Token *tokens = view->tokens->tokens;
+    int32 i;
+
+    range = csane_tokens_unwrap(view, range);
+    if (!csane_tokens_subview(&local, view, range)) {
+        return -1;
+    }
+
+    i = csane_tokens_next(&local, range.first - 1);
+    if (i < range.end
+        && (TOKEN_IS(&tokens[i], "-") || TOKEN_IS(&tokens[i], "+"))) {
+        i = csane_tokens_next(&local, i);
+    }
+    if (i >= range.end || csane_tokens_next(&local, i) < range.end) {
+        return -1;
+    }
+    return i;
+}
+
+/* An uppercase name may be a constant of an enum not created with xenums.c,
+ * or of a bitflags one, unless it is known to be a numeric macro. */
+static bool
+csane_style_enum_constant(CsaneFile *file, CsaneIncludeName *names,
+                          Token *token) {
+    return csane_token_macro_name(token)
+           && !csane_style_declared(file, names, " ", token);
+}
+
+/* ASSERT_EQ is not meant for enums, does not compile for most pointers,
+ * compares the contents of strings, and always fails if only one operand is a
+ * bool: conditions have type int. Recognize the operands known as such. */
+static bool
+csane_style_not_for_assert_eq(CsaneFile *file, CsaneTokenView *view,
+                              CsaneIncludeName *names, TokenRange range) {
+    CsaneTokenView local;
+    Token *tokens = view->tokens->tokens;
+    int32 previous = -1;
+    int32 i;
+
+    range = csane_tokens_unwrap(view, range);
+    if (!csane_tokens_subview(&local, view, range)) {
+        return false;
+    }
+
+    i = csane_tokens_next(&local, range.first - 1);
+    if (i < range.end
+        && (TOKEN_IS(&tokens[i], "&") || TOKEN_IS(&tokens[i], "!"))) {
+        return true;
+    }
+
+    while (i < range.end) {
+        int32 next = csane_tokens_next(&local, i);
+
+        if (TOKEN_IS(&tokens[i], "==") || TOKEN_IS(&tokens[i], "!=")
+            || TOKEN_IS(&tokens[i], "<") || TOKEN_IS(&tokens[i], "<=")
+            || TOKEN_IS(&tokens[i], ">") || TOKEN_IS(&tokens[i], ">=")
+            || TOKEN_IS(&tokens[i], "&&") || TOKEN_IS(&tokens[i], "||")) {
+            return true;
+        }
+
+        if (token_is_open_delimiter(&tokens[i])) {
+            int32 close = csane_tokens_match(&local, i);
+
+            if (close < 0) {
+                return false;
+            }
+
+            /* A cast such as (char *)x or (enum Kind)x. */
+            if (TOKEN_IS(&tokens[i], "(")
+                && (previous < 0 || tokens[previous].kind != TOKEN_IDENT)
+                && (TOKEN_IS(&tokens[next], "enum")
+                    || TOKEN_IS(&tokens[csane_tokens_previous(&local, close)],
+                                "*"))) {
+                return true;
+            }
+
+            previous = close;
+            i = csane_tokens_next(&local, close);
+            continue;
+        }
+        if (tokens[i].kind == TOKEN_IDENT
+            && !(next < range.end && (TOKEN_IS(&tokens[next], ".")
+                                      || TOKEN_IS(&tokens[next], "->")))) {
+            bool indexed = next < range.end && TOKEN_IS(&tokens[next], "[");
+            bool called = next < range.end && TOKEN_IS(&tokens[next], "(");
+            bool dereferenced = false;
+
+            /* A leading * dereferences, others multiply. */
+            if (previous >= 0 && TOKEN_IS(&tokens[previous], "*")) {
+                dereferenced = csane_tokens_previous(&local, previous)
+                               < range.first;
+            }
+            if (csane_token_macro_name(&tokens[i])) {
+                if (!called && !indexed
+                    && csane_style_enum_constant(file, names, &tokens[i])) {
+                    return true;
+                }
+            } else if (csane_style_declared(file, names, " ", &tokens[i])
+                       || csane_style_declared(file, names, "\n",
+                                               &tokens[i])) {
+                return true;
+            }
+            if (!indexed && !dereferenced
+                && (csane_style_declared(file, names, "*", &tokens[i])
+                    || csane_style_declared(file, names, "*\n",
+                                            &tokens[i]))) {
+                return true;
+            }
+        }
+        previous = i;
+        i = next;
+    }
+    return false;
+}
+
+/* A single equality should print its operands. NULL checks and constants of
+ * enums not created with xenums.c are allowed. An uppercase constant with
+ * unknown declaration may belong to such an enum, so it is not reported. */
+static void
+csane_style_assert_eq(CsaneFile *file, CsaneTokenView *view,
+                      int32 name, int32 open, CsaneIncludeName **names) {
+    TokenRange args[1];
+    TokenRange condition;
+    TokenRange operands[2];
+    CsaneTokenView expression;
+    Token *tokens = view->tokens->tokens;
+    int32 equal = -1;
+    int32 i;
+    bool literal = false;
+    bool maybe_enum = false;
+    char *message = "use ASSERT_EQ(a, b) instead of ASSERT(a == b)";
+
+    if (csane_tokens_arguments(view, open, args, 1) != 1) {
+        return;
+    }
+
+    condition = csane_tokens_unwrap(view, args[0]);
+    if (!csane_tokens_subview(&expression, view, condition)) {
+        return;
+    }
+
+    i = csane_tokens_next(&expression, condition.first - 1);
+    while (i < condition.end) {
+        Token *token = &tokens[i];
+
+        /* Operators of lower precedence are the condition themselves. */
+        if (TOKEN_IS(token, "&&") || TOKEN_IS(token, "||")
+            || TOKEN_IS(token, "?") || TOKEN_IS(token, ":")
+            || TOKEN_IS(token, "=") || TOKEN_IS(token, "|")
+            || TOKEN_IS(token, "^") || TOKEN_IS(token, "!=")
+            || (TOKEN_IS(token, "&") && equal >= 0
+                && csane_tokens_previous(&expression, i) != equal)) {
+            return;
+        }
+
+        if (TOKEN_IS(token, "==")) {
+            if (equal >= 0) {
+                return;
+            }
+
+            equal = i;
+        }
+        if (token_is_open_delimiter(token)) {
+            i = csane_tokens_match(&expression, i);
+            if (i < 0) {
+                return;
+            }
+        }
+        i = csane_tokens_next(&expression, i);
+    }
+    if (equal < 0) {
+        return;
+    }
+
+    operands[0] = (TokenRange){condition.first, equal};
+    operands[1] = (TokenRange){equal + 1, condition.end};
+    for (int32 j = 0; j < LENGTH(operands); j += 1) {
+        int32 single = csane_style_single_token(&expression, operands[j]);
+
+        if (single < 0) {
+            continue;
+        }
+        if (TOKEN_IS(&tokens[single], "NULL")
+            || TOKEN_IS(&tokens[single], "true")
+            || TOKEN_IS(&tokens[single], "false")) {
+            return;
+        }
+        if (tokens[single].kind == TOKEN_LITERAL
+            && !csane_string_literal_token(&tokens[single])) {
+            /* ASSERT_EQ does not support integers above LLONG_MAX. */
+            if (strtoull(tokens[single].text, NULL, 0) > LLONG_MAX) {
+                return;
+            }
+            literal = true;
+        }
+    }
+
+    if (ARRAY_LEN(*names) == 0) {
+        csane_declared_names(file->tokens, file->preprocessor, names);
+    }
+    for (int32 j = 0; j < LENGTH(operands); j += 1) {
+        int32 single = csane_style_single_token(&expression, operands[j]);
+
+        if (single >= 0
+            && csane_style_declared(file, *names, "(", &tokens[single])) {
+            message = "use ASSERT_EQ_ENUM(value, ENUM_CONSTANT) instead "
+                      "of ASSERT(value == ENUM_CONSTANT)";
+            maybe_enum = false;
+            break;
+        }
+        if (single >= 0
+            && csane_style_enum_constant(file, *names, &tokens[single])) {
+            return;
+        }
+        if (!literal
+            && csane_style_not_for_assert_eq(file, &expression, *names,
+                                             operands[j])) {
+            maybe_enum = true;
+        }
+    }
+    if (maybe_enum) {
+        return;
+    }
+
+    csane_rule_issue(file, tokens[name].offset, SL("STYLE-ASSERT-EQ"), message);
     return;
 }
 
@@ -2228,6 +2482,7 @@ csane_expression_style_check(CsaneFile *file) {
     Tokenization *tokens = file->tokens;
     int32 unclosed_brace = -1; /* Computed for the first guarded call. */
     int32 int64_token = -1; /* First int64 token after the current call. */
+    CsaneIncludeName *declared_names = NULL; /* For the first equality. */
 
     csane_member_depth_check(file);
     for (int32 i = 0; i < ARRAY_LEN(tokens->tokens); i += 1) {
@@ -2374,7 +2629,10 @@ csane_expression_style_check(CsaneFile *file) {
             }
             if (TOKEN_IS(token, "ASSERT")) {
                 csane_style_assert_strequal(file, &local, i, next);
-                csane_style_assert_array_len(file, &local, i, next);
+                if (!csane_style_assert_array_len(file, &local, i, next)) {
+                    csane_style_assert_eq(file, &local, i, next,
+                                          &declared_names);
+                }
                 if (!csane_style_assert_tolerance(file, &local, i, next)) {
                     csane_style_assert_rel(file, &local, i, next);
                 }
@@ -2430,6 +2688,7 @@ csane_expression_style_check(CsaneFile *file) {
             }
         }
     }
+    ARRAY_FREE(declared_names);
     /* Count operands have non-negative meaning: use > 0, not != 0.
      * Also match reverse comparisons and parenthesized members. */
     for (int32 i = 0; i < ARRAY_LEN(tokens->tokens); i += 1) {

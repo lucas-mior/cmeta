@@ -176,6 +176,146 @@ csane_include_names_collect(CsaneIncludeNode *node, Tokenization *tokens) {
     return;
 }
 
+/* XEnum constants are the first arguments of the XX() entries. */
+static void
+csane_declared_xenum(Tokenization *tokens, TokenRange fields,
+                     CsaneIncludeName **names) {
+    for (int32 i = fields.first; i < fields.end; i += 1) {
+        int32 open;
+        int32 constant;
+        CsaneIncludeName name;
+
+        if (!TOKEN_IS(&tokens->tokens[i], "XX")) {
+            continue;
+        }
+        open = tokenization_next_significant(tokens, i);
+        if (open >= fields.end || !TOKEN_IS(&tokens->tokens[open], "(")) {
+            continue;
+        }
+        constant = open + 1;
+        if (constant >= fields.end
+            || tokens->tokens[constant].kind != TOKEN_IDENT) {
+            continue;
+        }
+        name.offset = tokens->tokens[open].offset;
+        name.len = tokens->tokens[constant].len + 1;
+        ARRAY_PUSH(*names, name);
+    }
+    return;
+}
+
+/* What a declaration says about a name, kept as the source text that starts
+ * at the character before the name so that it never equals a plain name:
+ *   "*name" pointer, " name" enum object (or function),
+ *   "(NAME" constant of a non-bitflags XEnum, " NAME" numeric macro. */
+void
+csane_declared_names(Tokenization *tokens, CPreprocessorAnalysis *pp,
+                     CsaneIncludeName **names) {
+    CPreprocessorDefine fields = {0};
+    bool has_fields = false;
+    bool bitflags = true;
+
+    for (int32 i = 0; i < ARRAY_LEN(tokens->tokens); i += 1) {
+        Token *token = &tokens->tokens[i];
+        int32 previous;
+        int32 type;
+        CsaneIncludeName name;
+
+        if (token->kind != TOKEN_IDENT) {
+            continue;
+        }
+        previous = tokenization_previous_significant(tokens, i);
+        if (previous < 0) {
+            continue;
+        }
+        type = tokenization_previous_significant(tokens, previous);
+        if (TOKEN_IS(&tokens->tokens[previous], "*")) {
+            while (type >= 0 && TOKEN_IS(&tokens->tokens[type], "*")) {
+                type = tokenization_previous_significant(tokens, type);
+            }
+            if (type < 0 || !csane_type_name(&tokens->tokens[type])) {
+                continue;
+            }
+            name.offset = tokens->tokens[previous].offset;
+        } else if (tokens->tokens[previous].kind == TOKEN_IDENT && type >= 0
+                   && TOKEN_IS(&tokens->tokens[type], "enum")) {
+            name.offset = token->offset - 1;
+        } else {
+            continue;
+        }
+        name.len = token->offset + token->len - name.offset;
+        ARRAY_PUSH(*names, name);
+    }
+
+    for (int32 i = 0; i < ARRAY_LEN(pp->directives); i += 1) {
+        CPreprocessorDirective *directive = &pp->directives[i];
+        CPreprocessorDefine define;
+        Token *name_token;
+        int32 value;
+
+        if (directive->kind == C_PREPROCESSOR_DIRECTIVE_INCLUDE) {
+            value = tokenization_next_significant(tokens,
+                                                  directive->keyword_token);
+            if (value >= directive->tokens.end
+                || !ENDS_WITH(tokens->tokens[value].text,
+                              tokens->tokens[value].len, "xenums.c\"")) {
+                continue;
+            }
+            if (has_fields && !bitflags) {
+                csane_declared_xenum(tokens, fields.replacement, names);
+            }
+            has_fields = false;
+            bitflags = true;
+            continue;
+        }
+        if (directive->kind != C_PREPROCESSOR_DIRECTIVE_DEFINE
+            || !c_preprocessor_define_info(tokens, directive, &define)
+            || define.function_like) {
+            continue;
+        }
+
+        name_token = &tokens->tokens[define.name_token];
+        if (token_range_is_empty(tokens, define.replacement)) {
+            continue;
+        }
+        value = token_range_first_significant(tokens, define.replacement);
+        if (TOKEN_IS(name_token, "ENUM_BITFLAGS")) {
+            bitflags = !TOKEN_IS(&tokens->tokens[value], "0");
+        } else if (TOKEN_IS(name_token, "ENUM_FIELDS")) {
+            has_fields = true;
+            fields = define;
+            /* The fields may be listed by another macro of this file. */
+            for (int32 j = 0; j < i; j += 1) {
+                CPreprocessorDefine list;
+
+                if (c_preprocessor_define_info(tokens, &pp->directives[j],
+                                               &list)
+                    && token_is_ptr_len(&tokens->tokens[list.name_token],
+                                        tokens->tokens[value].text,
+                                        tokens->tokens[value].len)) {
+                    fields = list;
+                }
+            }
+        } else {
+            CsaneIncludeName name = {
+                .offset = name_token->offset - 1,
+                .len = name_token->len + 1,
+            };
+
+            while (value < define.replacement.end
+                   && (TOKEN_IS(&tokens->tokens[value], "(")
+                       || TOKEN_IS(&tokens->tokens[value], "-"))) {
+                value = tokenization_next_significant(tokens, value);
+            }
+            if (value < define.replacement.end
+                && token_is_number(&tokens->tokens[value])) {
+                ARRAY_PUSH(*names, name);
+            }
+        }
+    }
+    return;
+}
+
 #if OS_UNIX
 static bool
 csane_include_node_unchanged(CsaneIncludeNode *node) {
@@ -253,6 +393,7 @@ csane_scan_names_recover(CsaneIncludeNode *node) {
     char *source = NULL;
     int32 length = read_entire_file(node->path, &source);
     Tokenization tokens;
+    CPreprocessorAnalysis pp = {0};
 
     if (length < 0 || source == NULL) {
         return false;
@@ -264,7 +405,10 @@ csane_scan_names_recover(CsaneIncludeNode *node) {
     }
 
     tokens = tokenize(source, length);
+    c_preprocessor_analysis_init(&pp, &tokens);
     csane_include_names_collect(node, &tokens);
+    csane_declared_names(&tokens, &pp, &node->names);
+    c_preprocessor_analysis_free(&pp);
     free_tokenization(&tokens);
     node->source = source;
     node->source_len = length;
@@ -485,6 +629,7 @@ csane_include_graph_scan(CsaneIncludeGraph *graph, int32 index) {
                                      name_len, conditional, c_include);
     }
     csane_include_names_collect(&graph->nodes[index], &tokens);
+    csane_declared_names(&tokens, &pp, &graph->nodes[index].names);
     graph->nodes[index].source = source;
     graph->nodes[index].source_len = length;
 #if OS_UNIX
@@ -789,20 +934,24 @@ csane_graph_foreign_ref(CsaneIncludeGraph *graph, int32 definition,
     uint32 mask;
     uint32 slot;
     CsaneIncludeNameEntry *found = NULL;
+    bool unknown;
 
     if (graph == NULL) {
         return false;
     }
 
+    /* Without the source, a plain name may be referenced, but nothing is
+     * known about its declaration (see csane_declared_names). */
+    unknown = name == NULL || name_len <= 0 || char_is_identifier_body(name[0]);
     graph->ref_queries += 1;
     if (definition < 0 || definition >= ARRAY_LEN(graph->nodes)) {
-        return true; /* Do not assert locality for an unindexed file. */
+        return unknown; /* Do not assert locality for an unindexed file. */
     }
 
     owner = &graph->nodes[definition];
     /* An unknown .c inclusion in the owner's unit could contain a reference. */
-    if (owner->unit_has_unresolved || graph->scan_load_failed) {
-        return true;
+    if ((owner->unit_has_unresolved && unknown) || graph->scan_load_failed) {
+        return unknown;
     }
     if (ARRAY_LEN(owner->units) == 0 || name == NULL || name_len <= 0) {
         return false;
@@ -841,7 +990,7 @@ csane_graph_foreign_ref(CsaneIncludeGraph *graph, int32 definition,
                 }
                 if (!csane_scan_names_recover(node)) {
                     graph->scan_load_failed = true;
-                    return true;
+                    return unknown;
                 }
             }
 #endif

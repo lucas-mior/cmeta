@@ -419,6 +419,8 @@ void csane_rule_issue(CsaneFile *, int32 offset, char *code, int32 code_len,
 
 bool csane_include_graph_build(CsaneIncludeGraph *, CsanePaths *);
 void csane_include_graph_free(CsaneIncludeGraph *);
+void csane_declared_names(Tokenization *, CPreprocessorAnalysis *,
+                          CsaneIncludeName **);
 int32 csane_include_graph_find(CsaneIncludeGraph *, char *);
 CsaneIncludeReachability csane_include_graph_reach(CsaneIncludeGraph *,
                                                    int32 from, int32 to);
