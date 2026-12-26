@@ -2021,6 +2021,7 @@ test_tokenize_default(void) {
     test_assert_token(&line.tokens[14], TOKEN_SPACE, " ", 20);
     test_assert_token(&line.tokens[15], TOKEN_COMMENT, "// c", 21);
     test_assert_token(&line.tokens[16], TOKEN_NEWLINE, "\n", 25);
+
     free_tokenization(&line);
     return;
 }
