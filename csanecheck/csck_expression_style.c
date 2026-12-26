@@ -845,6 +845,74 @@ csane_style_integer_operand(CsaneTokenView *view, TokenRange range) {
     return literal;
 }
 
+/* Whether the complete expression is a single ARRAY_LEN(...) call. */
+static bool
+csane_style_array_len_call(CsaneTokenView *view, TokenRange range) {
+    CsaneTokenView local;
+    int32 call;
+    int32 open;
+    int32 close;
+
+    range = csane_tokens_unwrap(view, range);
+    if (!csane_tokens_subview(&local, view, range)) {
+        return false;
+    }
+
+    call = csane_tokens_next(&local, range.first - 1);
+    if (call >= range.end
+        || !TOKEN_IS(&view->tokens->tokens[call], "ARRAY_LEN")) {
+        return false;
+    }
+
+    open = csane_tokens_next(&local, call);
+    if (open >= range.end || !TOKEN_IS(&view->tokens->tokens[open], "(")) {
+        return false;
+    }
+
+    close = csane_tokens_match(&local, open);
+    return close >= 0 && csane_tokens_next(&local, close) >= range.end;
+}
+
+/* ASSERT_EQ prints both values. Other equalities are not reported, because
+ * it is not meant for enums and pointers. */
+static void
+csane_style_assert_array_len(CsaneFile *file, CsaneTokenView *view,
+                             int32 name, int32 open) {
+    TokenRange args[1];
+    TokenRange condition;
+    TokenRange left;
+    TokenRange right;
+    CsaneTokenView expression;
+    int32 equal;
+
+    if (csane_tokens_arguments(view, open, args, 1) != 1) {
+        return;
+    }
+
+    condition = csane_tokens_unwrap(view, args[0]);
+    if (!csane_tokens_subview(&expression, view, condition)) {
+        return;
+    }
+
+    equal = csane_tokens_top_level(&expression, condition.first - 1, SL("=="));
+    if (equal >= condition.end) {
+        return;
+    }
+
+    left = (TokenRange){condition.first, equal};
+    right = (TokenRange){equal + 1, condition.end};
+    if ((csane_style_array_len_call(&expression, left)
+         && csane_style_integer_operand(&expression, right) >= 0)
+        || (csane_style_integer_operand(&expression, left) >= 0
+            && csane_style_array_len_call(&expression, right))) {
+        csane_rule_issue(file, view->tokens->tokens[name].offset,
+                         SL("STYLE-ASSERT-ARRAY-LEN"),
+                         "use ASSERT_EQ(ARRAY_LEN(array), count) instead of "
+                         "ASSERT(ARRAY_LEN(array) == count)");
+    }
+    return;
+}
+
 /* A cast is redundant for ordinary call arguments only when int32/int64
  * casts a single integer literal. MAXOF/MINOF reject any integer-literal
  * cast, including other numeric types and typedefs. */
@@ -2306,6 +2374,7 @@ csane_expression_style_check(CsaneFile *file) {
             }
             if (TOKEN_IS(token, "ASSERT")) {
                 csane_style_assert_strequal(file, &local, i, next);
+                csane_style_assert_array_len(file, &local, i, next);
                 if (!csane_style_assert_tolerance(file, &local, i, next)) {
                     csane_style_assert_rel(file, &local, i, next);
                 }
