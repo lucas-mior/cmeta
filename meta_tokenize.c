@@ -2202,8 +2202,7 @@ test_token_range_navigation(void) {
 
     range = (TokenRange){-1, semicolon};
     ASSERT_EQ(token_range_next_significant(&tokenization, range, -1), -1);
-    ASSERT_EQ(token_range_previous_significant(&tokenization, range,
-                                               semicolon),
+    ASSERT_EQ(token_range_previous_significant(&tokenization, range, semicolon),
               -1);
     free_tokenization(&tokenization);
     return;
