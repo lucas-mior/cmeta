@@ -1844,7 +1844,7 @@ test_token_predicates(void) {
         .kind = TOKEN_SPACE, .text = " ", .len = 1,
     };
 
-    ASSERT(op.kind == TOKEN_OPERATOR);
+    ASSERT_EQ(op.kind, TOKEN_OPERATOR);
     ASSERT(!(punct.kind == TOKEN_OPERATOR));
     ASSERT(punct.kind == TOKEN_PUNCT);
     ASSERT(!(op.kind == TOKEN_PUNCT));
