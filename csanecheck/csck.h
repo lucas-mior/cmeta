@@ -50,6 +50,14 @@ typedef struct CsaneForbiddenWord {
     String message;
 } CsaneForbiddenWord;
 
+/* A line matching 'before' must be separated by an empty line from a next line
+ * matching 'after'. Each side holds a single regex. */
+typedef struct CsaneLineSeparation {
+    CsanePatterns before;
+    CsanePatterns after;
+    String message;
+} CsaneLineSeparation;
+
 typedef struct CsanePolicy {
     CsanePaths never_names;
     CsanePaths cbase_names;
@@ -64,6 +72,7 @@ typedef struct CsanePolicy {
     CsanePatterns typedef_exemptions;
     CsaneParamBreak *param_breaks;
     CsaneForbiddenWord *forbidden_words;
+    CsaneLineSeparation *line_separations;
     CsanePatterns zero_equalities;
     int32 default_columns;
     bool skip_project_config;

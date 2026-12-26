@@ -910,6 +910,144 @@ csane_rule_zero_equality(CsaneFile *file) {
     return;
 }
 
+/* Copy the source with comments and the contents of quoted literals blanked.
+ * Offsets are preserved. A comment spanning several lines becomes one line. */
+static char *
+csane_separation_code(Tokenization *tokens) {
+    char *code = xstrndup(tokens->text, tokens->text_len);
+    bool in_comment = false;
+
+    for (int32 i = 0; i < ARRAY_LEN(tokens->tokens); i += 1) {
+        Token *token = &tokens->tokens[i];
+        int32 start = token->offset;
+        int32 end = token->offset + token->len;
+
+        if (token->kind == TOKEN_COMMENT) {
+            if (!in_comment) {
+                in_comment = BEGINS_WITH(token->text, token->len, "/*");
+                start += 2;
+            }
+            if (in_comment && end - start >= 2
+                && code[end - 2] == '*' && code[end - 1] == '/') {
+                in_comment = false;
+            }
+            start = token->offset;
+        } else if (token->kind == TOKEN_LITERAL) {
+            int32 quote = literal_quote_idx(token->text, token->len, 0);
+
+            if (quote < 0) {
+                continue;
+            }
+            start += quote + 1;
+            end -= 1;
+        } else if (!in_comment) {
+            continue;
+        }
+        for (int32 j = start; j < end; j += 1) {
+            code[j] = ' ';
+        }
+    }
+    return code;
+}
+
+/* Spaces and line continuations: an empty line inside a macro definition still
+ * needs its backslash. */
+static bool
+csane_separation_blank(char c) {
+    return char_is_horizontal_space(c) || c == '\n' || c == '\\';
+}
+
+static int32
+csane_separation_skip(char *text, int32 start, int32 end) {
+    while (start < end && csane_separation_blank(text[start])) {
+        start += 1;
+    }
+    return start;
+}
+
+/* End of the line, extended while parentheses or brackets are open. An empty
+ * line or a directive ends it anyway, which limits unbalanced sources. */
+static int32
+csane_separation_line_end(char *code, int32 len, int32 start) {
+    int32 depth = 0;
+    int32 end;
+
+    for (end = start; end < len; end += 1) {
+        int32 next;
+
+        if (code[end] == '(' || code[end] == '[') {
+            depth += 1;
+        } else if (code[end] == ')' || code[end] == ']') {
+            depth -= 1;
+        }
+        if (code[end] != '\n') {
+            continue;
+        }
+        next = end + 1;
+        while (next < len && char_is_horizontal_space(code[next])) {
+            next += 1;
+        }
+        if (depth <= 0 || next >= len
+            || code[next] == '\n' || code[next] == '#') {
+            break;
+        }
+    }
+    return end;
+}
+
+/* Line pairs from separate-lines. Lines holding only comments are skipped, so
+ * they do not replace the empty line. */
+static void
+csane_rule_separate_lines(CsaneFile *file) {
+    CsaneLineSeparation *rules = file->policy->line_separations;
+    char *text = file->tokens->text;
+    int32 len = file->tokens->text_len;
+    int32 end;
+    int32 previous = -1;
+    int32 previous_len = 0;
+    char *code;
+
+    if (ARRAY_LEN(rules) <= 0
+        || csane_calls_generated(file->path, file->path_len)) {
+        return;
+    }
+
+    code = csane_separation_code(file->tokens);
+    for (int32 start = 0; start < len; start = end + 1) {
+        int32 first;
+        int32 last;
+
+        end = csane_separation_line_end(code, len, start);
+        first = csane_separation_skip(code, start, end);
+        if (first >= end) {
+            if (csane_separation_skip(text, start, end) >= end) {
+                previous = -1;
+            }
+            continue;
+        }
+
+        last = end;
+        while (csane_separation_blank(code[last - 1])) {
+            last -= 1;
+        }
+        code[last] = '\0';
+        for (int32 i = 0; previous >= 0 && i < ARRAY_LEN(rules); i += 1) {
+            if (csane_policy_match(&rules[i].before,
+                                   code + previous, previous_len)
+                && csane_policy_match(&rules[i].after,
+                                      code + first, last - first)) {
+                csane_rule_issue(file, first, SL("FMT-SEPARATE-LINES"),
+                                 rules[i].message.data);
+                break;
+            }
+        }
+        previous = first;
+        previous_len = last - first;
+    }
+    free2(code, len + 1);
+    return;
+}
+
 /* Analysis passes require only the source and its local token structures.
  * The ordering within each pass retains
  * the legacy dispatch order and its rule-specific exemptions. */
@@ -933,6 +1071,8 @@ static CsaneRule csane_rules[] = {
     {SL("STYLE-FORBIDDEN-WORD"), csane_rule_forbidden_words,
      CSANE_PASS_TOKEN, CSANE_TARGET_LINES, false},
     {SL("STYLE-ZERO-EQUALITY"), csane_rule_zero_equality,
+     CSANE_PASS_TOKEN, CSANE_TARGET_LINES, false},
+    {SL("FMT-SEPARATE-LINES"), csane_rule_separate_lines,
      CSANE_PASS_TOKEN, CSANE_TARGET_LINES, false},
     {SL("CONTROL"), csane_control_check, CSANE_PASS_TOKEN,
      CSANE_TARGET_CONTROL, false},

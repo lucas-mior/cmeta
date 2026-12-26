@@ -654,6 +654,14 @@ csane_forbidden_word_free(CsaneForbiddenWord *rule) {
     return;
 }
 
+static void
+csane_line_separation_free(CsaneLineSeparation *rule) {
+    csane_patterns_free(&rule->before);
+    csane_patterns_free(&rule->after);
+    str_free(&rule->message);
+    return;
+}
+
 void
 csane_policy_free(CsanePolicy *policy) {
     csane_paths_free(&policy->never_names);
@@ -679,6 +687,10 @@ csane_policy_free(CsanePolicy *policy) {
         csane_forbidden_word_free(&policy->forbidden_words[i]);
     }
     ARRAY_FREE(policy->forbidden_words);
+    for (int32 i = 0; i < ARRAY_LEN(policy->line_separations); i += 1) {
+        csane_line_separation_free(&policy->line_separations[i]);
+    }
+    ARRAY_FREE(policy->line_separations);
     *policy = (CsanePolicy){0};
     return;
 }
@@ -888,6 +900,7 @@ static StrFlex *csane_known_rules[] = {
     SFLIT("FMT-OPEN-BRACE-NEWLINE"),
     SFLIT("FMT-CASE-NEWLINE"),
     SFLIT("FMT-EARLY-RETURN-NEWLINE"),
+    SFLIT("FMT-SEPARATE-LINES"),
     SFLIT("STYLE-INCDEC"),
     SFLIT("STYLE-FORBIDDEN-WORD"),
     SFLIT("STYLE-ZERO-EQUALITY"),
@@ -1001,6 +1014,28 @@ csane_policy_add_word(CsanePolicy *policy,
     }
 
     ARRAY_PUSH(policy->forbidden_words, rule);
+    return true;
+}
+
+/* Add the operands of separate-lines: REGEX REGEX */
+static bool
+csane_policy_add_separation(CsanePolicy *policy,
+                            char *before, int32 before_len,
+                            char *after, int32 after_len) {
+    CsaneLineSeparation rule = {0};
+
+    if (!csane_policy_add_regex(&rule.before, before, before_len,
+                                NULL, 0, NULL, 0, 0)
+        || !csane_policy_add_regex(&rule.after, after, after_len,
+                                   NULL, 0, NULL, 0, 0)) {
+        csane_line_separation_free(&rule);
+        return false;
+    }
+
+    str_printf(&rule.message,
+               "add an empty line between lines matching '%.*s' and '%.*s'",
+               before_len, before, after_len, after);
+    ARRAY_PUSH(policy->line_separations, rule);
     return true;
 }
 
@@ -1129,6 +1164,11 @@ csane_policy_config(CsanePolicy *policy, char *filename, int32 filename_len) {
                 valid = csane_policy_add_regex(&policy->zero_equalities,
                                                first, first_len,
                                                NULL, 0, NULL, 0, 0);
+            } else if (STREQUAL(key, key_len, "separate-lines")
+                       && first && second && (extra == NULL)) {
+                valid = csane_policy_add_separation(policy,
+                                                    first, first_len,
+                                                    second, second_len);
             } else if (STREQUAL(key, key_len, "never-use")
                        && csane_identifier(first, first_len)
                        && (second == NULL)) {
