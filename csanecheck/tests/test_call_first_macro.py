@@ -69,6 +69,13 @@ class CallFirstMacroTests(unittest.TestCase):
         self.check(self.macro("    RUN(", "        run(", "            A))"),
                    [(3, RULE)])
 
+    def test_builtins_are_accepted(self):
+        for call in ("x = __builtin_choose_expr(", "__builtin_##KIND("):
+            with self.subTest(call=call):
+                self.check(self.macro("    " + call, "        A, 1)"), [])
+        self.check(self.macro("    my__builtin_run(", "        A, 1)"),
+                   [(2, RULE)])
+
     def test_accepted(self):
         self.check(self.macro("    x = run(A,", "            1);"), [])
         self.check(self.macro("    x =", "        run(A, 1);"), [])

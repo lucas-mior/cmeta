@@ -407,15 +407,18 @@ csane_call_declaration_word(Token *token) {
            && !TOKEN_IS(token, "goto") && !TOKEN_IS(token, "sizeof");
 }
 
-/* Upper case names are probably macros. All pieces of a pasted name count, so
- * run_##KIND is not upper case. */
+/* Compiler builtins and upper case names, which are probably macros. All pieces
+ * of a pasted name count, so run_##KIND is not upper case. */
 static bool
-csane_call_upper_case(CsaneFile *file, TokenRange range, int32 name) {
+csane_call_may_break_first(CsaneFile *file, TokenRange range, int32 name) {
     Token *tokens = file->tokens->tokens;
 
     while (name >= range.first) {
         int32 paste = csane_call_previous(file, range, name);
 
+        if (BEGINS_WITH(tokens[name].text, tokens[name].len, "__builtin_")) {
+            return true;
+        }
         if (csane_name_kind(&tokens[name]) != CSANE_NAME_MACRO) {
             return false;
         }
@@ -1780,7 +1783,7 @@ csane_calls_token_check(CsaneFile *file) {
                 }
             }
             if (newline && plain && macro) {
-                if (!csane_call_upper_case(file, local.range, name)
+                if (!csane_call_may_break_first(file, local.range, name)
                     && !csane_call_macro_declarator(file, local.range, name)) {
                     csane_rule_issue(file, call_tokens->tokens[_i9_open].offset,
                                      SL("FMT-CALL-FIRST-MACRO"),
