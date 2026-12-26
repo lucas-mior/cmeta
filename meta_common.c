@@ -469,7 +469,7 @@ test_c_member_ops(void) {
 
     ASSERT(C_MEMBER_OP_parse(SL(".")) == C_MEMBER_OP_DOT);
     ASSERT_EQ(C_MEMBER_OP_parse(SL("ARROW")), 0);
-    ASSERT(c_token_member_op(&token) == C_MEMBER_OP_ARROW);
+    ASSERT_EQ(c_token_member_op(&token), C_MEMBER_OP_ARROW);
 
     token = test_token(TOKEN_PUNCT, ".");
     ASSERT(c_token_member_op(&token) == C_MEMBER_OP_DOT);

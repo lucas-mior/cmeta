@@ -82,6 +82,18 @@ class AssertEqTests(unittest.TestCase):
         self.check(["*p == a", "p[0] == a", "p->len == a", "*p == 0"],
                    "ASSERT_EQ", parameters="struct S *p, int32 a")
 
+    def test_function_pointers(self):
+        before = ("typedef struct S {\n"
+                  "    void (*h)(int32 a);\n"
+                  "    int32 (*rows)[3];\n"
+                  "    int32 n;\n"
+                  "} S;\n")
+        self.check(["s->h == g", "g == s->h", "CB(s)->h == g",
+                    "fn == g"], None, before=before,
+                   parameters="S *s, void (*fn)(int32 a)")
+        self.check(["s->n == a", "CB(s)->n == a"], "ASSERT_EQ",
+                   before=before, parameters="S *s, int32 a")
+
     def test_enum_objects(self):
         self.check(["kind == b", "s->kind == other", "b == kind",
                     "get(a) == b", "a == (enum Kind)b"], None,

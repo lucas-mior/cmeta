@@ -204,9 +204,27 @@ csane_declared_xenum(Tokenization *tokens, TokenRange fields,
     return;
 }
 
+/* Whether the name is in the declarator (*name)(...). A call through a
+ * function pointer looks the same, and the name is a pointer there too. */
+static bool
+csane_declares_function_pointer(Tokenization *tokens, int32 open, int32 name) {
+    int32 count = ARRAY_LEN(tokens->tokens);
+    int32 close = tokenization_next_significant(tokens, name);
+    int32 params;
+
+    if (!TOKEN_IS(&tokens->tokens[open], "(") || close >= count
+        || !TOKEN_IS(&tokens->tokens[close], ")")) {
+        return false;
+    }
+
+    params = tokenization_next_significant(tokens, close);
+    return params < count && TOKEN_IS(&tokens->tokens[params], "(");
+}
+
 /* What a declaration says about a name, kept as the source text that starts
  * at the character before the name so that it never equals a plain name:
- *   "*name" pointer, " name" enum object (or function),
+ *   "*name" pointer or (*name)() function pointer,
+ *   " name" enum object (or function),
  *   "(NAME" constant of a non-bitflags XEnum, " NAME" numeric macro. */
 void
 csane_declared_names(Tokenization *tokens, CPreprocessorAnalysis *pp,
@@ -233,7 +251,9 @@ csane_declared_names(Tokenization *tokens, CPreprocessorAnalysis *pp,
             while (type >= 0 && TOKEN_IS(&tokens->tokens[type], "*")) {
                 type = tokenization_previous_significant(tokens, type);
             }
-            if (type < 0 || !csane_type_name(&tokens->tokens[type])) {
+            if (type < 0
+                || (!csane_type_name(&tokens->tokens[type])
+                    && !csane_declares_function_pointer(tokens, type, i))) {
                 continue;
             }
             name.offset = tokens->tokens[previous].offset;
