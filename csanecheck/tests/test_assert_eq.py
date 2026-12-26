@@ -68,6 +68,12 @@ class AssertEqTests(unittest.TestCase):
                     "a == 18446744073709551615ull"], None)
         self.check(["a == 0x7fffffffffffffffull"], "ASSERT_EQ")
 
+    def test_hashes(self):
+        self.check(["hash == b", "a == entry->hash", "name_hash == 0",
+                    "rapidhash(a, n) == b", "a == getHash(b)",
+                    "a == HASH(b)", "hashes[i] == b"], None)
+        self.check(["a == 'h' /* hash */", "has == b"], "ASSERT_EQ")
+
     def test_pointers(self):
         self.check(["p == q", "s->next == p", "p + 1 == q", "f(p) == p",
                     "&a == b", "a == (char *)b", "name(a) == b"], None,

@@ -1113,6 +1113,17 @@ csane_style_assert_eq(CsaneFile *file, CsaneTokenView *view,
         return;
     }
 
+    /* Hashes use all bits of unsigned integers, so they are often above
+     * LLONG_MAX, which ASSERT_EQ does not support. */
+    for (int32 j = condition.first; j < condition.end; j += 1) {
+        if (tokens[j].kind == TOKEN_IDENT
+            && (memmem64(tokens[j].text, tokens[j].len, SL("hash"))
+                || memmem64(tokens[j].text, tokens[j].len, SL("Hash"))
+                || memmem64(tokens[j].text, tokens[j].len, SL("HASH")))) {
+            return;
+        }
+    }
+
     operands[0] = (TokenRange){condition.first, equal};
     operands[1] = (TokenRange){equal + 1, condition.end};
     for (int32 j = 0; j < LENGTH(operands); j += 1) {
