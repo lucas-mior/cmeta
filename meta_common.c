@@ -419,12 +419,12 @@ static void
 test_c_assignment_ops(void) {
     Token token = test_token(TOKEN_OPERATOR, "+=");
 
-    ASSERT(C_ASSIGN_OP_parse(SL("=")) == C_ASSIGN_OP_ASSIGN);
-    ASSERT(C_ASSIGN_OP_parse(SL("%=")) == C_ASSIGN_OP_MOD);
-    ASSERT(C_ASSIGN_OP_parse(SL("<<=")) == C_ASSIGN_OP_SHL);
-    ASSERT(C_ASSIGN_OP_parse(SL(">>=")) == C_ASSIGN_OP_SHR);
+    ASSERT_EQ_ENUM(C_ASSIGN_OP_parse(SL("=")), C_ASSIGN_OP_ASSIGN);
+    ASSERT_EQ_ENUM(C_ASSIGN_OP_parse(SL("%=")), C_ASSIGN_OP_MOD);
+    ASSERT_EQ_ENUM(C_ASSIGN_OP_parse(SL("<<=")), C_ASSIGN_OP_SHL);
+    ASSERT_EQ_ENUM(C_ASSIGN_OP_parse(SL(">>=")), C_ASSIGN_OP_SHR);
     ASSERT_EQ(C_ASSIGN_OP_parse(SL("ADD")), 0);
-    ASSERT(c_token_assign_op(&token) == C_ASSIGN_OP_ADD);
+    ASSERT_EQ_ENUM(c_token_assign_op(&token), C_ASSIGN_OP_ADD);
 
     token = test_token(TOKEN_IDENT, "+=");
     ASSERT_EQ(c_token_assign_op(&token), 0);
@@ -435,11 +435,11 @@ static void
 test_c_binary_ops(void) {
     Token token = test_token(TOKEN_OPERATOR, "&&");
 
-    ASSERT(C_BINARY_OP_parse(SL("*")) == C_BINARY_OP_MUL);
-    ASSERT(C_BINARY_OP_parse(SL("<=")) == C_BINARY_OP_LE);
-    ASSERT(C_BINARY_OP_parse(SL("|")) == C_BINARY_OP_BIT_OR);
+    ASSERT_EQ_ENUM(C_BINARY_OP_parse(SL("*")), C_BINARY_OP_MUL);
+    ASSERT_EQ_ENUM(C_BINARY_OP_parse(SL("<=")), C_BINARY_OP_LE);
+    ASSERT_EQ_ENUM(C_BINARY_OP_parse(SL("|")), C_BINARY_OP_BIT_OR);
     ASSERT_EQ(C_BINARY_OP_parse(SL("BIT_OR")), 0);
-    ASSERT(c_token_binary_op(&token) == C_BINARY_OP_LOGICAL_AND);
+    ASSERT_EQ_ENUM(c_token_binary_op(&token), C_BINARY_OP_LOGICAL_AND);
     ASSERT_EQ(c_binary_op_precedence(C_BINARY_OP_LOGICAL_OR), 1);
     ASSERT_EQ(c_binary_op_precedence(C_BINARY_OP_MUL), 10);
 
@@ -452,14 +452,14 @@ static void
 test_c_unary_ops(void) {
     Token token = test_token(TOKEN_OPERATOR, "++");
 
-    ASSERT(c_unary_op_from_text(SL("+")) == C_UNARY_OP_PLUS);
-    ASSERT(c_unary_op_from_text(SL("*")) == C_UNARY_OP_DEREFERENCE);
-    ASSERT(c_token_unary_op(&token) == C_UNARY_OP_PRE_INCREMENT);
-    ASSERT(c_token_postfix_unary_op(&token) == C_UNARY_OP_POST_INCREMENT);
+    ASSERT_EQ_ENUM(c_unary_op_from_text(SL("+")), C_UNARY_OP_PLUS);
+    ASSERT_EQ_ENUM(c_unary_op_from_text(SL("*")), C_UNARY_OP_DEREFERENCE);
+    ASSERT_EQ_ENUM(c_token_unary_op(&token), C_UNARY_OP_PRE_INCREMENT);
+    ASSERT_EQ_ENUM(c_token_postfix_unary_op(&token), C_UNARY_OP_POST_INCREMENT);
 
     token = test_token(TOKEN_OPERATOR, "--");
-    ASSERT(c_token_unary_op(&token) == C_UNARY_OP_PRE_DECREMENT);
-    ASSERT(c_token_postfix_unary_op(&token) == C_UNARY_OP_POST_DECREMENT);
+    ASSERT_EQ_ENUM(c_token_unary_op(&token), C_UNARY_OP_PRE_DECREMENT);
+    ASSERT_EQ_ENUM(c_token_postfix_unary_op(&token), C_UNARY_OP_POST_DECREMENT);
     return;
 }
 
@@ -467,12 +467,12 @@ static void
 test_c_member_ops(void) {
     Token token = test_token(TOKEN_OPERATOR, "->");
 
-    ASSERT(C_MEMBER_OP_parse(SL(".")) == C_MEMBER_OP_DOT);
+    ASSERT_EQ_ENUM(C_MEMBER_OP_parse(SL(".")), C_MEMBER_OP_DOT);
     ASSERT_EQ(C_MEMBER_OP_parse(SL("ARROW")), 0);
     ASSERT_EQ(c_token_member_op(&token), C_MEMBER_OP_ARROW);
 
     token = test_token(TOKEN_PUNCT, ".");
-    ASSERT(c_token_member_op(&token) == C_MEMBER_OP_DOT);
+    ASSERT_EQ_ENUM(c_token_member_op(&token), C_MEMBER_OP_DOT);
     return;
 }
 
@@ -480,9 +480,10 @@ static void
 test_c_keywords_and_type_words(void) {
     Token token = test_token(TOKEN_IDENT, "if");
 
-    ASSERT(C_KEYWORD_parse(SL("return")) == C_KEYWORD_RETURN);
-    ASSERT(C_KEYWORD_parse(SL("_Static_assert")) == C_KEYWORD_STATIC_ASSERT);
-    ASSERT(c_token_keyword(&token) == C_KEYWORD_IF);
+    ASSERT_EQ_ENUM(C_KEYWORD_parse(SL("return")), C_KEYWORD_RETURN);
+    ASSERT_EQ_ENUM(C_KEYWORD_parse(SL("_Static_assert")),
+                   C_KEYWORD_STATIC_ASSERT);
+    ASSERT_EQ_ENUM(c_token_keyword(&token), C_KEYWORD_IF);
 
     token = test_token(TOKEN_OPERATOR, "if");
     ASSERT_EQ(c_token_keyword(&token), 0);

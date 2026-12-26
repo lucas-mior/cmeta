@@ -1845,13 +1845,13 @@ test_token_predicates(void) {
     };
 
     ASSERT_EQ(op.kind, TOKEN_OPERATOR);
-    ASSERT(!(punct.kind == TOKEN_OPERATOR));
+    ASSERT_NE_ENUM(punct.kind, TOKEN_OPERATOR);
     ASSERT_EQ(punct.kind, TOKEN_PUNCT);
-    ASSERT(!(op.kind == TOKEN_PUNCT));
-    ASSERT(literal.kind == TOKEN_LITERAL);
-    ASSERT(!(comment.kind == TOKEN_LITERAL));
-    ASSERT(comment.kind == TOKEN_COMMENT);
-    ASSERT(!(space.kind == TOKEN_COMMENT));
+    ASSERT_NE_ENUM(op.kind, TOKEN_PUNCT);
+    ASSERT_EQ_ENUM(literal.kind, TOKEN_LITERAL);
+    ASSERT_NE_ENUM(comment.kind, TOKEN_LITERAL);
+    ASSERT_EQ_ENUM(comment.kind, TOKEN_COMMENT);
+    ASSERT_NE_ENUM(space.kind, TOKEN_COMMENT);
     ASSERT(token_is_number(&literal));
     ASSERT(!(token_is_number(&comment)));
     return;
@@ -1975,23 +1975,23 @@ test_operator_or_punct_category(void) {
     int32 len;
 
     kind = operator_or_punct_category(SL(">>="), 0, &len);
-    ASSERT(kind == TOKEN_OPERATOR);
+    ASSERT_EQ_ENUM(kind, TOKEN_OPERATOR);
     ASSERT_EQ(len, 3);
 
     kind = operator_or_punct_category(SL("..."), 0, &len);
-    ASSERT(kind == TOKEN_PUNCT);
+    ASSERT_EQ_ENUM(kind, TOKEN_PUNCT);
     ASSERT_EQ(len, 3);
 
     kind = operator_or_punct_category(SL("<:"), 0, &len);
-    ASSERT(kind == TOKEN_PUNCT);
+    ASSERT_EQ_ENUM(kind, TOKEN_PUNCT);
     ASSERT_EQ(len, 2);
 
     kind = operator_or_punct_category(SL("&&"), 0, &len);
-    ASSERT(kind == TOKEN_OPERATOR);
+    ASSERT_EQ_ENUM(kind, TOKEN_OPERATOR);
     ASSERT_EQ(len, 2);
 
     kind = operator_or_punct_category(SL("("), 0, &len);
-    ASSERT(kind == TOKEN_PUNCT);
+    ASSERT_EQ_ENUM(kind, TOKEN_PUNCT);
     ASSERT_EQ(len, 1);
     return;
 }
