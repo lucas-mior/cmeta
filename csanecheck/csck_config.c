@@ -683,6 +683,13 @@ csane_policy_free(CsanePolicy *policy) {
         str_free(&rule->message);
     }
     ARRAY_FREE(policy->param_breaks);
+    for (int32 i = 0; i < ARRAY_LEN(policy->param_pairs); i += 1) {
+        CsaneParamPair *rule = &policy->param_pairs[i];
+
+        csane_patterns_free(&rule->names);
+        free_tokenization(&rule->pattern);
+    }
+    ARRAY_FREE(policy->param_pairs);
     for (int32 i = 0; i < ARRAY_LEN(policy->forbidden_words); i += 1) {
         csane_forbidden_word_free(&policy->forbidden_words[i]);
     }
@@ -768,6 +775,46 @@ csane_policy_add_break(CsanePolicy *policy, char *text, int32 text_len) {
                "first parameter line break must be right after '%.*s'",
                source.end - source.start, pattern->text + source.start);
     ARRAY_PUSH(policy->param_breaks, rule);
+    return true;
+}
+
+/* Parse the operands of pair-params, a regex and a single C parameter:
+ *     ^[a-z] f64 *restrict ?
+ * The parameter must have one '?', which stands for the matched name. */
+static bool
+csane_policy_add_pair(CsanePolicy *policy, char *text, int32 text_len) {
+    CsaneParamPair rule = {0};
+    Tokenization *pattern = &rule.pattern;
+    char *names;
+    int32 offset = 0;
+    int32 names_len = csane_word(text, text_len, &offset, &names);
+    int32 wildcards = 0;
+    bool valid = true;
+
+    if (names_len <= 0 || offset >= text_len) {
+        return false;
+    }
+
+    *pattern = tokenize_copy(text + offset, text_len - offset, 0);
+    for (int32 i = tokenization_next_significant(pattern, -1);
+         valid && i < ARRAY_LEN(pattern->tokens);
+         i = tokenization_next_significant(pattern, i)) {
+        Token *token = &pattern->tokens[i];
+
+        if (TOKEN_IS(token, "?")) {
+            wildcards += 1;
+        } else {
+            valid = token->kind == TOKEN_IDENT || TOKEN_IS(token, "*");
+        }
+    }
+    if (!valid || wildcards != 1
+        || !csane_policy_add_regex(&rule.names, names, names_len,
+                                   NULL, 0, NULL, 0, 0)) {
+        free_tokenization(pattern);
+        return false;
+    }
+
+    ARRAY_PUSH(policy->param_pairs, rule);
     return true;
 }
 
@@ -877,6 +924,7 @@ static StrFlex *csane_known_rules[] = {
     SFLIT("FMT-FUNC-DECL-FIRST"),
     SFLIT("FMT-FUNC-WRAP"),
     SFLIT("FMT-PARAM-BREAK"),
+    SFLIT("FMT-PARAM-PAIRS"),
     SFLIT("FMT-STRING-SPLIT"),
     SFLIT("FMT-LITERAL-ALIGN"),
     SFLIT("FMT-ARG-ALIGN"),
@@ -1089,6 +1137,17 @@ csane_policy_config(CsanePolicy *policy, char *filename, int32 filename_len) {
                 if (!_i13_result) {
                     error2("%.*s:%d: break-params expects leading parameters"
                            " with one '|' after a comma\n",
+                           filename_len, filename, lineno);
+                }
+                goto _i13_done;
+            }
+            if (STREQUAL(key, key_len, "pair-params")) {
+                _i13_result = csane_policy_add_pair(policy,
+                                                    _i13_line + offset,
+                                                    _i13_line_len - offset);
+                if (!_i13_result) {
+                    error2("%.*s:%d: pair-params expects a regex and one"
+                           " parameter with one '?'\n",
                            filename_len, filename, lineno);
                 }
                 goto _i13_done;

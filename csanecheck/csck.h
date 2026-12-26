@@ -40,6 +40,13 @@ typedef struct CsaneParamBreak {
     String message;
 } CsaneParamBreak;
 
+/* Parameters matching the pattern, whose '?' matches one of the names, are
+ * written two per line and apart from other groups. */
+typedef struct CsaneParamPair {
+    CsanePatterns names;
+    Tokenization pattern;
+} CsaneParamPair;
+
 /* A token forbidden below some directories. The deepest listed directory
  * containing the source decides. All directories are resolved paths. */
 typedef struct CsaneForbiddenWord {
@@ -71,6 +78,7 @@ typedef struct CsanePolicy {
     CsanePatterns macro_exemptions;
     CsanePatterns typedef_exemptions;
     CsaneParamBreak *param_breaks;
+    CsaneParamPair *param_pairs;
     CsaneForbiddenWord *forbidden_words;
     CsaneLineSeparation *line_separations;
     CsanePatterns zero_equalities;

@@ -1557,6 +1557,11 @@ csane_decl_break_match(CsaneFile *file, Tokenization *pattern,
             return -1;
         }
 
+        if (prototype && !TOKEN_IS(expected, "struct")
+            && csane_decl_is(file, param, SL("struct"))) {
+            /* Callback types may precede the typedef of a struct. */
+            param = csane_decl_next(file, params, param);
+        }
         if (TOKEN_IS(expected, "?")) {
             if (file->tokens->tokens[param].kind != TOKEN_IDENT) {
                 return -1;
@@ -1573,6 +1578,27 @@ csane_decl_break_match(CsaneFile *file, Tokenization *pattern,
     return found;
 }
 
+/* Find the parameters of a function, prototype or function type. */
+static bool
+csane_decl_params(CsaneFile *file, CsaneTopItem *item,
+                  CsaneTokenView *view, TokenRange *params) {
+    int32 open;
+
+    if (item->kind == CSANE_TOP_TYPE_DECLARATION) {
+        open = csane_decl_function_open(file, item->tokens);
+        return open >= 0 && csane_tokens_view(view, file->tokens, item->tokens)
+               && csane_tokens_group(view, open, params, NULL);
+    }
+
+    if (!csane_tokens_view(view, file->tokens, item->header)) {
+        return false;
+    }
+
+    open = csane_tokens_next(view, item->name_token);
+    return csane_decl_is(file, open, SL("("))
+           && csane_tokens_group(view, open, params, NULL);
+}
+
 /* Project-specific grouping: when the parameters need more than one line, the
  * first break must be where the first matching break-params rule says. */
 static void
@@ -1581,7 +1607,6 @@ csane_decl_param_break(CsaneFile *file, CsaneTopItem *item) {
     CsaneTokenView view;
     TokenRange params;
     CsaneParamBreak *rule = NULL;
-    int32 open;
     int32 first;
     int32 last;
     int32 target = -1;
@@ -1591,13 +1616,7 @@ csane_decl_param_break(CsaneFile *file, CsaneTopItem *item) {
     int32 end;
     int32 width;
 
-    if (!csane_tokens_view(&view, tokens, item->header)) {
-        return;
-    }
-
-    open = csane_tokens_next(&view, item->name_token);
-    if (!csane_decl_is(file, open, SL("("))
-        || !csane_tokens_group(&view, open, &params, NULL)) {
+    if (!csane_decl_params(file, item, &view, &params)) {
         return;
     }
 
@@ -1605,7 +1624,7 @@ csane_decl_param_break(CsaneFile *file, CsaneTopItem *item) {
         rule = &file->policy->param_breaks[i];
         target = csane_decl_break_match(file, &rule->pattern, params,
                                         item->kind
-                                        == CSANE_TOP_FUNCTION_DECLARATION);
+                                        != CSANE_TOP_FUNCTION_DEFINITION);
         if (target >= 0) {
             break;
         }
@@ -1640,6 +1659,154 @@ csane_decl_param_break(CsaneFile *file, CsaneTopItem *item) {
 
     csane_rule_issue(file, tokens->tokens[target].offset,
                      SL("FMT-PARAM-BREAK"), rule->message.data);
+    return;
+}
+
+/* Return the first pair-params group containing the parameter, or -1. */
+static int32
+csane_decl_pair_group(CsaneFile *file, TokenRange param, int32 *name) {
+    for (int32 i = 0; i < ARRAY_LEN(file->policy->param_pairs); i += 1) {
+        CsaneParamPair *rule = &file->policy->param_pairs[i];
+        Tokenization *pattern = &rule->pattern;
+        int32 token = csane_decl_next(file, param, param.first - 1);
+        int32 j = tokenization_next_significant(pattern, -1);
+        char *text;
+        int32 text_len;
+        bool matched;
+
+        *name = -1;
+        while (j < ARRAY_LEN(pattern->tokens) && token < param.end) {
+            Token *expected = &pattern->tokens[j];
+
+            if (TOKEN_IS(expected, "?")) {
+                if (file->tokens->tokens[token].kind != TOKEN_IDENT) {
+                    break;
+                }
+                *name = token;
+            } else if (!csane_decl_is(file, token,
+                                      expected->text, expected->len)) {
+                break;
+            }
+            token = csane_decl_next(file, param, token);
+            j = tokenization_next_significant(pattern, j);
+        }
+        if (j < ARRAY_LEN(pattern->tokens) || token < param.end) {
+            continue;
+        }
+
+        text_len = file->tokens->tokens[*name].len;
+        text = xstrndup(file->tokens->tokens[*name].text, text_len);
+        matched = csane_policy_match(&rule->names, text, text_len);
+        free2(text, text_len + 1);
+        if (matched) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+/* Project-specific grouping: when the parameters need more than one line,
+ * each pair-params group is written two per line and never shares a line with
+ * another group. A pair that does not fit is written on two lines. */
+static void
+csane_decl_param_pairs(CsaneFile *file, CsaneTopItem *item) {
+    Tokenization *tokens = file->tokens;
+    CsaneTokenView view;
+    TokenRange params;
+    TokenRange rest;
+    int32 first;
+    int32 last;
+    int32 column;
+    int32 previous = -1;
+    int32 previous_name = -1;
+    int32 previous_group = -1;
+    bool pair_open = false; /* The previous parameter starts a pair. */
+
+    if (ARRAY_LEN(file->policy->param_pairs) <= 0
+        || !csane_decl_params(file, item, &view, &params)) {
+        return;
+    }
+
+    first = csane_decl_next(file, params, params.first - 1);
+    last = csane_tokens_previous(&view, params.end);
+    if (first >= params.end
+        || csane_local_decl_line(file, first)
+           == csane_local_decl_line(file, last)
+        || !csane_wrap_safe(file, first, last, false)) {
+        return;
+    }
+
+    column = tokenization_token_location(tokens, first).column;
+    rest = params;
+    while (rest.first < params.end) {
+        TokenRange param = {rest.first, csane_decl_comma(file, rest)};
+        int32 token;
+        int32 name;
+        int32 group;
+        char *problem = NULL;
+
+        if (!BETWEEN(param.end, 0, params.end)) {
+            param.end = params.end;
+        }
+        token = csane_decl_next(file, param, param.first - 1);
+        if (token >= param.end) {
+            return;
+        }
+
+        group = csane_decl_pair_group(file, param, &name);
+        if (group < 0 || previous_group < 0) {
+            pair_open = group >= 0;
+        } else {
+            bool same_line = csane_local_decl_line(file, token)
+                             == csane_local_decl_line(file, previous);
+            bool together = false;
+
+            if (group == previous_group && pair_open) {
+                int32 end = tokens->tokens[name].offset
+                            + tokens->tokens[name].len;
+                int32 start = tokens->tokens[previous].offset;
+                int32 width = csane_wrap_flat_length(tokens->text, start, end,
+                                                     file->column_limit);
+
+                /* The comma, or the end of the header: ");" or ") {". */
+                width += column + 1;
+                if (param.end >= params.end) {
+                    width += 1;
+                    if (item->kind == CSANE_TOP_FUNCTION_DEFINITION) {
+                        width += 1;
+                    }
+                }
+                together = file->column_limit <= 0
+                           || width <= file->column_limit;
+            }
+            if (together && !same_line) {
+                problem = "must be on the same line as";
+            } else if (!together && same_line) {
+                problem = "must not be on the same line as";
+            }
+            pair_open = !together;
+        }
+
+        if (problem) {
+            Token *current = &tokens->tokens[name];
+            Token *other = &tokens->tokens[previous_name];
+            String message = {0};
+
+            str_printf(&message,
+                       "parameter '%.*s' %s '%.*s'",
+                       current->len, current->text, problem,
+                       other->len, other->text);
+            csane_rule_issue(file, tokens->tokens[token].offset,
+                             SL("FMT-PARAM-PAIRS"), message.data);
+            str_free(&message);
+            return;
+        }
+
+        previous = token;
+        previous_name = name;
+        previous_group = group;
+        rest.first = param.end + 1;
+    }
     return;
 }
 
@@ -2073,6 +2240,10 @@ csane_declarations_headers(CsaneFile *file) {
             }
             csane_decl_header(file, item);
             csane_decl_param_break(file, item);
+            csane_decl_param_pairs(file, item);
+        } else if (item->kind == CSANE_TOP_TYPE_DECLARATION) {
+            csane_decl_param_break(file, item);
+            csane_decl_param_pairs(file, item);
         }
     }
 }
