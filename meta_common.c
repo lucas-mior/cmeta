@@ -452,10 +452,10 @@ static void
 test_c_unary_ops(void) {
     Token token = test_token(TOKEN_OPERATOR, "++");
 
-    ASSERT_EQ_ENUM(c_unary_op_from_text(SL("+")), C_UNARY_OP_PLUS);
-    ASSERT_EQ_ENUM(c_unary_op_from_text(SL("*")), C_UNARY_OP_DEREFERENCE);
-    ASSERT_EQ_ENUM(c_token_unary_op(&token), C_UNARY_OP_PRE_INCREMENT);
-    ASSERT_EQ_ENUM(c_token_postfix_unary_op(&token), C_UNARY_OP_POST_INCREMENT);
+    ASSERT(c_unary_op_from_text(SL("+")) == C_UNARY_OP_PLUS);
+    ASSERT(c_unary_op_from_text(SL("*")) == C_UNARY_OP_DEREFERENCE);
+    ASSERT(c_token_unary_op(&token) == C_UNARY_OP_PRE_INCREMENT);
+    ASSERT(c_token_postfix_unary_op(&token) == C_UNARY_OP_POST_INCREMENT);
 
     token = test_token(TOKEN_OPERATOR, "--");
     ASSERT_EQ_ENUM(c_token_unary_op(&token), C_UNARY_OP_PRE_DECREMENT);
