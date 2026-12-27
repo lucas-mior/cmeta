@@ -664,6 +664,57 @@ csane_style_assert_strequal(CsaneFile *file, CsaneTokenView *view,
                      "instead of ASSERT(STREQUAL(...))");
 }
 
+/* A direct isfinite assertion should use ASSERT_FINITE, which prints the
+ * value. Keep wrappers around the condition, but not operators or extra
+ * calls. */
+static void
+csane_style_assert_finite(CsaneFile *file, CsaneTokenView *view,
+                          int32 name, int32 open) {
+    TokenRange args[1];
+    TokenRange condition;
+    TokenRange operand[1];
+    CsaneTokenView expression;
+    int32 call;
+    int32 inner_open;
+    int32 inner_close;
+
+    if (csane_tokens_arguments(view, open, args, 1) != 1) {
+        return;
+    }
+
+    condition = csane_tokens_unwrap(view, args[0]);
+    if (!csane_tokens_subview(&expression, view, condition)) {
+        return;
+    }
+
+    call = csane_tokens_next(&expression, condition.first - 1);
+    if (call >= condition.end
+        || !TOKEN_IS(&view->tokens->tokens[call], "isfinite")) {
+        return;
+    }
+
+    inner_open = csane_tokens_next(&expression, call);
+    if (inner_open >= condition.end
+        || !TOKEN_IS(&view->tokens->tokens[inner_open], "(")) {
+        return;
+    }
+
+    inner_close = csane_tokens_match(&expression, inner_open);
+    if (inner_close < 0
+        || csane_tokens_next(&expression, inner_close) < condition.end) {
+        return;
+    }
+
+    if (csane_tokens_arguments(&expression, inner_open, operand, 1) != 1) {
+        return;
+    }
+
+    csane_rule_issue(file, view->tokens->tokens[name].offset,
+                     SL("STYLE-ASSERT-FINITE"),
+                     "use ASSERT_FINITE(value) instead of "
+                     "ASSERT(isfinite(value))");
+}
+
 /* Only replace a standalone top-level ordered comparison. A relational
  * operator nested inside another expression is not the assertion condition. */
 static void
@@ -2640,6 +2691,7 @@ csane_expression_style_check(CsaneFile *file) {
             }
             if (TOKEN_IS(token, "ASSERT")) {
                 csane_style_assert_strequal(file, &local, i, next);
+                csane_style_assert_finite(file, &local, i, next);
                 if (!csane_style_assert_array_len(file, &local, i, next)) {
                     csane_style_assert_eq(file, &local, i, next,
                                           &declared_names);
