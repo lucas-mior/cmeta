@@ -468,13 +468,13 @@ stmt_parse_one(StmtCursor *c) {
 
     if (stmt_directive(c, first) >= 0) {
         int32 directive = stmt_directive(c, first);
-
         CPreprocessorDirective *d = &c->pp->directives[directive];
         int32 group = -1;
         CPreprocessorGroup *g;
         int32 tail;
         int32 following;
         bool shared;
+
         for (int32 i = 0; i < ARRAY_LEN(c->pp->groups); i += 1) {
             int32 branch = c->pp->groups[i].first_branch;
             if ((branch >= 0)
