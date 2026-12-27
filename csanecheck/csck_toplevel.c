@@ -717,8 +717,7 @@ csane_top_owner(CsaneTopLevels *top, int32 owner) {
         while (first < ARRAY_LEN(in_stream->indices)) {
             int32 name = -1;
             bool emitted = false;
-            for (int32 i = first; i < ARRAY_LEN(in_stream->indices);
-                 i += 1) {
+            for (int32 i = first; i < ARRAY_LEN(in_stream->indices); i += 1) {
                 Token *macro_token = csane_top_token(in_stream, i);
                 int32 match = in_stream->matches[i];
                 if (i == first + 2
