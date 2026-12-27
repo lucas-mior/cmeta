@@ -711,107 +711,105 @@ csane_top_owner(CsaneTopLevels *top, int32 owner) {
         enclosing = best;
     }
     if (enclosing == NULL) {
-        {
-            CsaneTopStream *in_stream = &stream;
+        CsaneTopStream *in_stream = &stream;
 
-            int32 first = 0;
-            while (first < ARRAY_LEN(in_stream->indices)) {
-                int32 name = -1;
-                bool emitted = false;
-                for (int32 i = first; i < ARRAY_LEN(in_stream->indices);
-                     i += 1) {
-                    Token *macro_token = csane_top_token(in_stream, i);
-                    int32 match = in_stream->matches[i];
-                    if (i == first + 2
-                        && csane_top_is(in_stream, first, SL("extern"))
-                        && csane_top_is(in_stream, first + 1, SL("\"C\""))
-                        && csane_top_is(in_stream, i, SL("{"))
-                        && in_stream->matches[i] < 0
-                        && in_stream->top->regions->items[in_stream->owner].kind
-                           == CSANE_REGION_CONDITIONAL_BRANCH) {
-                        csane_top_append(in_stream, CSANE_TOP_LINKAGE_FRAGMENT,
-                                         first, i + 1, -1, -1);
-                        first = i + 1;
-                        emitted = true;
-                        break;
-                    }
-                    if (i == first && csane_top_is(in_stream, i, SL("}"))
-                        && in_stream->top->regions->items[in_stream->owner].kind
-                           == CSANE_REGION_CONDITIONAL_BRANCH) {
-                        csane_top_append(in_stream, CSANE_TOP_LINKAGE_FRAGMENT,
-                                         first, i + 1, -1, -1);
-                        first = i + 1;
-                        emitted = true;
-                        break;
-                    }
-                    if (csane_top_open(in_stream, i)) {
-                        if (in_stream->matches[i] < 0) {
-                            /* A fragment spanning an unbalanced preprocessor
-                             * boundary must not swallow the following
-                             * code leaf. */
-                            int32 end = csane_top_recover(in_stream, first, i);
-                            csane_top_append(in_stream, CSANE_TOP_OPAQUE,
-                                             first, end, -1, -1);
-                            first = end;
-                            emitted = true;
-                            break;
-                        }
-                        if (csane_top_is(in_stream, i, SL("{"))
-                            && csane_top_is_function(in_stream, first, i,
-                                                     &name)) {
-                            int32 end = in_stream->matches[i] + 1;
-                            csane_top_append(in_stream,
-                                             CSANE_TOP_FUNCTION_DEFINITION,
-                                             first, end, i, name);
-                            first = end;
-                            emitted = true;
-                            break;
-                        }
-                        if (i == first + 1
-                            && csane_top_is(in_stream, i, SL("("))
-                            && csane_top_macro_boundary(in_stream, first,
-                                                        match)) {
-                            int32 end = in_stream->matches[i] + 1;
-                            csane_top_append(in_stream,
-                                             CSANE_TOP_MACRO_INVOCATION,
-                                             first, end, -1, first);
-                            first = end;
-                            emitted = true;
-                            break;
-                        }
-                        i = in_stream->matches[i];
-                    } else if (csane_top_close(in_stream, i)) {
-                        csane_top_append(in_stream, CSANE_TOP_OPAQUE,
-                                         first, i + 1, -1, -1);
-                        first = i + 1;
-                        emitted = true;
-                        break;
-                    } else if (csane_top_is(in_stream, i, SL(";"))) {
-                        enum CsaneTopKind kind =
-                            csane_top_classify(in_stream, first, i + 1, &name);
-                        csane_top_append(in_stream, kind, first, i + 1,
-                                         -1, name);
-                        first = i + 1;
-                        emitted = true;
-                        break;
-                    } else if (i == first
-                               && csane_token_macro_name(macro_token)
-                               && (i + 1 == ARRAY_LEN(in_stream->indices)
-                                   || (csane_top_new_line(in_stream, i, i + 1)
-                                       && !csane_top_is(in_stream, i + 1,
-                                                        SL("("))))) {
-                        csane_top_append(in_stream, CSANE_TOP_MACRO_INVOCATION,
-                                         first, i + 1, -1, first);
-                        first = i + 1;
-                        emitted = true;
-                        break;
-                    }
-                }
-                if (!emitted) {
-                    csane_top_append(in_stream, CSANE_TOP_OPAQUE, first,
-                                     ARRAY_LEN(in_stream->indices), -1, -1);
+        int32 first = 0;
+        while (first < ARRAY_LEN(in_stream->indices)) {
+            int32 name = -1;
+            bool emitted = false;
+            for (int32 i = first; i < ARRAY_LEN(in_stream->indices);
+                 i += 1) {
+                Token *macro_token = csane_top_token(in_stream, i);
+                int32 match = in_stream->matches[i];
+                if (i == first + 2
+                    && csane_top_is(in_stream, first, SL("extern"))
+                    && csane_top_is(in_stream, first + 1, SL("\"C\""))
+                    && csane_top_is(in_stream, i, SL("{"))
+                    && in_stream->matches[i] < 0
+                    && in_stream->top->regions->items[in_stream->owner].kind
+                       == CSANE_REGION_CONDITIONAL_BRANCH) {
+                    csane_top_append(in_stream, CSANE_TOP_LINKAGE_FRAGMENT,
+                                     first, i + 1, -1, -1);
+                    first = i + 1;
+                    emitted = true;
                     break;
                 }
+                if (i == first && csane_top_is(in_stream, i, SL("}"))
+                    && in_stream->top->regions->items[in_stream->owner].kind
+                       == CSANE_REGION_CONDITIONAL_BRANCH) {
+                    csane_top_append(in_stream, CSANE_TOP_LINKAGE_FRAGMENT,
+                                     first, i + 1, -1, -1);
+                    first = i + 1;
+                    emitted = true;
+                    break;
+                }
+                if (csane_top_open(in_stream, i)) {
+                    if (in_stream->matches[i] < 0) {
+                        /* A fragment spanning an unbalanced preprocessor
+                         * boundary must not swallow the following
+                         * code leaf. */
+                        int32 end = csane_top_recover(in_stream, first, i);
+                        csane_top_append(in_stream, CSANE_TOP_OPAQUE,
+                                         first, end, -1, -1);
+                        first = end;
+                        emitted = true;
+                        break;
+                    }
+                    if (csane_top_is(in_stream, i, SL("{"))
+                        && csane_top_is_function(in_stream, first, i,
+                                                 &name)) {
+                        int32 end = in_stream->matches[i] + 1;
+                        csane_top_append(in_stream,
+                                         CSANE_TOP_FUNCTION_DEFINITION,
+                                         first, end, i, name);
+                        first = end;
+                        emitted = true;
+                        break;
+                    }
+                    if (i == first + 1
+                        && csane_top_is(in_stream, i, SL("("))
+                        && csane_top_macro_boundary(in_stream, first,
+                                                    match)) {
+                        int32 end = in_stream->matches[i] + 1;
+                        csane_top_append(in_stream,
+                                         CSANE_TOP_MACRO_INVOCATION,
+                                         first, end, -1, first);
+                        first = end;
+                        emitted = true;
+                        break;
+                    }
+                    i = in_stream->matches[i];
+                } else if (csane_top_close(in_stream, i)) {
+                    csane_top_append(in_stream, CSANE_TOP_OPAQUE,
+                                     first, i + 1, -1, -1);
+                    first = i + 1;
+                    emitted = true;
+                    break;
+                } else if (csane_top_is(in_stream, i, SL(";"))) {
+                    enum CsaneTopKind kind =
+                        csane_top_classify(in_stream, first, i + 1, &name);
+                    csane_top_append(in_stream, kind, first, i + 1,
+                                     -1, name);
+                    first = i + 1;
+                    emitted = true;
+                    break;
+                } else if (i == first
+                           && csane_token_macro_name(macro_token)
+                           && (i + 1 == ARRAY_LEN(in_stream->indices)
+                               || (csane_top_new_line(in_stream, i, i + 1)
+                                   && !csane_top_is(in_stream, i + 1,
+                                                    SL("("))))) {
+                    csane_top_append(in_stream, CSANE_TOP_MACRO_INVOCATION,
+                                     first, i + 1, -1, first);
+                    first = i + 1;
+                    emitted = true;
+                    break;
+                }
+            }
+            if (!emitted) {
+                csane_top_append(in_stream, CSANE_TOP_OPAQUE, first,
+                                 ARRAY_LEN(in_stream->indices), -1, -1);
+                break;
             }
         }
     } else if (enclosing->kind == CSANE_TOP_FUNCTION_DEFINITION
