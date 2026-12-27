@@ -787,8 +787,7 @@ csane_top_owner(CsaneTopLevels *top, int32 owner) {
                 } else if (csane_top_is(in_stream, i, SL(";"))) {
                     enum CsaneTopKind kind =
                         csane_top_classify(in_stream, first, i + 1, &name);
-                    csane_top_append(in_stream, kind, first, i + 1,
-                                     -1, name);
+                    csane_top_append(in_stream, kind, first, i + 1, -1, name);
                     first = i + 1;
                     emitted = true;
                     break;
