@@ -601,6 +601,10 @@ test_macro_generated_headers(void) {
         "CAT(PREFIX_, alias)(int32 x) { return NULL; }\n"
         "static char *\n"
         "CAT(CAT(inner_, SUFFIX), _value)(void) { return NULL; }\n"
+        "#if ROUND_ENABLED\n"
+        "CAT(int, ROUND_SIZE)\n"
+        "CAT(ROUND_FUNCTION, ROUND_SIZE)(double x) { return 0; }\n"
+        "#endif\n"
         "void *(*callback)(void);\n"
         "void annotated(void) ATTR_LOCK(*lock)\n"
         "    ATTR_NO_THREAD_SAFETY_ANALYSIS { body_call(); }\n"
@@ -622,8 +626,8 @@ test_macro_generated_headers(void) {
         }
     }
     CHECK(test.top.opaque_count == 0);
-    CHECK(functions == 8);
-    CHECK(macro_names == 2);
+    CHECK(functions == 9);
+    CHECK(macro_names == 3);
     CHECK(test_function(&test, SL("ordinary_pointer")) >= 0);
     CHECK(test_function(&test, SL("GENERATED_NAME")) >= 0);
     CHECK(test_function(&test, SL("ATTR_GENERATED_NAME")) >= 0);

@@ -360,6 +360,16 @@ csane_top_macro_boundary(CsaneTopStream *stream, int32 first, int32 close) {
         || csane_top_is(stream, next, SL(","))) {
         return false;
     }
+
+    /* A return-type macro may be followed on the next line by a
+     * macro-generated function name and its parameter list. */
+    if (csane_top_macro_at(stream, next)
+        && csane_top_is(stream, next + 1, SL("("))) {
+        int32 name_end = stream->matches[next + 1];
+        if (name_end > next && csane_top_is(stream, name_end + 1, SL("("))) {
+            return false;
+        }
+    }
     return csane_top_new_line(stream, close, next);
 }
 
