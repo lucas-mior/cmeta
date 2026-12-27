@@ -126,16 +126,24 @@ class CallLayoutTests(unittest.TestCase):
             "void\n"
             "commented_header(int32 first, /* keep this split */\n"
             "                 int32 second);\n"
+            "CY_PUBLIC CY_SHARED int32\n"
+            "cy_minimize_residual_constrained(\n"
+            "    int32 nx, double *x_io, CyMinimizeBounds *bounds,\n"
+            "    CySolverResult *result) { return nx; }\n"
         ), encoding="utf-8")
-        result = subprocess.run([str(CSANE), "--no-project-config", "--file", str(path)],
+        (self.root / ".csanecheck-extras.conf").write_text(
+            "function-annotation CY_PUBLIC\nfunction-annotation CY_SHARED\n",
+            encoding="utf-8")
+        result = subprocess.run([str(CSANE), "--file", str(path)],
                                 cwd=self.root, text=True,
                                 capture_output=True, check=False)
         findings = re.findall(
-            r":(\d+):\d+: error\[(FMT-FUNC-WRAP|FMT-FUNC-DECL-FIRST)\]",
+            r":(\d+):\d+: error\[(FMT-FUNC-WRAP|FMT-FUNC-DECL-FIRST|FMT-FUNC-DEF-FIRST)\]",
             result.stdout,
         )
         self.assertEqual(findings, [("2", "FMT-FUNC-WRAP"),
-                                    ("5", "FMT-FUNC-DECL-FIRST")],
+                                    ("5", "FMT-FUNC-DECL-FIRST"),
+                                    ("18", "FMT-FUNC-DEF-FIRST")],
                          result.stdout + result.stderr)
 
     def test_declaration_first_parameter_respects_column_limit(self):

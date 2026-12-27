@@ -66,6 +66,7 @@ typedef struct CsaneLineSeparation {
 } CsaneLineSeparation;
 
 typedef struct CsanePolicy {
+    CsanePaths function_annotations;
     CsanePaths never_names;
     CsanePaths cbase_names;
     CsanePaths cbase_roots;

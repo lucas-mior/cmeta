@@ -853,6 +853,18 @@ csane_decl_has_suffix(Token *name, char *suffix, int32 suffix_len) {
     return memcmp64(tail, suffix, suffix_len) == 0;
 }
 
+static TokenRange
+csane_decl_skip_annotations(CsaneFile *file, TokenRange range) {
+    int32 first = csane_decl_next(file, range, range.first - 1);
+    while (first < range.end
+           && csane_token_name_in(&file->tokens->tokens[first],
+                                  &file->policy->function_annotations)) {
+        first = csane_decl_next(file, range, first);
+    }
+    range.first = first;
+    return range;
+}
+
 static void
 csane_decl_signature_check(CsaneFile *file, TokenRange range) {
     CsaneTokenView view;
@@ -874,7 +886,7 @@ csane_decl_signature_check(CsaneFile *file, TokenRange range) {
         return;
     }
 
-    result = (TokenRange){range.first, name};
+    result = csane_decl_skip_annotations(file, (TokenRange){range.first, name});
     args = (TokenRange){open + 1, close};
     do {
         Token *function = &file->tokens->tokens[name];
@@ -1195,7 +1207,7 @@ typedef struct CsaneDeclParameter {
 
 static void
 csane_decl_parameter_names(CsaneFile *file, CsaneTopItem *item) {
-    TokenRange range = item->tokens;
+    TokenRange range = csane_decl_skip_annotations(file, item->tokens);
     Tokenization *tokens = file->tokens;
     CAst ast;
     CDeclParseResult result;
@@ -1369,23 +1381,35 @@ csane_decl_header(CsaneFile *file, CsaneTopItem *item) {
     }
 
     name = csane_tokens_previous(&view, open);
-    if (item->kind == CSANE_TOP_FUNCTION_DECLARATION && !file->is_ryu
-        && name == item->name_token) {
+    if (!file->is_ryu && name == item->name_token) {
+        bool definition = item->kind == CSANE_TOP_FUNCTION_DEFINITION;
         Tokenization *tokens = file->tokens;
-        int32 start = csane_tokens_next(&view, range.first - 1);
+        int32 start = definition ? name
+                                 : csane_tokens_next(&view, range.first - 1);
         int32 suffix = csane_tokens_next(&view, close);
         int32 end_token = csane_decl_is(file, suffix, SL(";")) ? suffix : close;
         int32 line = csane_local_decl_line(file, start);
         TokenRange params = {open + 1, close};
-        int32 delimiter = csane_decl_comma(file, params);
+        int32 wrap_at;
 
         /* A generated name such as CAT(...)(...) is not a simple name. */
         if (csane_decl_is(file, suffix, SL("("))) {
             return;
         }
 
-        if (delimiter >= 0 && csane_local_decl_line(file, delimiter) > line
-            && csane_wrap_safe(file, start, end_token, false)) {
+        if (definition) {
+            wrap_at = csane_decl_next(file, params, open);
+            if (wrap_at == close) {
+                wrap_at = -1;
+            }
+            line = csane_local_decl_line(file, open);
+            end_token = item->body.first;
+        } else {
+            wrap_at = csane_decl_comma(file, params);
+        }
+        if (wrap_at >= 0 && csane_local_decl_line(file, wrap_at) > line
+            && csane_wrap_safe(file, start,
+                               definition ? end_token - 1 : end_token, false)) {
             int32 offset = tokens->tokens[start].offset;
             int32 end = tokens->tokens[open].offset + tokens->tokens[open].len;
             int32 column;
@@ -1398,7 +1422,7 @@ csane_decl_header(CsaneFile *file, CsaneTopItem *item) {
             fits = column >= 0;
             if (fits) {
                 int32 before = csane_tokens_previous(&view, name);
-                if (csane_decl_is(file, before, SL("*"))
+                if (!definition && csane_decl_is(file, before, SL("*"))
                     && csane_local_decl_line(file, before)
                        < csane_local_decl_line(file, name)) {
                     column -= 1;
@@ -1409,7 +1433,7 @@ csane_decl_header(CsaneFile *file, CsaneTopItem *item) {
                 }
             }
             /* Every parameter must fit at the proposed alignment, including
-             * its comma or the final closing parenthesis and semicolon. */
+             * its comma or the closing parenthesis and header terminator. */
             while (fits) {
                 int32 next = csane_decl_comma(file, params);
                 int32 begin = csane_decl_next(file, params, params.first - 1);
@@ -1437,6 +1461,12 @@ csane_decl_header(CsaneFile *file, CsaneTopItem *item) {
                     break;
                 }
                 params.first = next + 1;
+            }
+            if (fits && definition) {
+                csane_rule_issue(file, tokens->tokens[name].offset,
+                                 SL("FMT-FUNC-DEF-FIRST"),
+                                 "keep the first parameter on the opening line");
+                return;
             }
             if (fits) {
                 csane_rule_issue(file, tokens->tokens[name].offset,

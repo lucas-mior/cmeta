@@ -364,6 +364,7 @@ csane_run(int32 argc, char **argv) {
     csane_paths_sort_unique(&options.files);
     csane_paths_sort_unique(&options.policy.cbase_roots);
     csane_paths_sort_unique(&options.policy.project_roots);
+    csane_paths_sort_unique(&options.policy.function_annotations);
     csane_paths_sort_unique(&options.policy.never_names);
     csane_paths_sort_unique(&options.policy.cbase_names);
 #if OS_UNIX

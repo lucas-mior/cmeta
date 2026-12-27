@@ -664,6 +664,7 @@ csane_line_separation_free(CsaneLineSeparation *rule) {
 
 void
 csane_policy_free(CsanePolicy *policy) {
+    csane_paths_free(&policy->function_annotations);
     csane_paths_free(&policy->never_names);
     csane_paths_free(&policy->cbase_names);
     csane_paths_free(&policy->cbase_roots);
@@ -925,6 +926,7 @@ static StrFlex *csane_known_rules[] = {
     SFLIT("FMT-CALL-FIRST-MACRO"),
     SFLIT("FMT-FUNC-ALIGN"),
     SFLIT("FMT-FUNC-DECL-FIRST"),
+    SFLIT("FMT-FUNC-DEF-FIRST"),
     SFLIT("FMT-FUNC-WRAP"),
     SFLIT("FMT-PARAM-BREAK"),
     SFLIT("FMT-PARAM-PAIRS"),
@@ -1232,6 +1234,11 @@ csane_policy_config(CsanePolicy *policy, char *filename, int32 filename_len) {
                 valid = csane_policy_add_separation(policy,
                                                     first, first_len,
                                                     second, second_len);
+            } else if (STREQUAL(key, key_len, "function-annotation")
+                       && csane_identifier(first, first_len)
+                       && (second == NULL)) {
+                valid = csane_paths_add(&policy->function_annotations,
+                                        first, first_len);
             } else if (STREQUAL(key, key_len, "never-use")
                        && csane_identifier(first, first_len)
                        && (second == NULL)) {
