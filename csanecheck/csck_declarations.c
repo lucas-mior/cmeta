@@ -1465,7 +1465,7 @@ csane_decl_header(CsaneFile *file, CsaneTopItem *item) {
             if (fits && definition) {
                 csane_rule_issue(file, tokens->tokens[name].offset,
                                  SL("FMT-FUNC-DEF-FIRST"),
-                                 "keep the first parameter on the opening line");
+                                 "keep the first parameter on opening line");
                 return;
             }
             if (fits) {
