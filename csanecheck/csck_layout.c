@@ -2434,6 +2434,28 @@ csane_layout_ternary_step(CsaneFile *file, CsaneStatement *stmt,
     return;
 }
 
+/* Whether the line starting at pos is a #define directive. */
+static bool
+csane_layout_define_line(char *text, int32 text_len, int32 pos) {
+    while (pos < text_len && char_is_horizontal_space(text[pos])) {
+        pos += 1;
+    }
+    if (pos >= text_len || text[pos] != '#') {
+        return false;
+    }
+
+    pos += 1;
+    while (pos < text_len && char_is_horizontal_space(text[pos])) {
+        pos += 1;
+    }
+    if (!BEGINS_WITH(text + pos, text_len - pos, "define")) {
+        return false;
+    }
+
+    pos += 6; /* Length of "define". */
+    return pos < text_len && char_is_horizontal_space(text[pos]);
+}
+
 void
 csane_layout_check(CsaneFile *file) {
     if (file->is_ryu || csane_layout_generated(file->path, file->path_len)) {
@@ -2983,7 +3005,8 @@ csane_layout_check(CsaneFile *file) {
                                || text[pos] == '\r')) {
                         pos += 1;
                     }
-                    if (pos < text_len && text[pos] == '\n') {
+                    if (pos < text_len && text[pos] == '\n'
+                        && !csane_layout_define_line(text, text_len, pos + 1)) {
                         csane_rule_issue(file, token->offset,
                                          SL("FMT-OPEN-BRACE-NEWLINE"),
                                          "do not put an empty line "

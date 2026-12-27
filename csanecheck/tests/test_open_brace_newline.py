@@ -112,6 +112,18 @@ void f(int32 x) {
 """
         self.check(source, [(19, 16), (23, 16)])
 
+    def test_define_after_the_empty_line(self):
+        for define in ("#define X 1", "    #define X 1", "# define X 1",
+                       "#define X(a) \\\n    (a)"):
+            with self.subTest(define=define):
+                self.check("void f(void) {\n\n" + define
+                           + "\n    use(X);\n}\n", [])
+        for line in ("#undef X", "#if X\n#endif", "#include \"x.h\"",
+                     "    define(X);", "// #define X 1", "\n#define X 1"):
+            with self.subTest(line=line):
+                self.check("void f(void) {\n\n" + line
+                           + "\n    use(X);\n}\n", [(1, 14)])
+
     def test_preprocessor_branches_exemptions_and_generated_headers(self):
         source = """void f(int32 x) {
 #if defined(OPT)
