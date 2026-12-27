@@ -458,8 +458,8 @@ test_c_unary_ops(void) {
     ASSERT(c_token_postfix_unary_op(&token) == C_UNARY_OP_POST_INCREMENT);
 
     token = test_token(TOKEN_OPERATOR, "--");
-    ASSERT_EQ_ENUM(c_token_unary_op(&token), C_UNARY_OP_PRE_DECREMENT);
-    ASSERT_EQ_ENUM(c_token_postfix_unary_op(&token), C_UNARY_OP_POST_DECREMENT);
+    ASSERT(c_token_unary_op(&token) == C_UNARY_OP_PRE_DECREMENT);
+    ASSERT(c_token_postfix_unary_op(&token) == C_UNARY_OP_POST_DECREMENT);
     return;
 }
 
