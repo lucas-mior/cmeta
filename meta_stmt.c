@@ -467,8 +467,7 @@ stmt_parse_one(StmtCursor *c) {
     }
 
     if (stmt_directive(c, first) >= 0) {
-        {
-            int32 directive = stmt_directive(c, first);
+        int32 directive = stmt_directive(c, first);
 
         CPreprocessorDirective *d = &c->pp->directives[directive];
         int32 group = -1;
@@ -567,8 +566,6 @@ stmt_parse_one(StmtCursor *c) {
             }
         }
         return node;
-
-        }
     }
     if (stmt_at(c, first, "{")) {
         return stmt_parse_compound(c, first);
