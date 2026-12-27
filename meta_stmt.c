@@ -744,7 +744,6 @@ stmt_parse_one(StmtCursor *c) {
         return node;
     }
     if (stmt_at(c, first, "do")) {
-        {
         int32 body;
         int32 open;
         int32 close;
@@ -783,8 +782,6 @@ stmt_parse_one(StmtCursor *c) {
         c->ast->statements[node].tokens.end = semi + 1;
         c->pos = stmt_sig(c, semi + 1);
         return node;
-
-        }
     }
     if (stmt_at(c, first, "case") || stmt_at(c, first, "default")) {
         TokenRange limited = {first, stmt_boundary(c, first)};
