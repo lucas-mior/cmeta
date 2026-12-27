@@ -1753,6 +1753,10 @@ csane_control_check(CsaneFile *file) {
             char *source = file->tokens->text;
             int32 line;
             bool shared_block;
+            TokenRange outer = file->toplevel->items[stmt->function].body;
+            if (stmt->parent >= 0) {
+                outer = file->statements->items[stmt->parent].tokens;
+            }
 
             /* A shared block may follow an if/else header selected by
              * preprocessor branches. It is not an extra scope. */
@@ -1783,7 +1787,18 @@ csane_control_check(CsaneFile *file) {
                     break;
                 }
             }
-            if (!declares_variable && !shared_block) {
+            /* Use the original tokens so statements in other preprocessor
+             * branches are not mistaken for an empty surrounding scope. */
+            if (!shared_block
+                && tokenization_next_significant(file->tokens, outer.first)
+                   == first
+                && tokenization_next_significant(file->tokens,
+                                                 stmt->tokens.end - 1)
+                   == outer.end - 1) {
+                csane_control_issue(file, stmt, SL("AST-ARTIFICIAL-BLOCK"),
+                                    "remove the standalone block that is the "
+                                    "only statement in its enclosing block");
+            } else if (!declares_variable && !shared_block) {
                 csane_control_issue(file, stmt,
                                     SL("AST-ARTIFICIAL-BLOCK"),
                                     "standalone block does not declare "

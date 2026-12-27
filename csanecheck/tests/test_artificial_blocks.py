@@ -105,6 +105,7 @@ void f(void) {
         }
         XFCLOSE(save, path);
     }
+    finish();
 }
 ''', [])
 
@@ -232,6 +233,25 @@ void f(void) {
     }
 }
 ''', [(2, 5), (3, 9), (9, 9)])
+
+    def test_only_statement_in_enclosing_block(self):
+        self.check('''void f(void) {
+    int32 matrix[1][2] = {{1, 2}};
+    if (enabled) {
+        /* The temporary can be declared directly in the if body. */
+        {
+            int32 status = evaluate(matrix);
+            use(status);
+        }
+    }
+}
+void g(void) {
+    {
+        int32 status = evaluate(NULL);
+        use(status);
+    }
+}
+''', [(5, 9), (12, 5)])
 
     def test_typedef_is_not_a_variable(self):
         self.check('''void f(void) {
