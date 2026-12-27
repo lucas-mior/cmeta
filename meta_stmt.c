@@ -616,7 +616,6 @@ stmt_parse_one(StmtCursor *c) {
     }
 
     if (stmt_at(c, first, "for")) {
-        {
         int32 open = stmt_sig(c, first + 1);
         int32 close;
         int32 a;
@@ -743,8 +742,6 @@ stmt_parse_one(StmtCursor *c) {
         }
         c_ast_scope_pop(c->ast);
         return node;
-
-        }
     }
     if (stmt_at(c, first, "do")) {
         {
