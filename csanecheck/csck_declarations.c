@@ -1692,6 +1692,16 @@ csane_decl_param_break(CsaneFile *file, CsaneTopItem *item) {
     return;
 }
 
+static bool
+csane_decl_name_matches(CsaneFile *file, CsanePatterns *names, int32 name) {
+    Token *token = &file->tokens->tokens[name];
+    char *text = xstrndup(token->text, token->len);
+    bool matched = csane_policy_match(names, text, token->len);
+
+    free2(text, token->len + 1);
+    return matched;
+}
+
 /* Return the first pair-params group containing the parameter, or -1. */
 static int32
 csane_decl_pair_group(CsaneFile *file, TokenRange param, int32 *name) {
@@ -1700,9 +1710,6 @@ csane_decl_pair_group(CsaneFile *file, TokenRange param, int32 *name) {
         Tokenization *pattern = &rule->pattern;
         int32 token = csane_decl_next(file, param, param.first - 1);
         int32 j = tokenization_next_significant(pattern, -1);
-        char *text;
-        int32 text_len;
-        bool matched;
 
         *name = -1;
         while (j < ARRAY_LEN(pattern->tokens) && token < param.end) {
@@ -1724,11 +1731,7 @@ csane_decl_pair_group(CsaneFile *file, TokenRange param, int32 *name) {
             continue;
         }
 
-        text_len = file->tokens->tokens[*name].len;
-        text = xstrndup(file->tokens->tokens[*name].text, text_len);
-        matched = csane_policy_match(&rule->names, text, text_len);
-        free2(text, text_len + 1);
-        if (matched) {
+        if (csane_decl_name_matches(file, &rule->names, *name)) {
             return i;
         }
     }
@@ -1737,7 +1740,8 @@ csane_decl_pair_group(CsaneFile *file, TokenRange param, int32 *name) {
 
 /* Project-specific grouping: when the parameters need more than one line,
  * each pair-params group is written two per line and never shares a line with
- * another group. A pair that does not fit is written on two lines. */
+ * another group. A pair that does not fit is written on two lines. A pair-end
+ * parameter may also follow a pair on its line, or stay alone. */
 static void
 csane_decl_param_pairs(CsaneFile *file, CsaneTopItem *item) {
     Tokenization *tokens = file->tokens;
@@ -1791,7 +1795,11 @@ csane_decl_param_pairs(CsaneFile *file, CsaneTopItem *item) {
                              == csane_local_decl_line(file, previous);
             bool together = false;
 
-            if (group == previous_group && pair_open) {
+            if (group == previous_group
+                && csane_decl_name_matches(file, &file->policy->pair_ends,
+                                           pair_open ? previous_name : name)) {
+                together = same_line;
+            } else if (group == previous_group && pair_open) {
                 int32 end = tokens->tokens[name].offset
                             + tokens->tokens[name].len;
                 int32 start = tokens->tokens[previous].offset;

@@ -1100,6 +1100,8 @@ static CsaneRule csane_rules[] = {
      CSANE_TARGET_STATEMENTS, false},
     {SL("STYLE-STATUS"), csane_status_check, CSANE_PASS_TOKEN,
      CSANE_TARGET_STYLE_STATUS, false},
+    {SL("STYLE-STATUS-SCOPE"), csane_status_scope_check, CSANE_PASS_TOKEN,
+     CSANE_TARGET_STYLE_STATUS, false},
     {SL("CALL-WRAP"), csane_wrap_call_check, CSANE_PASS_TOKEN,
      CSANE_TARGET_CALL_WRAP, false},
     {SL("ASSIGN-WRAP"), csane_wrap_check, CSANE_PASS_TOKEN,

@@ -691,6 +691,7 @@ csane_policy_free(CsanePolicy *policy) {
         free_tokenization(&rule->pattern);
     }
     ARRAY_FREE(policy->param_pairs);
+    csane_patterns_free(&policy->pair_ends);
     for (int32 i = 0; i < ARRAY_LEN(policy->forbidden_words); i += 1) {
         csane_forbidden_word_free(&policy->forbidden_words[i]);
     }
@@ -894,6 +895,7 @@ static StrFlex *csane_known_rules[] = {
     SFLIT("STYLE-STATUS-TEMP"),
     SFLIT("STYLE-STATUS-IF"),
     SFLIT("STYLE-STATUS-RUN"),
+    SFLIT("STYLE-STATUS-SCOPE"),
     SFLIT("STYLE-CY-RUN-CALL"),
     SFLIT("STYLE-STATIC-ONCE"),
     SFLIT("STYLE-POSTPONED-INIT"),
@@ -1227,6 +1229,11 @@ csane_policy_config(CsanePolicy *policy, char *filename, int32 filename_len) {
             } else if (STREQUAL(key, key_len, "forbid-zero-equality")
                        && first && (second == NULL)) {
                 valid = csane_policy_add_regex(&policy->zero_equalities,
+                                               first, first_len,
+                                               NULL, 0, NULL, 0, 0);
+            } else if (STREQUAL(key, key_len, "pair-end")
+                       && first && (second == NULL)) {
+                valid = csane_policy_add_regex(&policy->pair_ends,
                                                first, first_len,
                                                NULL, 0, NULL, 0, 0);
             } else if (STREQUAL(key, key_len, "separate-lines")

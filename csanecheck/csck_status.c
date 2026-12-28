@@ -278,4 +278,122 @@ csane_status_check(CsaneFile *file) {
     }
 }
 
+/* An int32 status variable, with a name ending in "status", must be declared
+ * in the outermost scope of the function. Macro bodies are not checked, and
+ * each preprocessor branch starts at the nesting of its conditional. */
+void
+csane_status_scope_check(CsaneFile *file) {
+    Tokenization *tokens = file->tokens;
+    CsaneTokenView view = csane_tokens_full(tokens);
+    int32 *branch_depths = NULL;
+
+    if (file->toplevel == NULL || file->preprocessor == NULL
+        || file->preprocessor->token_directives == NULL
+        || csane_calls_generated(file->path, file->path_len)) {
+        return;
+    }
+
+    for (int32 i = 0; i < ARRAY_LEN(file->toplevel->items); i += 1) {
+        CsaneTopItem *top = &file->toplevel->items[i];
+        int32 previous_directive = -1;
+        int32 depth = 0;
+        int32 parens = 0;
+
+        if (top->kind != CSANE_TOP_FUNCTION_DEFINITION) {
+            continue;
+        }
+
+        ARRAY_CLEAR(branch_depths);
+        for (int32 j = top->body.first; j < top->body.end; j += 1) {
+            Token *token = &tokens->tokens[j];
+            int32 directive = file->preprocessor->token_directives[j];
+            int32 previous;
+            int32 next;
+
+            if (directive >= 0) {
+                if (directive == previous_directive) {
+                    continue;
+                }
+                previous_directive = directive;
+                switch (file->preprocessor->directives[directive].kind) {
+                case C_PREPROCESSOR_DIRECTIVE_IF:
+                case C_PREPROCESSOR_DIRECTIVE_IFDEF:
+                case C_PREPROCESSOR_DIRECTIVE_IFNDEF:
+                    ARRAY_PUSH(branch_depths, depth);
+                    break;
+                case C_PREPROCESSOR_DIRECTIVE_ELIF:
+                case C_PREPROCESSOR_DIRECTIVE_ELSE:
+                    if (ARRAY_LEN(branch_depths) > 0) {
+                        depth = branch_depths[ARRAY_LEN(branch_depths) - 1];
+                    }
+                    break;
+                case C_PREPROCESSOR_DIRECTIVE_ENDIF:
+                    if (ARRAY_LEN(branch_depths) > 0) {
+                        ARRAY_SET_COUNT(branch_depths,
+                                        ARRAY_LEN(branch_depths) - 1);
+                    }
+                    break;
+                default:
+                    break;
+                }
+                continue;
+            }
+
+            if (TOKEN_IS(token, "{")) {
+                int32 close = csane_tokens_match(&view, j);
+
+                previous = tokenization_previous_significant(tokens, j);
+                if (previous >= 0
+                    && tokens->tokens[previous].kind == TOKEN_IDENT
+                    && !csane_status_is(file, previous, SL("struct"))
+                    && !csane_status_is(file, previous, SL("union"))) {
+                    previous = tokenization_previous_significant(tokens,
+                                                                 previous);
+                }
+                if (BETWEEN(close, j, top->body.end)
+                    && (csane_status_is(file, previous, SL("struct"))
+                        || csane_status_is(file, previous, SL("union")))) {
+                    /* Skip the members of a local type. */
+                    j = close;
+                    continue;
+                }
+                depth += 1;
+            } else if (TOKEN_IS(token, "}")) {
+                depth -= 1;
+            } else if (TOKEN_IS(token, "(")) {
+                parens += 1;
+            } else if (TOKEN_IS(token, ")")) {
+                parens -= 1;
+            }
+
+            if (token->kind != TOKEN_IDENT
+                || !ENDS_WITH(token->text, token->len, "status")) {
+                continue;
+            }
+
+            previous = tokenization_previous_significant(tokens, j);
+            next = tokenization_next_significant(tokens, j);
+            if (!csane_status_is(file, previous, SL("int32"))) {
+                continue;
+            }
+            if (parens > 0) {
+                /* A for loop variable, but not a function pointer argument. */
+                if (!csane_status_is(file, next, SL("="))) {
+                    continue;
+                }
+            } else if (depth <= 1
+                       || (!csane_status_is(file, next, SL(";"))
+                           && !csane_status_is(file, next, SL("="))
+                           && !csane_status_is(file, next, SL(",")))) {
+                continue;
+            }
+            csane_rule_issue(file, token->offset, SL("STYLE-STATUS-SCOPE"),
+                             "declare int32 status variables at the top of the"
+                             " function, not in a nested scope");
+        }
+    }
+    ARRAY_FREE(branch_depths);
+    return;
+}
+
 #endif /* CSANECHECK_STATUS_C */

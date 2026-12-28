@@ -80,6 +80,7 @@ typedef struct CsanePolicy {
     CsanePatterns typedef_exemptions;
     CsaneParamBreak *param_breaks;
     CsaneParamPair *param_pairs;
+    CsanePatterns pair_ends;
     CsaneForbiddenWord *forbidden_words;
     CsaneLineSeparation *line_separations;
     CsanePatterns zero_equalities;
@@ -368,6 +369,7 @@ void csane_control_conditional_do_check(CsaneFile *);
 void csane_pointer_check(CsaneFile *);
 void csane_bounds_check(CsaneFile *);
 void csane_status_check(CsaneFile *);
+void csane_status_scope_check(CsaneFile *);
 void csane_expression_style_check(CsaneFile *);
 void csane_member_depth_check(CsaneFile *);
 void csane_matrix_idx_check(CsaneFile *);

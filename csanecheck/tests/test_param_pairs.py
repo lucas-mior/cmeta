@@ -83,6 +83,37 @@ class ParamPairsTests(unittest.TestCase):
         ):
             self.check_all(header(*lines), [(line, message)])
 
+    def test_pair_end(self):
+        config = RULES + "pair-end ^p$\n"
+        same = "parameter '{}' must be on the same line as '{}'"
+        apart = "parameter '{}' must not be on the same line as '{}'"
+        for lines, expected in (
+            (("S *s", "x,u", "p,f", "y", "A,B"), []),
+            (("S *s", "x,u", "p", "f,y", "A,B"), []),
+            (("S *s", "x,u,p", "f,y", "A,B"), []),
+            (("S *s", "x,u", "p", "f", "A"), []),
+            (("S *s", "x,u,p", "f", "A"), []),
+            (("S *s", "x,u,p", "int32 n"), []),
+            (("S *s", "x,p", "f"), []),
+            (("S *s", "x", "u,p"), [(4, same.format("u", "x"))]),
+            (("S *s", "x", "p"), [(4, same.format("p", "x"))]),
+            (("S *s", "x,u,f"), [(3, apart.format("f", "u"))]),
+            (("S *s", "x,u,p,f"), [(3, apart.format("f", "p"))]),
+            (("S *s", "x,u,p", "f", "y"), [(5, same.format("y", "f"))]),
+            (("S *s", "x,u", "p", "f", "y"), [(6, same.format("y", "f"))]),
+            (("S *s", "x,u", "p,f,y"), [(4, apart.format("y", "f"))]),
+            (("S *s", "x,u,p,A"), [(3, apart.format("A", "p"))]),
+            (("S *s", "x,u", "p,A"), [(4, apart.format("A", "p"))]),
+        ):
+            with self.subTest(lines=lines):
+                self.check("void\n" + header(*lines) + ";\n", expected, config)
+
+        for operand in ("", "[", "^p$ ^x$"):
+            with self.subTest(operand=operand):
+                result = self.run_checker("int32 x;\n",
+                                          "pair-end " + operand + "\n")
+                self.assertEqual(result.returncode, 2, result.stderr)
+
     def test_pairs_that_do_not_fit(self):
         # "NAME(" + "f64 *restrict x, f64 *restrict u" is 32 columns + NAME.
         def lines(length, split):
