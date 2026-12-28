@@ -1169,6 +1169,29 @@ csane_calls_check_related(CsaneFile *file, CsaneTokenView *view,
     }
 }
 
+/* Whether joining the lines of a call, and the code around it, fits. */
+static bool
+csane_calls_fits_one_line(CsaneFile *file, int32 name, int32 close) {
+    Tokenization *tokens = file->tokens;
+    SourceLocation first = csane_calls_location(file, name);
+    int32 line = csane_calls_location(file, close).line;
+    int32 end;
+    int32 width;
+
+    if (!csane_wrap_safe(file, name, close, false)) {
+        return false;
+    }
+
+    end = tokenization_physical_line_end_offset(tokens, line);
+    if (tokens->text[end - 1] == '\n') {
+        end -= 1;
+    }
+    width = csane_wrap_flat_length(tokens->text, first.offset - first.column,
+                                   end, file->column_limit);
+    return width >= 0
+           && (file->column_limit <= 0 || width <= file->column_limit);
+}
+
 /* A wrapped CLAMP keeps its bounds together: on a line after the value, on a
  * line for each, or with the upper bound below the lower bound. */
 static void
@@ -1178,26 +1201,12 @@ csane_calls_check_clamp(CsaneFile *file, int32 name, int32 close,
     SourceLocation lower = csane_calls_location(file, args[1].first);
     SourceLocation upper = csane_calls_location(file, args[2].first);
 
-    if (csane_wrap_safe(file, name, close, false)) {
-        SourceLocation first = csane_calls_location(file, name);
-        int32 line = csane_calls_location(file, close).line;
-        int32 end = tokenization_physical_line_end_offset(tokens, line);
-        int32 width;
-
-        if (tokens->text[end - 1] == '\n') {
-            end -= 1;
-        }
-        width = csane_wrap_flat_length(tokens->text,
-                                       first.offset - first.column, end,
-                                       file->column_limit);
-        if (width >= 0
-            && (file->column_limit <= 0 || width <= file->column_limit)) {
-            csane_rule_issue(file, tokens->tokens[name].offset,
-                             SL("FMT-CLAMP-ARGS"),
-                             "CLAMP fits on one line but is split across "
-                             "multiple lines");
-            return;
-        }
+    if (csane_calls_fits_one_line(file, name, close)) {
+        csane_rule_issue(file, tokens->tokens[name].offset,
+                         SL("FMT-CLAMP-ARGS"),
+                         "CLAMP fits on one line but is split across "
+                         "multiple lines");
+        return;
     }
 
     if (!csane_calls_line_break(file, args[0].last, args[1].first)
@@ -1207,6 +1216,31 @@ csane_calls_check_clamp(CsaneFile *file, int32 name, int32 close,
                          SL("FMT-CLAMP-ARGS"),
                          "align the upper bound of CLAMP with the lower bound, "
                          "or break the line before the lower bound");
+    }
+    return;
+}
+
+/* A wrapped ASSERT_CLOSE(a, b, tol) keeps the compared values together, or has
+ * a line for each argument. */
+static void
+csane_calls_check_assert_close(CsaneFile *file, int32 name, int32 close,
+                               CsaneCallArgument *args) {
+    Tokenization *tokens = file->tokens;
+
+    if (csane_calls_fits_one_line(file, name, close)) {
+        csane_rule_issue(file, tokens->tokens[name].offset,
+                         SL("FMT-ASSERT-CLOSE-ARGS"),
+                         "ASSERT_CLOSE fits on one line but is split across "
+                         "multiple lines");
+        return;
+    }
+
+    if (csane_calls_line_break(file, args[0].last, args[1].first)
+        && !csane_calls_line_break(file, args[1].last, args[2].first)) {
+        csane_rule_issue(file, tokens->tokens[args[2].first].offset,
+                         SL("FMT-ASSERT-CLOSE-ARGS"),
+                         "put the first two arguments of ASSERT_CLOSE on the "
+                         "same line, or each argument on its own line");
     }
     return;
 }
@@ -2118,6 +2152,11 @@ csane_calls_token_check(CsaneFile *file) {
                     if (!macro) {
                         csane_calls_check_clamp(file, name, close, args);
                     }
+                    break;
+                }
+                if (count == 3
+                    && TOKEN_IS(&ftokens->tokens[name], "ASSERT_CLOSE")) {
+                    csane_calls_check_assert_close(file, name, close, args);
                     break;
                 }
                 csane_calls_check_related(file, _i7_view, args, count, false);
