@@ -124,45 +124,9 @@ preprocessor_trim_range(Tokenization *tokenization, TokenRange range) {
 enum CPreprocDirectiveKind
 c_preprocessor_directive_kind(Token *token) {
     if ((token == NULL) || (token->kind != TOKEN_IDENT)) {
-        return C_PREPROC_DIRECTIVE_UNKNOWN;
+        return 0;
     }
-    if (TOKEN_IS(token, "define")) {
-        return C_PREPROC_DIRECTIVE_DEFINE;
-    }
-    if (TOKEN_IS(token, "undef")) {
-        return C_PREPROC_DIRECTIVE_UNDEF;
-    }
-    if (TOKEN_IS(token, "include")) {
-        return C_PREPROC_DIRECTIVE_INCLUDE;
-    }
-    if (TOKEN_IS(token, "if")) {
-        return C_PREPROC_DIRECTIVE_IF;
-    }
-    if (TOKEN_IS(token, "ifdef")) {
-        return C_PREPROC_DIRECTIVE_IFDEF;
-    }
-    if (TOKEN_IS(token, "ifndef")) {
-        return C_PREPROC_DIRECTIVE_IFNDEF;
-    }
-    if (TOKEN_IS(token, "elif")) {
-        return C_PREPROC_DIRECTIVE_ELIF;
-    }
-    if (TOKEN_IS(token, "else")) {
-        return C_PREPROC_DIRECTIVE_ELSE;
-    }
-    if (TOKEN_IS(token, "endif")) {
-        return C_PREPROC_DIRECTIVE_ENDIF;
-    }
-    if (TOKEN_IS(token, "error")) {
-        return C_PREPROC_DIRECTIVE_ERROR;
-    }
-    if (TOKEN_IS(token, "pragma")) {
-        return C_PREPROC_DIRECTIVE_PRAGMA;
-    }
-    if (TOKEN_IS(token, "line")) {
-        return C_PREPROC_DIRECTIVE_LINE;
-    }
-    return C_PREPROC_DIRECTIVE_UNKNOWN;
+    return C_PREPROC_DIRECTIVE_parse(token->text, token->len);
 }
 
 static bool
@@ -199,7 +163,7 @@ preprocessor_directive_from_source(Tokenization *tokenization,
     directive.tokens = tokens;
     directive.hash_token = first;
     directive.keyword_token = -1;
-    directive.kind = C_PREPROC_DIRECTIVE_UNKNOWN;
+    directive.kind = 0;
     if (keyword < tokens.end) {
         directive.keyword_token = keyword;
         keyword_token = &tokenization->tokens[keyword];
@@ -608,13 +572,11 @@ test_preprocessor_directive_kinds(void) {
         token.kind = TOKEN_IDENT;
         token.text = "warning";
         token.len = strlen32(token.text);
-        ASSERT(c_preprocessor_directive_kind(&token)
-               == C_PREPROC_DIRECTIVE_UNKNOWN);
+        ASSERT_EQ(c_preprocessor_directive_kind(&token), 0);
         token.kind = TOKEN_LITERAL;
-        ASSERT(c_preprocessor_directive_kind(&token)
-               == C_PREPROC_DIRECTIVE_UNKNOWN);
+        ASSERT_EQ(c_preprocessor_directive_kind(&token), 0);
     }
-    ASSERT(c_preprocessor_directive_kind(NULL) == C_PREPROC_DIRECTIVE_UNKNOWN);
+    ASSERT_EQ(c_preprocessor_directive_kind(NULL), 0);
     return;
 }
 
@@ -640,11 +602,11 @@ test_preprocessor_logical_directive_range(void) {
     x = test_find_text(&tokenization, SL("int"));
 
     ASSERT(c_preprocessor_directive_at(&tokenization, hash, &directive));
-    ASSERT(directive.kind == C_PREPROC_DIRECTIVE_DEFINE);
+    ASSERT_EQ_ENUM(directive.kind, C_PREPROC_DIRECTIVE_DEFINE);
     ASSERT_EQ(directive.source.start, 0);
     ASSERT_EQ(directive.source.end, strlen32(expected_directive));
     ASSERT(c_preprocessor_directive_containing(&tokenization, b, &directive));
-    ASSERT(directive.kind == C_PREPROC_DIRECTIVE_DEFINE);
+    ASSERT_EQ_ENUM(directive.kind, C_PREPROC_DIRECTIVE_DEFINE);
     ASSERT(!c_preprocessor_directive_containing(&tokenization, x, &directive));
     ASSERT(!c_preprocessor_directive_at(&tokenization, b, &directive));
     free_tokenization(&tokenization);
@@ -781,11 +743,11 @@ test_preprocessor_unknown_and_non_directive_hash(void) {
                                        SL("#"));
 
     ASSERT(c_preprocessor_directive_at(&tokenization, first_hash, &directive));
-    ASSERT(directive.kind == C_PREPROC_DIRECTIVE_UNKNOWN);
+    ASSERT_EQ(directive.kind, 0);
     ASSERT(!c_preprocessor_directive_at(&tokenization, second_hash,
                                         &directive));
     ASSERT(c_preprocessor_directive_at(&tokenization, third_hash, &directive));
-    ASSERT(directive.kind == C_PREPROC_DIRECTIVE_UNKNOWN);
+    ASSERT_EQ(directive.kind, 0);
     free_tokenization(&tokenization);
     return;
 }
@@ -802,7 +764,7 @@ test_preprocessor_hash_digraph(void) {
     tokenization = tokenize(text, text_len);
     hash = test_find_text(&tokenization, SL("%:"));
     ASSERT(c_preprocessor_directive_at(&tokenization, hash, &directive));
-    ASSERT(directive.kind == C_PREPROC_DIRECTIVE_DEFINE);
+    ASSERT_EQ_ENUM(directive.kind, C_PREPROC_DIRECTIVE_DEFINE);
     ASSERT_EQ(directive.source.end, text_len);
     ASSERT(c_preprocessor_define_info(&tokenization, &directive, &define));
     ASSERT(TOKEN_IS(&tokenization.tokens[define.name_token], "VALUE"));
@@ -825,7 +787,7 @@ test_preprocessor_skip_whitespace_tokens(void) {
                                        TOKENIZE_SKIP_WHITESPACE);
     hash = test_find_text(&tokenization, SL("#"));
     ASSERT(c_preprocessor_directive_at(&tokenization, hash, &directive));
-    ASSERT(directive.kind == C_PREPROC_DIRECTIVE_DEFINE);
+    ASSERT_EQ_ENUM(directive.kind, C_PREPROC_DIRECTIVE_DEFINE);
     ASSERT_EQ(directive.source.start, 0);
     ASSERT_EQ(directive.source.end, strlen32(expected_directive));
     ASSERT(c_preprocessor_define_info(&tokenization, &directive, &define));

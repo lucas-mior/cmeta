@@ -100,6 +100,20 @@
     XX(C_MEMBER_OP_DOT, ".")    \
     XX(C_MEMBER_OP_ARROW, "->")
 
+#define C_PREPROC_DIRECTIVE_FIELDS              \
+    XX(C_PREPROC_DIRECTIVE_DEFINE,   "define")  \
+    XX(C_PREPROC_DIRECTIVE_UNDEF,    "undef")   \
+    XX(C_PREPROC_DIRECTIVE_INCLUDE,  "include") \
+    XX(C_PREPROC_DIRECTIVE_IF,       "if")      \
+    XX(C_PREPROC_DIRECTIVE_IFDEF,    "ifdef")   \
+    XX(C_PREPROC_DIRECTIVE_IFNDEF,   "ifndef")  \
+    XX(C_PREPROC_DIRECTIVE_ELIF,     "elif")    \
+    XX(C_PREPROC_DIRECTIVE_ELSE,     "else")    \
+    XX(C_PREPROC_DIRECTIVE_ENDIF,    "endif")   \
+    XX(C_PREPROC_DIRECTIVE_ERROR,    "error")   \
+    XX(C_PREPROC_DIRECTIVE_PRAGMA,   "pragma")  \
+    XX(C_PREPROC_DIRECTIVE_LINE,     "line")
+
 #if defined(CBASE_H)
   #define ENUM_NAME TokenKind
   #define ENUM_BITFLAGS 0
@@ -146,6 +160,16 @@
   #define ENUM_PREFIX_ C_MEMBER_OP_
   #define ENUM_PARSE_STRICT
   #define ENUM_FIELDS C_MEMBER_OP_FIELDS
+  #define XENUMS_DECLARE_ONLY 1
+  #define XENUMS_NO_TESTS 1
+  #include "xenums.c"
+  #undef XENUMS_NO_TESTS
+
+  #define ENUM_NAME CPreprocDirectiveKind
+  #define ENUM_BITFLAGS 0
+  #define ENUM_PREFIX_ C_PREPROC_DIRECTIVE_
+  #define ENUM_PARSE_STRICT
+  #define ENUM_FIELDS C_PREPROC_DIRECTIVE_FIELDS
   #define XENUMS_DECLARE_ONLY 1
   #define XENUMS_NO_TESTS 1
   #include "xenums.c"
@@ -238,6 +262,25 @@
       #undef XX_2
       C_MEMBER_OP_COUNT,
   };
+  enum CPreprocDirectiveKind_XenumIndices {
+      #define XX_1(E) CAT(E, _XENUM_INDEX),
+      #define XX_2(E, alias) CAT(E, _XENUM_INDEX),
+      #define XX(...) SELECT_ON_NUM_ARGS(XX_, __VA_ARGS__)
+      C_PREPROC_DIRECTIVE_FIELDS
+      #undef XX
+      #undef XX_1
+      #undef XX_2
+  };
+  enum CPreprocDirectiveKind {
+      #define XX_1(E) E = CAT(E, _XENUM_INDEX) + 1,
+      #define XX_2(E, alias) E = CAT(E, _XENUM_INDEX) + 1,
+      #define XX(...) SELECT_ON_NUM_ARGS(XX_, __VA_ARGS__)
+      C_PREPROC_DIRECTIVE_FIELDS
+      #undef XX
+      #undef XX_1
+      #undef XX_2
+      C_PREPROC_DIRECTIVE_COUNT,
+  };
   typedef struct String String;
 #endif
 
@@ -258,22 +301,6 @@ enum CUnaryOp {
     C_UNARY_OP_PRE_DECREMENT,
     C_UNARY_OP_POST_INCREMENT,
     C_UNARY_OP_POST_DECREMENT,
-};
-
-enum CPreprocDirectiveKind {
-    C_PREPROC_DIRECTIVE_UNKNOWN = 0,
-    C_PREPROC_DIRECTIVE_DEFINE,
-    C_PREPROC_DIRECTIVE_UNDEF,
-    C_PREPROC_DIRECTIVE_INCLUDE,
-    C_PREPROC_DIRECTIVE_IF,
-    C_PREPROC_DIRECTIVE_IFDEF,
-    C_PREPROC_DIRECTIVE_IFNDEF,
-    C_PREPROC_DIRECTIVE_ELIF,
-    C_PREPROC_DIRECTIVE_ELSE,
-    C_PREPROC_DIRECTIVE_ENDIF,
-    C_PREPROC_DIRECTIVE_ERROR,
-    C_PREPROC_DIRECTIVE_PRAGMA,
-    C_PREPROC_DIRECTIVE_LINE,
 };
 
 enum CPreprocIncludeKind {

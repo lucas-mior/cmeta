@@ -561,16 +561,16 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
         case C_PREPROC_DIRECTIVE_LINE:
         case C_PREPROC_DIRECTIVE_ERROR:
             break;
-        case C_PREPROC_DIRECTIVE_UNKNOWN:
+        case C_PREPROC_DIRECTIVE_ELIF:
+        case C_PREPROC_DIRECTIVE_ELSE:
+        case C_PREPROC_DIRECTIVE_ENDIF:
+            return false;
+        case C_PREPROC_DIRECTIVE_COUNT:
+        default:
             if ((d->keyword_token >= 0)
                 && TOKEN_IS(tokens->tokens[d->keyword_token], "warning")) {
                 break;
             }
-            return false;
-        case C_PREPROC_DIRECTIVE_ELIF:
-        case C_PREPROC_DIRECTIVE_ELSE:
-        case C_PREPROC_DIRECTIVE_ENDIF:
-        default:
             /* Unknown directives can introduce files or alter macro state. */
             return false;
         }
@@ -617,8 +617,7 @@ c_preprocessor_evaluate(CPreprocAnalysis *analysis, CMacroEnvironment *env,
             return false;
         }
 
-        if (d->kind == C_PREPROC_DIRECTIVE_UNKNOWN
-            && d->keyword_token >= 0) {
+        if (d->kind == 0 && d->keyword_token >= 0) {
             Token keyword = analysis->tokenization->tokens[d->keyword_token];
             if (TOKEN_IS(keyword, "elifdef") || TOKEN_IS(keyword, "elifndef")) {
                 return false;

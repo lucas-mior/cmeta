@@ -65,6 +65,16 @@
 #include "xenums.c"
 #undef XENUMS_NO_TESTS
 
+#define ENUM_NAME CPreprocDirectiveKind
+#define ENUM_BITFLAGS 0
+#define ENUM_PREFIX_ C_PREPROC_DIRECTIVE_
+#define ENUM_PARSE_STRICT
+#define ENUM_FIELDS C_PREPROC_DIRECTIVE_FIELDS
+#define XENUMS_FUNCTIONS_ONLY 1
+#define XENUMS_NO_TESTS 1
+#include "xenums.c"
+#undef XENUMS_NO_TESTS
+
 int32
 token_is_val(Token token, char *what) {
     return STREQUAL(token.text, token.len, what, strlen32(what));

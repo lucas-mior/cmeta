@@ -336,10 +336,10 @@ csane_status_scope_check(CsaneFile *file) {
                 case C_PREPROC_DIRECTIVE_UNDEF:
                 case C_PREPROC_DIRECTIVE_INCLUDE:
                 case C_PREPROC_DIRECTIVE_DEFINE:
-                case C_PREPROC_DIRECTIVE_UNKNOWN:
                 case C_PREPROC_DIRECTIVE_ERROR:
                 case C_PREPROC_DIRECTIVE_LINE:
                 case C_PREPROC_DIRECTIVE_PRAGMA:
+                case C_PREPROC_DIRECTIVE_COUNT:
                 default:
                     break;
                 }
