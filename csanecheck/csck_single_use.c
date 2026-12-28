@@ -17,7 +17,7 @@
 static bool
 csane_single_use_code(CsaneFile *file, int32 index, bool definition) {
     Tokenization *tokens = file->tokens;
-    CPreprocessorAnalysis *pp = file->preprocessor;
+    CPreprocAnalysis *pp = file->preprocessor;
     char *testing_prefix = "TESTING_";
     int32 prefix_len = strlen32(testing_prefix);
     int32 region = csane_regions_at_token(file->regions, index);
@@ -33,8 +33,8 @@ csane_single_use_code(CsaneFile *file, int32 index, bool definition) {
 
     for (int32 current = pp->token_branches[index]; current >= 0;
          current = pp->branches[current].parent_branch) {
-        CPreprocessorBranch *branch = &pp->branches[current];
-        CPreprocessorDirective *directive =
+        CPreprocBranch *branch = &pp->branches[current];
+        CPreprocDirective *directive =
             &pp->directives[branch->directive_idx];
         bool only_testing = true;
         bool has_testing = false;

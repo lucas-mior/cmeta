@@ -183,9 +183,9 @@ csane_matrix_idx_check(CsaneFile *file) {
         if (file->preprocessor->token_roles != NULL
             && file->preprocessor->token_roles[i]
                == C_PP_TOKEN_MACRO_REPLACEMENT) {
-            CPreprocessorAnalysis *pp = file->preprocessor;
+            CPreprocAnalysis *pp = file->preprocessor;
             int32 directive_idx = pp->token_directives[i];
-            CPreprocessorDefine define = {0};
+            CPreprocDefine define = {0};
 
             if (directive_idx >= 0
                 && directive_idx < ARRAY_LEN(pp->directives)
@@ -271,10 +271,10 @@ csane_matrix_accessor_int64_cast_check(CsaneFile *file, CsaneTokenView *view,
                    || ENDS_WITH(callee->text, callee->len, "_AT2")
                    || ENDS_WITH(callee->text, callee->len, "_AT3");
         if (!accessor && file->preprocessor) {
-            CPreprocessorAnalysis *pp = file->preprocessor;
+            CPreprocAnalysis *pp = file->preprocessor;
             for (int32 d = 0; d < ARRAY_LEN(pp->directives); d += 1) {
-                CPreprocessorDirective *dir = &pp->directives[d];
-                CPreprocessorDefine def = {0};
+                CPreprocDirective *dir = &pp->directives[d];
+                CPreprocDefine def = {0};
                 CsaneTokenView body;
 
                 if (dir->kind != C_PREPROC_DIRECTIVE_DEFINE

@@ -21,7 +21,7 @@ arguments. The include scanner and `list` belong to subsequent steps.
 
 ## Evaluating directives (step 2)
 
-A cmeta client can initialize a `CPreprocessorAnalysis` with ordinary
+A cmeta client can initialize a `CPreprocAnalysis` with ordinary
 tokenization and call `c_preprocessor_evaluate` with a zero-initialized
 `CMacroEnvironment`, a stable file identity, and an include visitor. Seed
 target definitions with `c_macro_set`. Set `unknown_defaults` when the

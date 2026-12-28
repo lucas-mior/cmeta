@@ -87,7 +87,7 @@ csane_wrap_safe(CsaneFile *file, int32 first, int32 last,
     bool run_newlines = true;
     for (int32 i = first; i <= last; i += 1) {
         Token *token = &tokens->tokens[i];
-        enum CPreprocessorTokenRole role = C_PP_TOKEN_CODE;
+        enum CPreprocTokenRole role = C_PP_TOKEN_CODE;
         int32 quote = -1;
 
         if (file->preprocessor->token_roles != NULL) {

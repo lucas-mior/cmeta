@@ -1669,7 +1669,7 @@ tokenization_logical_line_start_offset(Tokenization *tokenization,
 bool
 tokenization_is_in_preprocessor_define(Tokenization *tokenization,
                                        int32 token_idx) {
-    CPreprocessorDirective directive;
+    CPreprocDirective directive;
 
     return c_preprocessor_directive_containing(tokenization, token_idx,
                                                &directive)

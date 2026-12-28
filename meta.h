@@ -260,7 +260,7 @@ enum CUnaryOp {
     C_UNARY_OP_POST_DECREMENT,
 };
 
-enum CPreprocessorDirectiveKind {
+enum CPreprocDirectiveKind {
     C_PREPROC_DIRECTIVE_UNKNOWN = 0,
     C_PREPROC_DIRECTIVE_DEFINE,
     C_PREPROC_DIRECTIVE_UNDEF,
@@ -276,7 +276,7 @@ enum CPreprocessorDirectiveKind {
     C_PREPROC_DIRECTIVE_LINE,
 };
 
-enum CPreprocessorIncludeKind {
+enum CPreprocIncludeKind {
     C_PREPROC_INCLUDE_QUOTED = 1,
     C_PREPROC_INCLUDE_ANGLED,
     C_PREPROC_INCLUDE_COMPUTED,
@@ -316,16 +316,16 @@ typedef struct TokenDelimiterDepth {
     int32 brace;
 } TokenDelimiterDepth;
 
-typedef struct CPreprocessorDirective {
+typedef struct CPreprocDirective {
     SourceRange source;
     TokenRange tokens;
-    enum CPreprocessorDirectiveKind kind;
+    enum CPreprocDirectiveKind kind;
     int32 hash_token;
     int32 keyword_token;
-} CPreprocessorDirective;
+} CPreprocDirective;
 
-typedef struct CPreprocessorDefine {
-    CPreprocessorDirective directive;
+typedef struct CPreprocDefine {
+    CPreprocDirective directive;
     SourceRange replacement_source;
     TokenRange parameter_list;
     TokenRange parameters;
@@ -334,14 +334,14 @@ typedef struct CPreprocessorDefine {
     int32 open_paren_token;
     int32 close_paren_token;
     bool function_like;
-} CPreprocessorDefine;
+} CPreprocDefine;
 
-typedef struct CPreprocessorInclude {
-    CPreprocessorDirective directive;
+typedef struct CPreprocInclude {
+    CPreprocDirective directive;
     SourceRange path_source;
     TokenRange path_tokens;
-    enum CPreprocessorIncludeKind kind;
-} CPreprocessorInclude;
+    enum CPreprocIncludeKind kind;
+} CPreprocInclude;
 
 typedef struct Tokenization {
     char *text;
@@ -505,18 +505,18 @@ int32 token_range_split_collect(Tokenization *, TokenRange, char *,
  */
 int32 c_preprocessor_next_token(Tokenization *, TokenRange, int32);
 bool c_preprocessor_token_is_line_splice(Tokenization *, int32);
-enum CPreprocessorDirectiveKind c_preprocessor_directive_kind(Token *);
+enum CPreprocDirectiveKind c_preprocessor_directive_kind(Token *);
 bool c_preprocessor_directive_at(Tokenization *, int32,
-                                 CPreprocessorDirective *);
+                                 CPreprocDirective *);
 bool c_preprocessor_directive_containing(Tokenization *, int32,
-                                         CPreprocessorDirective *);
-bool c_preprocessor_define_info(Tokenization *, CPreprocessorDirective *,
-                                CPreprocessorDefine *);
-bool c_preprocessor_include_info(Tokenization *, CPreprocessorDirective *,
-                                 CPreprocessorInclude *);
+                                         CPreprocDirective *);
+bool c_preprocessor_define_info(Tokenization *, CPreprocDirective *,
+                                CPreprocDefine *);
+bool c_preprocessor_include_info(Tokenization *, CPreprocDirective *,
+                                 CPreprocInclude *);
 int32 c_preprocessor_define_parameter_count(Tokenization *,
-                                            CPreprocessorDefine *);
-bool c_preprocessor_define_parameter(Tokenization *, CPreprocessorDefine *,
+                                            CPreprocDefine *);
+bool c_preprocessor_define_parameter(Tokenization *, CPreprocDefine *,
                                      int32, TokenRange *);
 /*
  * Preprocessor structure, without evaluating conditions or expanding macros.
@@ -525,14 +525,14 @@ bool c_preprocessor_define_parameter(Tokenization *, CPreprocessorDefine *,
  * Parent indices and -1 sentinels refer to the arrays in the analysis.
  * All ranges are half-open; directive/branch indices are zero-based.
  */
-enum CPreprocessorTokenRole {
+enum CPreprocTokenRole {
     C_PP_TOKEN_CODE = 0,
     C_PP_TOKEN_DIRECTIVE,
     C_PP_TOKEN_MACRO_PARAMETERS,
     C_PP_TOKEN_MACRO_REPLACEMENT,
 };
 
-enum CPreprocessorIssueKind {
+enum CPreprocIssueKind {
     C_PP_ISSUE_STRAY_ELIF = 1,
     C_PP_ISSUE_STRAY_ELSE,
     C_PP_ISSUE_STRAY_ENDIF,
@@ -542,49 +542,49 @@ enum CPreprocessorIssueKind {
     C_PP_ISSUE_BAD_DEFINE,
 };
 
-typedef struct CPreprocessorBranch {
+typedef struct CPreprocBranch {
     SourceRange body_source;
     TokenRange body_tokens;
     int32 group_idx;
     int32 parent_branch;
     int32 directive_idx;
     int32 next_branch;
-} CPreprocessorBranch;
+} CPreprocBranch;
 
-typedef struct CPreprocessorGroup {
+typedef struct CPreprocGroup {
     SourceRange source;
     int32 parent_branch;
     int32 first_branch;
     int32 last_branch;
     int32 endif_directive;
     bool has_else;
-} CPreprocessorGroup;
+} CPreprocGroup;
 
-typedef struct CPreprocessorIssue {
-    enum CPreprocessorIssueKind kind;
+typedef struct CPreprocIssue {
+    enum CPreprocIssueKind kind;
     int32 directive_idx;
-} CPreprocessorIssue;
+} CPreprocIssue;
 
-typedef struct CPreprocessorAnalysis {
+typedef struct CPreprocAnalysis {
     Tokenization *tokenization; /* Borrowed. Must outlive this analysis. */
-    CPreprocessorDirective *directives;
-    CPreprocessorBranch *branches;
-    CPreprocessorGroup *groups;
-    CPreprocessorIssue *issues;
+    CPreprocDirective *directives;
+    CPreprocBranch *branches;
+    CPreprocGroup *groups;
+    CPreprocIssue *issues;
     int32 *token_directives;
     int32 *token_branches;
-    enum CPreprocessorTokenRole *token_roles;
-} CPreprocessorAnalysis;
+    enum CPreprocTokenRole *token_roles;
+} CPreprocAnalysis;
 
 /* Returns false for bad arguments or a malformed conditional structure.
  * On a syntax failure, the partially built analysis and issues remain usable
  * and must still be freed. No macro condition is assumed true or false.
  */
-bool c_preprocessor_analysis_init(CPreprocessorAnalysis *, Tokenization *);
-void c_preprocessor_analysis_free(CPreprocessorAnalysis *);
+bool c_preprocessor_analysis_init(CPreprocAnalysis *, Tokenization *);
+void c_preprocessor_analysis_free(CPreprocAnalysis *);
 /* Invalid token indices produce false and do not modify the outputs. */
-bool c_preprocessor_token_context(CPreprocessorAnalysis *, int32,
-                                  enum CPreprocessorTokenRole *,
+bool c_preprocessor_token_context(CPreprocAnalysis *, int32,
+                                  enum CPreprocTokenRole *,
                                   int32 *directive_idx, int32 *branch_idx);
 
 /* Evaluation borrows all source and file identity spans until the environment
@@ -603,7 +603,7 @@ typedef struct CMacroBinding {
 } CMacroBinding;
 
 typedef int32 (*CHasIncludeCallback)(void *, Token,
-                                     enum CPreprocessorIncludeKind);
+                                     enum CPreprocIncludeKind);
 
 typedef struct CMacroEnvironment {
     CMacroBinding *bindings;
@@ -620,9 +620,9 @@ void c_macro_environment_free(CMacroEnvironment *);
  * for an incomplete traversal. file_id identifies a physical file for once.
  * On false, discard the environment and any partial scan results. */
 typedef bool (*CIncludeVisitor)(void *, CMacroEnvironment *,
-                                CPreprocessorDirective *, Token path,
-                                enum CPreprocessorIncludeKind, bool possible);
-bool c_preprocessor_evaluate(CPreprocessorAnalysis *, CMacroEnvironment *,
+                                CPreprocDirective *, Token path,
+                                enum CPreprocIncludeKind, bool possible);
+bool c_preprocessor_evaluate(CPreprocAnalysis *, CMacroEnvironment *,
                              char *, bool, CIncludeVisitor, void *);
 
 int32 tokenization_logical_line_start_offset(Tokenization *, int32);

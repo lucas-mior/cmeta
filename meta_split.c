@@ -401,8 +401,8 @@ test_split_raw_macro_parameters(void) {
     char *text = "#define F(x, y, ...) (x)\n";
     Tokenization t = tokenize(text, strlen32(text));
     TokenRange all = {0, ARRAY_LEN(t.tokens)};
-    CPreprocessorDirective directive;
-    CPreprocessorDefine define;
+    CPreprocDirective directive;
+    CPreprocDefine define;
     TokenRange items[3];
     int32 hash;
 

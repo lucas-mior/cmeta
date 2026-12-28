@@ -220,7 +220,7 @@ typedef struct CsaneFile {
     char *path;
     int32 path_len;
     Tokenization *tokens;
-    CPreprocessorAnalysis *preprocessor;
+    CPreprocAnalysis *preprocessor;
     CsaneRegions *regions;
     CsaneTopLevels *toplevel;
     CsaneStatements *statements;
@@ -423,7 +423,7 @@ void csane_rule_issue(CsaneFile *, int32 offset, char *code, int32 code_len,
 
 bool csane_include_graph_build(CsaneIncludeGraph *, CsanePaths *);
 void csane_include_graph_free(CsaneIncludeGraph *);
-void csane_declared_names(Tokenization *, CPreprocessorAnalysis *,
+void csane_declared_names(Tokenization *, CPreprocAnalysis *,
                           CsaneIncludeName **);
 int32 csane_include_graph_find(CsaneIncludeGraph *, char *);
 CsaneIncludeReachability csane_include_graph_reach(CsaneIncludeGraph *,

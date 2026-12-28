@@ -465,7 +465,7 @@ csane_run(int32 argc, char **argv) {
             int32 len = -1;
             bool borrowed_source = false;
             Tokenization tokens;
-            CPreprocessorAnalysis pp = {0};
+            CPreprocAnalysis pp = {0};
             CsaneRegions regions = {0};
             CsaneTopLevels toplevel = {0};
             CsaneStatements statements = {0};

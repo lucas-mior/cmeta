@@ -106,7 +106,7 @@ test_complete_groups(void) {
         "#define ID(x) (x)\n";
     int32 text_len = strlen32(text);
     Tokenization tokens = tokenize_copy(text, text_len, TOKENIZE_DEFAULT);
-    CPreprocessorAnalysis pp = {0};
+    CPreprocAnalysis pp = {0};
     CsaneRegions regions = {0};
     CHECK(c_preprocessor_analysis_init(&pp, &tokens));
     CHECK(csane_regions_init(&regions, &tokens, &pp));
@@ -164,7 +164,7 @@ test_recovery(void) {
         "#endif\n";
     int32 text_len = strlen32(text);
     Tokenization tokens = tokenize_copy(text, text_len, TOKENIZE_DEFAULT);
-    CPreprocessorAnalysis pp = {0};
+    CPreprocAnalysis pp = {0};
     CsaneRegions regions = {0};
     CHECK(!c_preprocessor_analysis_init(&pp, &tokens));
     CHECK(ARRAY_LEN(pp.issues) >= 3);
@@ -218,7 +218,7 @@ test_duplicate_branch_directives(void) {
         "#endif\n";
     int32 text_len = strlen32(text);
     Tokenization tokens = tokenize_copy(text, text_len, TOKENIZE_DEFAULT);
-    CPreprocessorAnalysis pp = {0};
+    CPreprocAnalysis pp = {0};
     CsaneRegions regions = {0};
     CHECK(!c_preprocessor_analysis_init(&pp, &tokens));
     CHECK(csane_regions_init(&regions, &tokens, &pp));
@@ -241,7 +241,7 @@ test_duplicate_branch_directives(void) {
 static void
 test_empty_source(void) {
     Tokenization tokens = tokenize_copy(NULL, 0, TOKENIZE_DEFAULT);
-    CPreprocessorAnalysis pp = {0};
+    CPreprocAnalysis pp = {0};
     CsaneRegions regions = {0};
     CHECK(c_preprocessor_analysis_init(&pp, &tokens));
     CHECK(csane_regions_init(&regions, &tokens, &pp));
@@ -259,7 +259,7 @@ test_source_without_directives(void) {
     char *text = "int32 value = 1;\n";
     int32 text_len = strlen32(text);
     Tokenization tokens = tokenize_copy(text, text_len, TOKENIZE_DEFAULT);
-    CPreprocessorAnalysis pp = {0};
+    CPreprocAnalysis pp = {0};
     CsaneRegions regions = {0};
     CHECK(c_preprocessor_analysis_init(&pp, &tokens));
     CHECK(ARRAY_LEN(pp.directives) == 0);

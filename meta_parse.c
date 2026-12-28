@@ -19,7 +19,7 @@
 
 typedef struct UnitCursor {
     CAst *ast;
-    CPreprocessorAnalysis *pp;
+    CPreprocAnalysis *pp;
     TokenRange range;
     int32 pos;
     int32 depth;
@@ -181,8 +181,8 @@ static int32
 unit_preprocessor(UnitCursor *c, int32 first, int32 directive) {
     int32 group = -1;
     int32 node;
-    CPreprocessorDirective *d = &c->pp->directives[directive];
-    CPreprocessorGroup *g;
+    CPreprocDirective *d = &c->pp->directives[directive];
+    CPreprocGroup *g;
     int32 head;
     int32 tail;
     for (int32 i = 0; i < ARRAY_LEN(c->pp->groups); i += 1) {
@@ -215,7 +215,7 @@ unit_preprocessor(UnitCursor *c, int32 first, int32 directive) {
     tail = -1;
     for (int32 b = g->first_branch; b >= 0;
          b = c->pp->branches[b].next_branch) {
-        CPreprocessorBranch *branch = &c->pp->branches[b];
+        CPreprocBranch *branch = &c->pp->branches[b];
         UnitCursor inner = *c;
         int32 part = unit_new(c, C_EXTERNAL_PP_BRANCH, branch->body_tokens);
         int32 child_head = -1;
@@ -289,7 +289,7 @@ unit_partial_function_open(UnitCursor *c, int32 first) {
             && (c->pp->directives[directive].hash_token == i)) {
             bool skipped = false;
             for (int32 j = 0; j < ARRAY_LEN(c->pp->groups); j += 1) {
-                CPreprocessorGroup *g = &c->pp->groups[j];
+                CPreprocGroup *g = &c->pp->groups[j];
                 int32 b = g->first_branch;
                 if ((b >= 0)
                     && c->pp->branches[b].directive_idx == directive
@@ -438,14 +438,14 @@ unit_macro_invocation(UnitCursor *c, int32 first) {
     defined = false;
     possible = false;
     for (int32 i = 0; i < ARRAY_LEN(c->pp->directives); i += 1) {
-        CPreprocessorDirective *directive = &c->pp->directives[i];
+        CPreprocDirective *directive = &c->pp->directives[i];
         int32 candidate_idx = -1;
         Token *candidate;
         if (directive->hash_token >= first) {
             break;
         }
         if (directive->kind == C_PREPROC_DIRECTIVE_DEFINE) {
-            CPreprocessorDefine define;
+            CPreprocDefine define;
             if (c_preprocessor_define_info(tokens, directive, &define)) {
                 candidate_idx = define.name_token;
             }
@@ -613,9 +613,9 @@ unit_parse_region(UnitCursor *c, int32 parent, int32 *head, int32 *tail) {
 
 CUnitParseResult
 c_ast_parse_translation_unit(CAst *ast, TokenRange range,
-                             CPreprocessorAnalysis *pp) {
+                             CPreprocAnalysis *pp) {
     CUnitParseResult result = {-1, 0, 0};
-    CPreprocessorAnalysis local;
+    CPreprocAnalysis local;
     bool owned = false;
     int32 tail = -1;
     int32 before;
@@ -726,7 +726,7 @@ unit_test_alternatives(void) {
                    "#endif\n"
                    "int c(void) { return X; }\n";
     Tokenization t = tokenize(source, strlen32(source));
-    CPreprocessorAnalysis pp;
+    CPreprocAnalysis pp;
     CAst ast;
     CUnitParseResult r;
     int32 first;
@@ -765,7 +765,7 @@ unit_test_conditional_function_body(void) {
                    "#endif\n"
                    "}\n";
     Tokenization t = tokenize(source, strlen32(source));
-    CPreprocessorAnalysis pp;
+    CPreprocAnalysis pp;
     CAst ast;
     CUnitParseResult result;
     int32 root;
@@ -878,7 +878,7 @@ unit_test_known_macro_invocations(void) {
                          "LOCAL_DECL(a);\n"
                          "int ok;\n";
     Tokenization t = tokenize(source, strlen32(source));
-    CPreprocessorAnalysis pp;
+    CPreprocAnalysis pp;
     CAst ast;
     CUnitParseResult result;
     int32 node;

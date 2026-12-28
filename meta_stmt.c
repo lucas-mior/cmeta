@@ -18,7 +18,7 @@
 
 typedef struct StmtCursor {
     CAst *ast;
-    CPreprocessorAnalysis *pp;
+    CPreprocAnalysis *pp;
     TokenRange range;
     int32 pos;
     int32 depth;
@@ -121,7 +121,7 @@ stmt_match(StmtCursor *c, int32 open) {
         if (directive >= 0) {
             bool skipped_group = false;
             for (int32 j = 0; j < ARRAY_LEN(c->pp->groups); j += 1) {
-                CPreprocessorGroup *g = &c->pp->groups[j];
+                CPreprocGroup *g = &c->pp->groups[j];
                 int32 b = g->first_branch;
                 if ((b >= 0)
                     && (c->pp->branches[b].directive_idx == directive)) {
@@ -468,9 +468,9 @@ stmt_parse_one(StmtCursor *c) {
 
     if (stmt_directive(c, first) >= 0) {
         int32 directive = stmt_directive(c, first);
-        CPreprocessorDirective *d = &c->pp->directives[directive];
+        CPreprocDirective *d = &c->pp->directives[directive];
         int32 group = -1;
-        CPreprocessorGroup *g;
+        CPreprocGroup *g;
         int32 tail;
         int32 following;
         bool shared;
@@ -515,7 +515,7 @@ stmt_parse_one(StmtCursor *c) {
         }
         for (int32 b = g->first_branch; b >= 0;
              b = c->pp->branches[b].next_branch) {
-            CPreprocessorBranch *branch = &c->pp->branches[b];
+            CPreprocBranch *branch = &c->pp->branches[b];
             StmtCursor inner = *c;
             int32 part = stmt_new(c, C_STMT_PP_BRANCH,
                                   branch->body_tokens.first);
@@ -864,9 +864,9 @@ stmt_parse_one(StmtCursor *c) {
 }
 
 CStmtParseResult
-c_ast_parse_statement(CAst *ast, TokenRange range, CPreprocessorAnalysis *pp) {
+c_ast_parse_statement(CAst *ast, TokenRange range, CPreprocAnalysis *pp) {
     CStmtParseResult result = {-1, -1, -1, 0};
-    CPreprocessorAnalysis local;
+    CPreprocAnalysis local;
     StmtCursor c;
     int32 before;
     bool owned = false;
@@ -969,7 +969,7 @@ stmt_test_preprocessor(void) {
                 "#endif\n"
                 "return n; }";
     Tokenization t = tokenize(src, strlen32(src));
-    CPreprocessorAnalysis pp;
+    CPreprocAnalysis pp;
     CAst ast;
     CStmtParseResult r;
     int32 first;

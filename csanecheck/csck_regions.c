@@ -63,7 +63,7 @@ csane_regions_code(CsaneRegions *regions, int32 parent,
  * text before, between and after them remains part of the directive. */
 static void
 csane_regions_define(CsaneRegions *regions, int32 parent,
-                     CPreprocessorDefine *define) {
+                     CPreprocDefine *define) {
     Tokenization *tokens = regions->tokens;
     SourceRange source = regions->items[parent].source;
     SourceRange replacement = define->replacement_source;
@@ -95,9 +95,9 @@ csane_regions_define(CsaneRegions *regions, int32 parent,
 static void
 csane_regions_directive(CsaneRegions *regions, int32 parent,
                         int32 directive_idx) {
-    CPreprocessorDirective *directive =
+    CPreprocDirective *directive =
         &regions->preprocessor->directives[directive_idx];
-    CPreprocessorDefine define = {0};
+    CPreprocDefine define = {0};
     bool is_define = directive->kind == C_PREPROC_DIRECTIVE_DEFINE;
     int32 index = csane_regions_append(regions, parent,
                                        is_define ? CSANE_REGION_MACRO_DEFINE
@@ -130,7 +130,7 @@ csane_regions_directive(CsaneRegions *regions, int32 parent,
  * conditional nest from repeatedly scanning every preceding directive. */
 static int32
 csane_regions_first_directive(CsaneRegions *regions, int32 offset) {
-    CPreprocessorAnalysis *pp = regions->preprocessor;
+    CPreprocAnalysis *pp = regions->preprocessor;
     int32 first = 0;
     int32 end = ARRAY_LEN(pp->directives);
     while (first < end) {
@@ -148,8 +148,8 @@ csane_regions_first_directive(CsaneRegions *regions, int32 offset) {
  * Reject an inconsistent group locally rather than disabling every group. */
 static bool
 csane_regions_group_usable(CsaneRegions *regions, int32 index) {
-    CPreprocessorAnalysis *pp = regions->preprocessor;
-    CPreprocessorGroup *group;
+    CPreprocAnalysis *pp = regions->preprocessor;
+    CPreprocGroup *group;
     int32 cursor;
 
     if (index < 0 || index >= ARRAY_LEN(pp->groups)) {
@@ -168,7 +168,7 @@ csane_regions_group_usable(CsaneRegions *regions, int32 index) {
     cursor = group->source.start;
     for (int32 b = group->first_branch; b >= 0;
          b = pp->branches[b].next_branch) {
-        CPreprocessorBranch *branch;
+        CPreprocBranch *branch;
         SourceRange directive;
 
         if (b >= ARRAY_LEN(pp->branches)
@@ -211,8 +211,8 @@ static void csane_regions_content(CsaneRegions *, int32 parent, SourceRange,
 static void
 csane_regions_group(CsaneRegions *regions, int32 parent,
                     int32 group_idx, int32 *opening_groups) {
-    CPreprocessorAnalysis *pp = regions->preprocessor;
-    CPreprocessorGroup *group = &pp->groups[group_idx];
+    CPreprocAnalysis *pp = regions->preprocessor;
+    CPreprocGroup *group = &pp->groups[group_idx];
     int32 region = csane_regions_append(regions, parent,
                                         CSANE_REGION_CONDITIONAL_GROUP,
                                         group->source, -1, group_idx, -1);
@@ -221,8 +221,8 @@ csane_regions_group(CsaneRegions *regions, int32 parent,
     regions->items[region].complete = group->endif_directive >= 0;
     for (int32 b = group->first_branch; b >= 0;
          b = pp->branches[b].next_branch) {
-        CPreprocessorBranch *branch = &pp->branches[b];
-        CPreprocessorDirective *directive =
+        CPreprocBranch *branch = &pp->branches[b];
+        CPreprocDirective *directive =
             &pp->directives[branch->directive_idx];
         SourceRange source = {
             directive->source.start,
@@ -245,7 +245,7 @@ csane_regions_group(CsaneRegions *regions, int32 parent,
         cursor = source.end;
     }
     if (group->endif_directive >= 0) {
-        CPreprocessorDirective *closing =
+        CPreprocDirective *closing =
             &pp->directives[group->endif_directive];
         csane_regions_code(regions, region, cursor, closing->source.start);
         csane_regions_directive(regions, region, group->endif_directive);
@@ -259,12 +259,12 @@ static void
 csane_regions_content(CsaneRegions *regions, int32 parent,
                       SourceRange source, int32 *opening_groups,
                       int32 parent_branch) {
-    CPreprocessorAnalysis *pp = regions->preprocessor;
+    CPreprocAnalysis *pp = regions->preprocessor;
     int32 cursor = source.start;
     int32 i = csane_regions_first_directive(regions, cursor);
     while (opening_groups != NULL && i < ARRAY_LEN(pp->directives)
            && pp->directives[i].source.start < source.end) {
-        CPreprocessorDirective *directive = &pp->directives[i];
+        CPreprocDirective *directive = &pp->directives[i];
         int32 group = opening_groups[i];
         if (directive->source.start < cursor) {
             i += 1;
@@ -319,7 +319,7 @@ csane_regions_idx_tokens(CsaneRegions *regions, int32 region, int32 *cursor) {
 
 bool
 csane_regions_init(CsaneRegions *regions, Tokenization *tokens,
-                   CPreprocessorAnalysis *pp) {
+                   CPreprocAnalysis *pp) {
     int32 *opening_groups = NULL;
     int32 root;
 

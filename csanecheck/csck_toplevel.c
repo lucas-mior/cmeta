@@ -907,8 +907,8 @@ static bool
 csane_top_cpp_guard(CsaneTopLevels *top, CsaneTopItem *item) {
     CsaneRegions *regions = top->regions;
     CsaneSourceRegion *region = &regions->items[item->owner_region];
-    CPreprocessorAnalysis *pp = regions->preprocessor;
-    CPreprocessorGroup *group;
+    CPreprocAnalysis *pp = regions->preprocessor;
+    CPreprocGroup *group;
     int32 directive;
     SourceRange source;
     char *text;

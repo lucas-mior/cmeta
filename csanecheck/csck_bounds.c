@@ -650,11 +650,11 @@ csane_bounds_check(CsaneFile *file) {
         }
         if (source->kind == CSANE_REGION_MACRO_REPLACEMENT
             && file->preprocessor && file->preprocessor->token_directives) {
-            CPreprocessorAnalysis *pp = file->preprocessor;
+            CPreprocAnalysis *pp = file->preprocessor;
             int32 dir_i = pp->token_directives[op_i];
-            CPreprocessorDefine def = {0};
+            CPreprocDefine def = {0};
             if (dir_i >= 0 && dir_i < ARRAY_LEN(pp->directives)) {
-                CPreprocessorDirective *dir = &pp->directives[dir_i];
+                CPreprocDirective *dir = &pp->directives[dir_i];
                 if (c_preprocessor_define_info(tokens, dir, &def)
                     && def.name_token >= 0) {
                     Token *m = &tokens->tokens[def.name_token];

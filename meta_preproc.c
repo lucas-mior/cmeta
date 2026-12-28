@@ -121,7 +121,7 @@ preprocessor_trim_range(Tokenization *tokenization, TokenRange range) {
     return (TokenRange){first, last + 1};
 }
 
-enum CPreprocessorDirectiveKind
+enum CPreprocDirectiveKind
 c_preprocessor_directive_kind(Token *token) {
     if ((token == NULL) || (token->kind != TOKEN_IDENT)) {
         return C_PREPROC_DIRECTIVE_UNKNOWN;
@@ -168,8 +168,8 @@ c_preprocessor_directive_kind(Token *token) {
 static bool
 preprocessor_directive_from_source(Tokenization *tokenization,
                                    SourceRange source,
-                                   CPreprocessorDirective *result) {
-    CPreprocessorDirective directive = {0};
+                                   CPreprocDirective *result) {
+    CPreprocDirective directive = {0};
     TokenRange tokens;
     Token *keyword_token;
     int32 first;
@@ -211,7 +211,7 @@ preprocessor_directive_from_source(Tokenization *tokenization,
 
 bool
 c_preprocessor_directive_at(Tokenization *tokenization, int32 token_idx,
-                            CPreprocessorDirective *result) {
+                            CPreprocDirective *result) {
     SourceRange source;
     Token *token;
     int32 start;
@@ -244,7 +244,7 @@ c_preprocessor_directive_at(Tokenization *tokenization, int32 token_idx,
 bool
 c_preprocessor_directive_containing(Tokenization *tokenization,
                                     int32 token_idx,
-                                    CPreprocessorDirective *result) {
+                                    CPreprocDirective *result) {
     SourceRange source;
     Token *token;
     int32 start;
@@ -269,9 +269,9 @@ c_preprocessor_directive_containing(Tokenization *tokenization,
 
 bool
 c_preprocessor_define_info(Tokenization *tokenization,
-                           CPreprocessorDirective *directive,
-                           CPreprocessorDefine *result) {
-    CPreprocessorDefine info = {0};
+                           CPreprocDirective *directive,
+                           CPreprocDefine *result) {
+    CPreprocDefine info = {0};
     TokenRange tail;
     int32 name;
     int32 next;
@@ -367,7 +367,7 @@ c_preprocessor_define_info(Tokenization *tokenization,
 
 int32
 c_preprocessor_define_parameter_count(Tokenization *tokenization,
-                                      CPreprocessorDefine *define) {
+                                      CPreprocDefine *define) {
     TokenDelimiterDepth zero = {0};
     TokenRange parameters;
     int32 count;
@@ -396,7 +396,7 @@ c_preprocessor_define_parameter_count(Tokenization *tokenization,
 
 bool
 c_preprocessor_define_parameter(Tokenization *tokenization,
-                                CPreprocessorDefine *define,
+                                CPreprocDefine *define,
                                 int32 parameter_idx, TokenRange *result) {
     TokenDelimiterDepth zero = {0};
     TokenRange parameters;
@@ -439,9 +439,9 @@ c_preprocessor_define_parameter(Tokenization *tokenization,
 
 bool
 c_preprocessor_include_info(Tokenization *tokenization,
-                            CPreprocessorDirective *directive,
-                            CPreprocessorInclude *result) {
-    CPreprocessorInclude info = {0};
+                            CPreprocDirective *directive,
+                            CPreprocInclude *result) {
+    CPreprocInclude info = {0};
     Token *first_token;
     int32 first;
 
@@ -577,7 +577,7 @@ static void
 test_preprocessor_directive_kinds(void) {
     struct DirectiveCase {
         char *name;
-        enum CPreprocessorDirectiveKind kind;
+        enum CPreprocDirectiveKind kind;
     } cases[] = {
         {"define", C_PREPROC_DIRECTIVE_DEFINE},
         {"undef", C_PREPROC_DIRECTIVE_UNDEF},
@@ -626,7 +626,7 @@ test_preprocessor_logical_directive_range(void) {
     char *expected_directive = "  #define ADD(a, b) ((a) + \\\n"
                                "                    (b))\n";
     Tokenization tokenization;
-    CPreprocessorDirective directive;
+    CPreprocDirective directive;
     TokenRange all;
     int32 hash;
     int32 b;
@@ -656,8 +656,8 @@ test_preprocessor_define_info(void) {
     char *text = "#define FN(a, b, ...) ((a) + (b))\n";
     char *expected_replacement = " ((a) + (b))";
     Tokenization tokenization;
-    CPreprocessorDirective directive;
-    CPreprocessorDefine define;
+    CPreprocDirective directive;
+    CPreprocDefine define;
     TokenRange parameter;
     int32 hash;
 
@@ -711,8 +711,8 @@ test_preprocessor_object_and_function_spacing(void) {
     all = (TokenRange){0, ARRAY_LEN(tokenization.tokens)};
     cursor = -1;
     for (int32 i = 0; i < LENGTH(expected); i += 1) {
-        CPreprocessorDirective directive;
-        CPreprocessorDefine define;
+        CPreprocDirective directive;
+        CPreprocDefine define;
         int32 hash;
 
         hash = token_range_next_text(&tokenization, all, cursor, SL("#"));
@@ -734,8 +734,8 @@ test_preprocessor_empty_define_and_malformed(void) {
     int32 first_hash;
     int32 second_hash;
     int32 third_hash;
-    CPreprocessorDirective directive;
-    CPreprocessorDefine define;
+    CPreprocDirective directive;
+    CPreprocDefine define;
 
     tokenization = tokenize(text, strlen32(text));
     all = (TokenRange){0, ARRAY_LEN(tokenization.tokens)};
@@ -767,7 +767,7 @@ test_preprocessor_unknown_and_non_directive_hash(void) {
     char *text = "#warning hi\nx # define NOPE 1\n# 123 \"file.c\"\n";
     Tokenization tokenization;
     TokenRange all;
-    CPreprocessorDirective directive;
+    CPreprocDirective directive;
     int32 first_hash;
     int32 second_hash;
     int32 third_hash;
@@ -795,8 +795,8 @@ test_preprocessor_hash_digraph(void) {
     char *text = "%:define VALUE 3\r\n";
     int32 text_len = strlen32(text);
     Tokenization tokenization;
-    CPreprocessorDirective directive;
-    CPreprocessorDefine define;
+    CPreprocDirective directive;
+    CPreprocDefine define;
     int32 hash;
 
     tokenization = tokenize(text, text_len);
@@ -816,8 +816,8 @@ test_preprocessor_skip_whitespace_tokens(void) {
     char *text = "  # define FN(a, \\\nb) a + b\nint x;\n";
     char *expected_directive = "  # define FN(a, \\\nb) a + b\n";
     Tokenization tokenization;
-    CPreprocessorDirective directive;
-    CPreprocessorDefine define;
+    CPreprocDirective directive;
+    CPreprocDefine define;
     TokenRange parameter;
     int32 hash;
 
@@ -855,8 +855,8 @@ test_preprocessor_include_info(void) {
                  "#define NOT_INCLUDE 1\n";
     Tokenization tokenization;
     TokenRange all;
-    CPreprocessorDirective directive;
-    CPreprocessorInclude include;
+    CPreprocDirective directive;
+    CPreprocInclude include;
     int32 hash;
 
     tokenization = tokenize_with_flags(text, strlen32(text),

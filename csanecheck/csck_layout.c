@@ -2477,7 +2477,7 @@ csane_layout_check(CsaneFile *file) {
             Tokenization *tokens = file->tokens;
             Token *first = &tokens->tokens[in_idx];
             int32 next;
-            enum CPreprocessorTokenRole role = C_PP_TOKEN_CODE;
+            enum CPreprocTokenRole role = C_PP_TOKEN_CODE;
             SourceLocation a;
             SourceLocation b;
 

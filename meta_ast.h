@@ -320,12 +320,12 @@ CExprParseResult c_ast_parse_initializer(CAst *, TokenRange);
  * analysis is borrowed and must be for the same tokenization.
  */
 CStmtParseResult c_ast_parse_statement(CAst *, TokenRange,
-                                       CPreprocessorAnalysis *);
+                                       CPreprocAnalysis *);
 /* Parse a whole source range and record each external declaration or
  * preprocessor region. Independent failures create issues and do not prevent
  * parsing later declarations. Does not evaluate conditional directives.
  */
 CUnitParseResult c_ast_parse_translation_unit(CAst *, TokenRange,
-                                              CPreprocessorAnalysis *);
+                                              CPreprocAnalysis *);
 
 #endif /* META_AST_H */

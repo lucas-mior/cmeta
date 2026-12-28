@@ -183,7 +183,7 @@ static int64
 pp_eval_has_include(PpCursor *c, CMacroEnvironment *env) {
     Token t;
     Token path;
-    enum CPreprocessorIncludeKind kind;
+    enum CPreprocIncludeKind kind;
 
     if ((env->has_include == NULL) || !TOKEN_IS(pp_take(c), "(")) {
         return -1;
@@ -351,7 +351,7 @@ pp_expression(PpCursor *c, CMacroEnvironment *env, int32 minimum, int32 depth) {
 }
 
 typedef struct PpWalk {
-    CPreprocessorAnalysis *analysis;
+    CPreprocAnalysis *analysis;
     Token identity;
     CIncludeVisitor include;
     void *context;
@@ -360,14 +360,14 @@ typedef struct PpWalk {
 static bool
 pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
         bool possible, int32 depth) {
-    CPreprocessorAnalysis *a = walk->analysis;
+    CPreprocAnalysis *a = walk->analysis;
     Tokenization *tokens = a->tokenization;
     if (depth >= 128) {
         return false;
     }
 
     for (int32 i = start; i < end; i += 1) {
-        CPreprocessorDirective *d = &a->directives[i];
+        CPreprocDirective *d = &a->directives[i];
         PpCursor c = {
             tokens,
             d->tokens,
@@ -394,7 +394,7 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
             }
             stop = a->groups[a->branches[lo].group_idx].endif_directive;
             for (int32 j = lo; j >= 0; j = a->branches[j].next_branch) {
-                CPreprocessorBranch branch = a->branches[j];
+                CPreprocBranch branch = a->branches[j];
                 int32 next = branch.next_branch < 0
                              ? stop
                              : a->branches[branch.next_branch].directive_idx;
@@ -458,7 +458,7 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
         }
         case C_PREPROC_DIRECTIVE_DEFINE: {
             CMacroBinding item = {.state = C_MACRO_DEFINED};
-            CPreprocessorDefine def;
+            CPreprocDefine def;
             if (!c_preprocessor_define_info(tokens, d, &def)) {
                 return false;
             }
@@ -467,8 +467,8 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
             if (!def.function_like
                 && def.replacement.first < def.replacement.end) {
                 /* Reuse the include operand classifier on the replacement. */
-                CPreprocessorInclude info;
-                CPreprocessorDirective operand = *d;
+                CPreprocInclude info;
+                CPreprocDirective operand = *d;
                 operand.kind = C_PREPROC_DIRECTIVE_INCLUDE;
                 operand.keyword_token = def.name_token;
                 if (c_preprocessor_include_info(tokens, &operand, &info)
@@ -497,7 +497,7 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
         }
         case C_PREPROC_DIRECTIVE_INCLUDE: {
             Token path;
-            CPreprocessorInclude info;
+            CPreprocInclude info;
             if (!c_preprocessor_include_info(tokens, d, &info)) {
                 return false;
             }
@@ -579,7 +579,7 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
 }
 
 bool
-c_preprocessor_evaluate(CPreprocessorAnalysis *analysis, CMacroEnvironment *env,
+c_preprocessor_evaluate(CPreprocAnalysis *analysis, CMacroEnvironment *env,
                         char *file_id, bool possible, CIncludeVisitor include,
                         void *context) {
     Token id;
@@ -609,7 +609,7 @@ c_preprocessor_evaluate(CPreprocessorAnalysis *analysis, CMacroEnvironment *env,
         }
     }
     for (int32 i = 0; i < ARRAY_LEN(analysis->directives); i += 1) {
-        CPreprocessorDirective *d = &analysis->directives[i];
+        CPreprocDirective *d = &analysis->directives[i];
         if ((d->kind == C_PREPROC_DIRECTIVE_ELSE
              || d->kind == C_PREPROC_DIRECTIVE_ENDIF)
             && c_preprocessor_next_token(analysis->tokenization, d->tokens,

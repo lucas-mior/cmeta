@@ -39,7 +39,7 @@ typedef struct CsaneSourceRegion {
 
 typedef struct CsaneRegions {
     Tokenization *tokens; /* Borrowed; outlives the regions. */
-    CPreprocessorAnalysis *preprocessor; /* Borrowed; outlives regions. */
+    CPreprocAnalysis *preprocessor; /* Borrowed; outlives regions. */
     CsaneSourceRegion *items;
     int32 *token_regions; /* Innermost region for each token offset. */
     bool complete; /* False when any preprocessor issue exists. */
@@ -50,7 +50,7 @@ typedef struct CsaneRegions {
  * Returns false for invalid arguments, not for preprocessor diagnostics.
  */
 bool csane_regions_init(CsaneRegions *, Tokenization *,
-                        CPreprocessorAnalysis *);
+                        CPreprocAnalysis *);
 void csane_regions_free(CsaneRegions *);
 /* The innermost containing region. Invalid positions return -1. */
 int32 csane_regions_at_offset(CsaneRegions *, int32);

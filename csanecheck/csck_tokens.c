@@ -19,7 +19,7 @@ csane_tokens_fold_stringify(Tokenization *tokens) {
 
         if (token.kind == TOKEN_IDENT && TOKEN_IS(&token, "S")) {
             int32 open = tokenization_next_significant(tokens, i);
-            CPreprocessorDirective directive;
+            CPreprocDirective directive;
 
             if (open < count && TOKEN_IS(&tokens->tokens[open], "(")
                 && !c_preprocessor_directive_containing(tokens, i,

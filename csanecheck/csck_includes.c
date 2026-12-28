@@ -227,9 +227,9 @@ csane_declares_function_pointer(Tokenization *tokens, int32 open, int32 name) {
  *   " name" enum object (or function),
  *   "(NAME" constant of a non-bitflags XEnum, " NAME" numeric macro. */
 void
-csane_declared_names(Tokenization *tokens, CPreprocessorAnalysis *pp,
+csane_declared_names(Tokenization *tokens, CPreprocAnalysis *pp,
                      CsaneIncludeName **names) {
-    CPreprocessorDefine fields = {0};
+    CPreprocDefine fields = {0};
     bool has_fields = false;
     bool bitflags = true;
 
@@ -268,8 +268,8 @@ csane_declared_names(Tokenization *tokens, CPreprocessorAnalysis *pp,
     }
 
     for (int32 i = 0; i < ARRAY_LEN(pp->directives); i += 1) {
-        CPreprocessorDirective *directive = &pp->directives[i];
-        CPreprocessorDefine define;
+        CPreprocDirective *directive = &pp->directives[i];
+        CPreprocDefine define;
         Token *name_token;
         int32 value;
 
@@ -306,7 +306,7 @@ csane_declared_names(Tokenization *tokens, CPreprocessorAnalysis *pp,
             fields = define;
             /* The fields may be listed by another macro of this file. */
             for (int32 j = 0; j < i; j += 1) {
-                CPreprocessorDefine list;
+                CPreprocDefine list;
 
                 if (c_preprocessor_define_info(tokens, &pp->directives[j],
                                                &list)
@@ -413,7 +413,7 @@ csane_scan_names_recover(CsaneIncludeNode *node) {
     char *source = NULL;
     int32 length = read_entire_file(node->path, &source);
     Tokenization tokens;
-    CPreprocessorAnalysis pp = {0};
+    CPreprocAnalysis pp = {0};
 
     if (length < 0 || source == NULL) {
         return false;
@@ -441,7 +441,7 @@ csane_include_graph_scan(CsaneIncludeGraph *graph, int32 index) {
     char *source = NULL;
     int32 length;
     Tokenization tokens;
-    CPreprocessorAnalysis pp = {0};
+    CPreprocAnalysis pp = {0};
     bool valid;
 #if OS_UNIX
     CsaneScanReq *reqs = NULL;
@@ -558,7 +558,7 @@ csane_include_graph_scan(CsaneIncludeGraph *graph, int32 index) {
 #endif
     }
     for (int32 i = 0; i < ARRAY_LEN(pp.directives); i += 1) {
-        CPreprocessorDirective *directive = &pp.directives[i];
+        CPreprocDirective *directive = &pp.directives[i];
         Token *argument;
         int32 token_idx;
         bool conditional;

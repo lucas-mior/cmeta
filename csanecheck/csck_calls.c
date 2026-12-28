@@ -1368,8 +1368,8 @@ csane_call_array_zero_size(CsaneFile *file, CsaneTokenView *view,
 /* ARRAY_ZERO itself is defined with the call it replaces. */
 static bool
 csane_call_in_array_zero_macro(CsaneFile *file, int32 name) {
-    CPreprocessorAnalysis *pp = file->preprocessor;
-    CPreprocessorDefine define = {0};
+    CPreprocAnalysis *pp = file->preprocessor;
+    CPreprocDefine define = {0};
     int32 directive;
 
     if (pp->token_roles == NULL

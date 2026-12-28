@@ -28,7 +28,7 @@ test_check(bool condition, int32 line) {
 
 typedef struct TestStructure {
     Tokenization tokens;
-    CPreprocessorAnalysis preprocessor;
+    CPreprocAnalysis preprocessor;
     CsaneRegions regions;
     CsaneTopLevels top;
     CsaneStatements statements;

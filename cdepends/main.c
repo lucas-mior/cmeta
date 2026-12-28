@@ -44,7 +44,7 @@ typedef struct ParsedFile {
     char *text;
     int32 text_len;
     Tokenization tokens;
-    CPreprocessorAnalysis analysis;
+    CPreprocAnalysis analysis;
     bool analysis_ok;
 } ParsedFile;
 
@@ -488,7 +488,7 @@ line_number_at(char *text, int32 offset) {
 
 static enum LookupResult
 resolve_include_path(ScanConfig *config, char *includer_path, Token name,
-                     enum CPreprocessorIncludeKind kind, bool forced,
+                     enum CPreprocIncludeKind kind, bool forced,
                      String *out_path) {
     str_clear(out_path);
     if (path_is_absolute(name.text, name.len)) {
@@ -542,7 +542,7 @@ resolve_include_path(ScanConfig *config, char *includer_path, Token name,
 
 static int32
 scanner_has_include(void *context, Token path,
-                    enum CPreprocessorIncludeKind kind) {
+                    enum CPreprocIncludeKind kind) {
     Scanner *s = context;
     char *includer = ARRAY_LEN(s->stack) > 0
                      ? s->stack[ARRAY_LEN(s->stack) - 1].path : NULL;
@@ -607,8 +607,8 @@ scanner_record_discovered(Scanner *s, char *includer_path, Token operand) {
 
 static bool
 scanner_visit_include(void *context, CMacroEnvironment *env,
-                      CPreprocessorDirective *directive, Token path,
-                      enum CPreprocessorIncludeKind kind, bool possible) {
+                      CPreprocDirective *directive, Token path,
+                      enum CPreprocIncludeKind kind, bool possible) {
     Scanner *s = context;
     int32 stack_len = ARRAY_LEN(s->stack);
     char *includer_path = stack_len > 0 ? s->stack[stack_len - 1].path : NULL;
@@ -1084,7 +1084,7 @@ file_has_define_marker(char *path, char *macro_name, int32 macro_len,
     char *text;
     int32 text_len;
     Tokenization tokens;
-    CPreprocessorAnalysis analysis;
+    CPreprocAnalysis analysis;
     bool found = false;
 
     if ((text_len = read_entire_file(path, &text)) < 0) {
@@ -1094,8 +1094,8 @@ file_has_define_marker(char *path, char *macro_name, int32 macro_len,
     tokens = tokenize(text, text_len);
     (void)c_preprocessor_analysis_init(&analysis, &tokens);
     for (int32 i = 0; i < ARRAY_LEN(analysis.directives); i += 1) {
-        CPreprocessorDirective *d = &analysis.directives[i];
-        CPreprocessorDefine def;
+        CPreprocDirective *d = &analysis.directives[i];
+        CPreprocDefine def;
         Token name;
         Token val;
 

@@ -276,7 +276,7 @@ csane_compiler_previous(Tokenization *tokens, int32 index) {
 static void
 csane_rule_preprocessor(CsaneFile *file) {
     Tokenization *tokens = file->tokens;
-    CPreprocessorAnalysis *pp = file->preprocessor;
+    CPreprocAnalysis *pp = file->preprocessor;
     char *text = file->tokens->text;
     int32 len = file->tokens->text_len;
     int32 cursor = 0;
@@ -351,7 +351,7 @@ csane_rule_preprocessor(CsaneFile *file) {
         start = end + (end < len);
     }
     for (int32 i = 0; i < ARRAY_LEN(pp->directives); i += 1) {
-        CPreprocessorDirective *directive = &pp->directives[i];
+        CPreprocDirective *directive = &pp->directives[i];
         bool direct = directive->kind == C_PREPROC_DIRECTIVE_IFDEF
                       || directive->kind == C_PREPROC_DIRECTIVE_IFNDEF;
 
@@ -396,7 +396,7 @@ csane_rule_preprocessor(CsaneFile *file) {
      * backslash establishes the column; other directives are unrelated.
      */
     for (int32 i = 0; i < ARRAY_LEN(pp->directives); i += 1) {
-        CPreprocessorDirective *directive = &pp->directives[i];
+        CPreprocDirective *directive = &pp->directives[i];
         int32 column = -1;
 
         if (directive->kind != C_PREPROC_DIRECTIVE_DEFINE) {
@@ -452,10 +452,10 @@ csane_rule_sizeof(CsaneFile *file) {
             do {
                 int32 _i47_token_idx = i;
 
-                CPreprocessorAnalysis *pp = file->preprocessor;
+                CPreprocAnalysis *pp = file->preprocessor;
                 int32 directive_idx;
-                CPreprocessorDirective *directive;
-                CPreprocessorDefine define;
+                CPreprocDirective *directive;
+                CPreprocDefine define;
                 Token *name;
 
                 if (pp->token_directives == NULL) {
@@ -564,7 +564,7 @@ csane_api_classify(CsaneFile *file, int32 index) {
     }
 
     if (file->preprocessor->token_roles != NULL) {
-        enum CPreprocessorTokenRole role =
+        enum CPreprocTokenRole role =
             file->preprocessor->token_roles[index];
         if (role == C_PP_TOKEN_DIRECTIVE
             || role == C_PP_TOKEN_MACRO_PARAMETERS) {
@@ -591,7 +591,7 @@ csane_api_classify(CsaneFile *file, int32 index) {
 
     call_open = next;
     if (file->preprocessor->token_roles != NULL) {
-        enum CPreprocessorTokenRole role =
+        enum CPreprocTokenRole role =
             file->preprocessor->token_roles[index];
         if (role == C_PP_TOKEN_MACRO_REPLACEMENT
             && file->preprocessor->token_directives[index]

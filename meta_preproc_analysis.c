@@ -16,10 +16,10 @@
 #include "meta.h"
 
 static int32
-preproc_analysis_append_branch(CPreprocessorAnalysis *analysis,
+preproc_analysis_append_branch(CPreprocAnalysis *analysis,
                                int32 group_idx, int32 directive_idx) {
-    CPreprocessorGroup *group;
-    CPreprocessorBranch branch = {0};
+    CPreprocGroup *group;
+    CPreprocBranch branch = {0};
     int32 index = ARRAY_LEN(analysis->branches);
 
     group = &analysis->groups[group_idx];
@@ -42,17 +42,17 @@ preproc_analysis_append_branch(CPreprocessorAnalysis *analysis,
 }
 
 static void
-preproc_analysis_add_issue(CPreprocessorAnalysis *analysis,
-                           enum CPreprocessorIssueKind kind,
+preproc_analysis_add_issue(CPreprocAnalysis *analysis,
+                           enum CPreprocIssueKind kind,
                            int32 directive_idx) {
-    ARRAY_PUSH(analysis->issues, (CPreprocessorIssue){kind, directive_idx});
+    ARRAY_PUSH(analysis->issues, (CPreprocIssue){kind, directive_idx});
     return;
 }
 
 static void
-preproc_analysis_mark_tokens(CPreprocessorAnalysis *analysis,
+preproc_analysis_mark_tokens(CPreprocAnalysis *analysis,
                              TokenRange range,
-                             enum CPreprocessorTokenRole role,
+                             enum CPreprocTokenRole role,
                              int32 directive_idx, int32 branch_idx) {
     for (int32 i = range.first; i < range.end; i += 1) {
         analysis->token_roles[i] = role;
@@ -63,7 +63,7 @@ preproc_analysis_mark_tokens(CPreprocessorAnalysis *analysis,
 }
 
 bool
-c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
+c_preprocessor_analysis_init(CPreprocAnalysis *analysis,
                              Tokenization *tokenization) {
     int32 current_branch;
     int32 current_group;
@@ -74,7 +74,7 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
         return false;
     }
 
-    *analysis = (CPreprocessorAnalysis){0};
+    *analysis = (CPreprocAnalysis){0};
     if ((tokenization == NULL) || (tokenization->text == NULL)
         || (tokenization->text_len < 0)
         || (ARRAY_LEN(tokenization->tokens) < 0)) {
@@ -94,7 +94,7 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
     current_group = -1;
     cursor = 0;
     for (int32 i = 0; i < count; i += 1) {
-        CPreprocessorDirective directive;
+        CPreprocDirective directive;
         int32 directive_idx;
         int32 directive_branch;
 
@@ -116,8 +116,8 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
                                      C_PP_TOKEN_DIRECTIVE, directive_idx,
                                      directive_branch);
         if (directive.kind == C_PREPROC_DIRECTIVE_DEFINE) {
-            CPreprocessorDirective *define_directive;
-            CPreprocessorDefine define;
+            CPreprocDirective *define_directive;
+            CPreprocDefine define;
             int32 content_end;
 
             define_directive = &analysis->directives[directive_idx];
@@ -149,7 +149,7 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
         if ((directive.kind == C_PREPROC_DIRECTIVE_IF)
             || (directive.kind == C_PREPROC_DIRECTIVE_IFDEF)
             || (directive.kind == C_PREPROC_DIRECTIVE_IFNDEF)) {
-            CPreprocessorGroup group = {0};
+            CPreprocGroup group = {0};
 
             current_group = ARRAY_LEN(analysis->groups);
             group.source.start =
@@ -167,7 +167,7 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
                    || (directive.kind == C_PREPROC_DIRECTIVE_ELSE)
                    || (directive.kind == C_PREPROC_DIRECTIVE_ENDIF)) {
             if (current_group < 0) {
-                enum CPreprocessorIssueKind issue;
+                enum CPreprocIssueKind issue;
 
                 issue = C_PP_ISSUE_STRAY_ENDIF;
                 if (directive.kind == C_PREPROC_DIRECTIVE_ELIF) {
@@ -177,11 +177,11 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
                 }
                 preproc_analysis_add_issue(analysis, issue, directive_idx);
             } else {
-                CPreprocessorGroup *group = &analysis->groups[current_group];
+                CPreprocGroup *group = &analysis->groups[current_group];
 
                 if (group->has_else
                     && (directive.kind != C_PREPROC_DIRECTIVE_ENDIF)) {
-                    enum CPreprocessorIssueKind issue;
+                    enum CPreprocIssueKind issue;
 
                     issue = (directive.kind
                              == C_PREPROC_DIRECTIVE_ELIF)
@@ -220,7 +220,7 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
     preproc_analysis_mark_tokens(analysis, (TokenRange){cursor, count},
                                  C_PP_TOKEN_CODE, -1, current_branch);
     while (current_group >= 0) {
-        CPreprocessorGroup *group = &analysis->groups[current_group];
+        CPreprocGroup *group = &analysis->groups[current_group];
         int32 parent;
 
         preproc_analysis_add_issue(analysis, C_PP_ISSUE_UNCLOSED_IF,
@@ -232,7 +232,7 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
                         : -1;
     }
     for (int32 i = 0; i < ARRAY_LEN(analysis->branches); i += 1) {
-        CPreprocessorBranch *branch = &analysis->branches[i];
+        CPreprocBranch *branch = &analysis->branches[i];
 
         branch->body_tokens.first =
             tokenization_token_at_or_after_offset(tokenization,
@@ -245,7 +245,7 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
 }
 
 void
-c_preprocessor_analysis_free(CPreprocessorAnalysis *analysis) {
+c_preprocessor_analysis_free(CPreprocAnalysis *analysis) {
     if (analysis == NULL) {
         return;
     }
@@ -264,14 +264,14 @@ c_preprocessor_analysis_free(CPreprocessorAnalysis *analysis) {
         free2(analysis->token_roles,
               count*SIZEOF(*analysis->token_roles));
     }
-    *analysis = (CPreprocessorAnalysis){0};
+    *analysis = (CPreprocAnalysis){0};
     return;
 }
 
 bool
-c_preprocessor_token_context(CPreprocessorAnalysis *analysis,
+c_preprocessor_token_context(CPreprocAnalysis *analysis,
                              int32 token_idx,
-                             enum CPreprocessorTokenRole *role,
+                             enum CPreprocTokenRole *role,
                              int32 *directive_idx, int32 *branch_idx) {
     if ((analysis == NULL) || (analysis->tokenization == NULL)
         || (token_idx < 0)
@@ -326,11 +326,11 @@ preproc_test_nested_conditionals(void) {
                  "#endif\n"
                  "int outside;\n";
     Tokenization tokens = tokenize(text, strlen32(text));
-    CPreprocessorAnalysis analysis;
+    CPreprocAnalysis analysis;
     int32 index;
     int32 branch;
     int32 directive;
-    enum CPreprocessorTokenRole role;
+    enum CPreprocTokenRole role;
 
     ASSERT(c_preprocessor_analysis_init(&analysis, &tokens));
     ASSERT_EQ(ARRAY_LEN(analysis.directives), 7);
@@ -387,8 +387,8 @@ preproc_test_macro_regions(void) {
                  "int code;\n";
     Tokenization tokens = tokenize_with_flags(text, strlen32(text),
                                               TOKENIZE_SKIP_WHITESPACE);
-    CPreprocessorAnalysis analysis;
-    enum CPreprocessorTokenRole role;
+    CPreprocAnalysis analysis;
+    enum CPreprocTokenRole role;
     int32 directive;
     int32 branch;
     int32 index;
@@ -436,7 +436,7 @@ preproc_test_malformed(void) {
                  "#if OPEN\n"
                  "#define (oops) x\n";
     Tokenization tokens = tokenize(text, strlen32(text));
-    CPreprocessorAnalysis analysis;
+    CPreprocAnalysis analysis;
 
     ASSERT(!c_preprocessor_analysis_init(&analysis, &tokens));
     ASSERT_EQ(ARRAY_LEN(analysis.issues), 6);
@@ -463,7 +463,7 @@ preproc_test_comments_and_digraph(void) {
                  "int good;\r\n"
                  "%:endif\r\n";
     Tokenization tokens = tokenize(text, strlen32(text));
-    CPreprocessorAnalysis analysis;
+    CPreprocAnalysis analysis;
 
     ASSERT(c_preprocessor_analysis_init(&analysis, &tokens));
     ASSERT_EQ(ARRAY_LEN(analysis.directives), 2);
@@ -476,14 +476,14 @@ preproc_test_comments_and_digraph(void) {
 }
 
 typedef struct PreprocTestIncludes {
-    CPreprocessorAnalysis *header;
+    CPreprocAnalysis *header;
     String events;
 } PreprocTestIncludes;
 
 static bool
 preproc_test_include(void *context, CMacroEnvironment *env,
-                     CPreprocessorDirective *directive, Token path,
-                     enum CPreprocessorIncludeKind kind, bool possible) {
+                     CPreprocDirective *directive, Token path,
+                     enum CPreprocIncludeKind kind, bool possible) {
     PreprocTestIncludes *test = context;
     ASSERT_GE(directive->source.start, 0);
     str_append_byte(&test->events, possible ? '?' : '+');
@@ -512,8 +512,8 @@ preproc_test_evaluation(void) {
     char *header = "#include H\n#define EXPORTED H\n";
     Tokenization root = tokenize(source, strlen32(source));
     Tokenization child = tokenize(header, strlen32(header));
-    CPreprocessorAnalysis a;
-    CPreprocessorAnalysis b;
+    CPreprocAnalysis a;
+    CPreprocAnalysis b;
     CMacroEnvironment env = {0};
     PreprocTestIncludes test = {.header = &b};
 

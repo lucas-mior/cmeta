@@ -69,7 +69,7 @@ csane_coverage_unresolved(CsaneFile *file, CsaneRuleCounts *counts,
 
 static bool
 csane_coverage_code(CsaneFile *file, int32 index) {
-    CPreprocessorAnalysis *pp = file->preprocessor;
+    CPreprocAnalysis *pp = file->preprocessor;
     if (pp->token_roles == NULL) {
         return true;
     }
