@@ -840,4 +840,312 @@ csane_bounds_check(CsaneFile *file) {
     }
 }
 
+/* "if (value < bound) { target = bound; }", or "return bound;". */
+typedef struct CsaneClampBranch {
+    TokenRange value;
+    TokenRange bound;
+    TokenRange target; /* Empty for return. */
+    int32 after; /* The token after the branch. */
+    bool lower;
+} CsaneClampBranch;
+
+/* Parse "target = result;" or "return result;", with optional braces. */
+static bool
+csane_clamp_assignment(CsaneFile *file, CsaneTokenView *view, int32 first,
+                       TokenRange *target, TokenRange *result, int32 *after) {
+    CsaneTokenView rest;
+    int32 semicolon;
+    int32 equal;
+    bool braces = csane_bounds_token(file, first, SL("{"));
+
+    if (braces) {
+        first = csane_tokens_next(view, first);
+    }
+    if (first >= view->range.end
+        || !csane_tokens_subview(&rest, view,
+                                 (TokenRange){first, view->range.end})) {
+        return false;
+    }
+
+    semicolon = first;
+    while (semicolon < view->range.end
+           && !csane_bounds_token(file, semicolon, SL(";"))) {
+        if (csane_bounds_token(file, semicolon, SL("{"))
+            || csane_bounds_token(file, semicolon, SL("}"))) {
+            return false;
+        }
+        semicolon = csane_tokens_next(view, semicolon);
+    }
+    if (semicolon >= view->range.end) {
+        return false;
+    }
+
+    if (csane_bounds_token(file, first, SL("return"))) {
+        *target = (TokenRange){first, first};
+        equal = first;
+    } else {
+        equal = first;
+        while (equal < semicolon && !csane_bounds_token(file, equal, SL("="))) {
+            equal = csane_tokens_next(view, equal);
+        }
+        if (equal >= semicolon) {
+            return false;
+        }
+
+        *target = (TokenRange){first, equal};
+        if (!csane_bounds_value_expression(file, *target)) {
+            return false;
+        }
+    }
+    *result = csane_tokens_unwrap(view, (TokenRange){equal + 1, semicolon});
+    *after = csane_tokens_next(view, semicolon);
+    if (braces) {
+        if (!csane_bounds_token(file, *after, SL("}"))) {
+            return false;
+        }
+        *after = csane_tokens_next(view, *after);
+    }
+    return true;
+}
+
+static bool
+csane_clamp_branch(CsaneFile *file, CsaneTokenView *view, int32 first,
+                   CsaneClampBranch *branch) {
+    Tokenization *tokens = file->tokens;
+    CsaneTokenView condition;
+    TokenRange group;
+    TokenRange sides[2];
+    TokenRange result;
+    int32 operator_idx = -1;
+    int32 close;
+    int32 open = csane_tokens_next(view, first);
+    bool less = false;
+
+    if (!csane_bounds_token(file, first, SL("if"))
+        || !csane_bounds_token(file, open, SL("("))
+        || !csane_tokens_group(view, open, &group, &close)
+        || !csane_tokens_subview(&condition, view,
+                                 csane_tokens_unwrap(view, group))) {
+        return false;
+    }
+
+    for (int32 i = csane_tokens_next(&condition, condition.range.first - 1);
+         i < condition.range.end; i = csane_tokens_next(&condition, i)) {
+        Token *token = &tokens->tokens[i];
+
+        if (token_is_open_delimiter(token)) {
+            i = csane_tokens_match(&condition, i);
+            if (i < 0) {
+                return false;
+            }
+        } else if (TOKEN_IS(token, "&&") || TOKEN_IS(token, "||")
+                   || TOKEN_IS(token, "?") || TOKEN_IS(token, "=")
+                   || TOKEN_IS(token, "==") || TOKEN_IS(token, "!=")) {
+            return false;
+        } else if (TOKEN_IS(token, "<") || TOKEN_IS(token, "<=")
+                   || TOKEN_IS(token, ">") || TOKEN_IS(token, ">=")) {
+            if (operator_idx >= 0) {
+                return false;
+            }
+
+            operator_idx = i;
+            less = token->text[0] == '<';
+        }
+    }
+    if (operator_idx < 0
+        || !csane_clamp_assignment(file, view, csane_tokens_next(view, close),
+                                   &branch->target, &result, &branch->after)) {
+        return false;
+    }
+
+    sides[0] = csane_tokens_unwrap(view, (TokenRange){condition.range.first,
+                                                      operator_idx});
+    sides[1] = csane_tokens_unwrap(view, (TokenRange){operator_idx + 1,
+                                                      condition.range.end});
+    for (int32 bound = 0; bound < 2; bound += 1) {
+        if (token_range_significant_equal(tokens, sides[bound],
+                                          tokens, result)) {
+            branch->bound = sides[bound];
+            branch->value = sides[1 - bound];
+            branch->lower = less == (bound == 1);
+            return csane_bounds_value_expression(file, branch->value);
+        }
+    }
+    return false;
+}
+
+/* CLAMP converts to int32, int64 or double. */
+static bool
+csane_clamp_type_supported(CsaneFile *file, CsaneTokenView *view,
+                           int32 name, int32 before) {
+    Tokenization *tokens = file->tokens;
+    Token *value = &tokens->tokens[name];
+
+    for (int32 i = view->range.first; i < before; i += 1) {
+        Token *token = &tokens->tokens[i];
+        int32 type;
+
+        if (token->kind != TOKEN_IDENT
+            || !STREQUAL(token->text, token->len, value->text, value->len)) {
+            continue;
+        }
+        type = csane_tokens_previous(view, i);
+        if (csane_bounds_token(file, type, SL("uint64"))
+            || csane_bounds_token(file, type, SL("uint128"))
+            || csane_bounds_token(file, type, SL("int128"))
+            || csane_bounds_token(file, type, SL("ldouble"))) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Find pairs of branches limiting the same value from both sides. */
+void
+csane_bounds_clamp_check(CsaneFile *file) {
+    Tokenization *tokens = file->tokens;
+    CsaneTokenView full = csane_tokens_full(tokens);
+
+    if (file->is_ryu || file->toplevel == NULL || file->regions == NULL) {
+        return;
+    }
+
+    for (int32 i = 0; i < ARRAY_LEN(file->toplevel->items); i += 1) {
+        CsaneTopItem *top = &file->toplevel->items[i];
+        CsaneTokenView view;
+        CsaneTokenView body;
+
+        if (top->kind != CSANE_TOP_FUNCTION_DEFINITION
+            || !csane_tokens_subview(&view, &full, top->tokens)
+            || !csane_tokens_subview(&body, &full, top->body)) {
+            continue;
+        }
+
+        for (int32 j = top->body.first; j < top->body.end; j += 1) {
+            CsaneClampBranch branches[2];
+            CsaneClampBranch *lower = &branches[0];
+            CsaneClampBranch *upper = &branches[1];
+            TokenRange target;
+            TokenRange result;
+            int32 region;
+            int32 name;
+            int32 next;
+            int32 end;
+            bool has_else;
+            bool returns;
+            bool in_place;
+            bool complete = false;
+
+            if (!csane_bounds_token(file, j, SL("if"))
+                || !csane_clamp_branch(file, &body, j, &branches[0])) {
+                continue;
+            }
+
+            next = branches[0].after;
+            if ((has_else = csane_bounds_token(file, next, SL("else")))) {
+                next = csane_tokens_next(&body, next);
+            }
+            if (!csane_clamp_branch(file, &body, next, &branches[1])
+                || branches[0].lower == branches[1].lower
+                || !token_range_significant_equal(tokens, branches[0].value,
+                                                  tokens, branches[1].value)) {
+                continue;
+            }
+
+            returns = branches[0].target.first == branches[0].target.end;
+            if (returns != (branches[1].target.first
+                            == branches[1].target.end)) {
+                continue;
+            }
+            if (!returns
+                && !token_range_significant_equal(tokens, branches[0].target,
+                                                  tokens, branches[1].target)) {
+                continue;
+            }
+
+            in_place = !returns
+                       && token_range_significant_equal(tokens,
+                                                        branches[0].target,
+                                                        tokens,
+                                                        branches[0].value);
+            next = branches[1].after;
+            end = next;
+            if (csane_bounds_token(file, next, SL("else"))) {
+                next = csane_tokens_next(&body, next);
+                complete = (returns || has_else)
+                           && csane_clamp_assignment(file, &body, next,
+                                                     &target, &result, &end)
+                           && token_range_significant_equal(tokens, result,
+                                                            tokens,
+                                                            branches[0].value)
+                           && (returns
+                               ? target.first == target.end
+                               : token_range_significant_equal(tokens, target,
+                                                               tokens,
+                                                               branches[0]
+                                                                   .target));
+            } else if (in_place) {
+                complete = true;
+            } else if (returns) {
+                complete = csane_clamp_assignment(file, &body, next,
+                                                  &target, &result, &end)
+                           && target.first == target.end
+                           && token_range_significant_equal(tokens, result,
+                                                            tokens,
+                                                            branches[0].value);
+            }
+            if (!complete) {
+                continue;
+            }
+
+            name = token_range_first_significant(tokens, branches[0].value);
+            region = csane_regions_at_token(file->regions, j);
+            for (int32 k = j; k < end; k += 1) {
+                if (token_is_trivia(&tokens->tokens[k])) {
+                    continue;
+                }
+                if (csane_regions_at_token(file->regions, k) != region) {
+                    complete = false;
+                    break;
+                }
+            }
+            if (!complete || region < 0
+                || file->regions->items[region].kind != CSANE_REGION_CODE
+                || !csane_clamp_type_supported(file, &view, name, j)) {
+                continue;
+            }
+
+            if (!lower->lower) {
+                lower = &branches[1];
+                upper = &branches[0];
+            }
+            {
+                char message[512];
+                TokenRange ranges[] = {lower->value, lower->bound,
+                                       upper->bound};
+                SourceRange sources[LENGTH(ranges)];
+
+                for (int32 k = 0; k < LENGTH(ranges); k += 1) {
+                    TokenRange range = token_range_trim_trivia(tokens,
+                                                               ranges[k]);
+                    sources[k] = token_range_source_range(tokens, range);
+                }
+                fmt_snprintf(message, SIZEOF(message),
+                             "use CLAMP(%.*s, %.*s, %.*s) from cbase instead"
+                             " of implementing it",
+                             sources[0].end - sources[0].start,
+                             tokens->text + sources[0].start,
+                             sources[1].end - sources[1].start,
+                             tokens->text + sources[1].start,
+                             sources[2].end - sources[2].start,
+                             tokens->text + sources[2].start);
+                csane_rule_issue(file, tokens->tokens[j].offset,
+                                 SL("STYLE-CLAMP"), message);
+            }
+            j = branches[1].after - 1;
+        }
+    }
+    return;
+}
+
 #endif /* CSANECHECK_BOUNDS_C */

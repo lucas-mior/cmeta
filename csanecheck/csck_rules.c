@@ -44,12 +44,7 @@ csane_rule_issue(CsaneFile *file, int32 offset,
         return;
     }
 
-    if (offset < 0) {
-        offset = 0;
-    }
-    if (offset > file->tokens->text_len) {
-        offset = file->tokens->text_len;
-    }
+    offset = CLAMP(offset, 0, file->tokens->text_len);
     loc = tokenization_source_location(file->tokens, offset);
     csane_print_location(file->path, file->path_len, loc.line, loc.column + 1,
                          file->color);
@@ -1097,6 +1092,8 @@ static CsaneRule csane_rules[] = {
     {SL("STYLE-EXPRESSIONS"), csane_expression_style_check,
      CSANE_PASS_TOKEN, CSANE_TARGET_STYLE_CALLS, false},
     {SL("STYLE-BOUNDS"), csane_bounds_check, CSANE_PASS_TOKEN,
+     CSANE_TARGET_STATEMENTS, false},
+    {SL("STYLE-CLAMP"), csane_bounds_clamp_check, CSANE_PASS_TOKEN,
      CSANE_TARGET_STATEMENTS, false},
     {SL("STYLE-STATUS"), csane_status_check, CSANE_PASS_TOKEN,
      CSANE_TARGET_STYLE_STATUS, false},

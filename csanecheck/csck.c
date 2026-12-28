@@ -79,6 +79,7 @@ csane_run(int32 argc, char **argv) {
     bool had_inputs = false;
     bool good = true;
     int32 exit_status = 0;
+    int32 status;
     char *value;
     int32 value_len = 0;
     int32 *arg_lens = NULL;
@@ -384,7 +385,6 @@ csane_run(int32 argc, char **argv) {
         int32 in_result_analyze;
         StrFlex *entry = options.files.strings.items[file_i];
         char *path = entry->data;
-        int32 status;
         int32 include_node;
         CsaneForeignQuery *foreign_queries = NULL;
 #if OS_UNIX
