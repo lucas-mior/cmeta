@@ -640,6 +640,7 @@ csane_style_assert_strequal(CsaneFile *file, CsaneTokenView *view,
     if (call >= condition.end) {
         return;
     }
+
     nul_terminated = TOKEN_IS(&view->tokens->tokens[call], "strequal");
     if (!nul_terminated && !TOKEN_IS(&view->tokens->tokens[call], "STREQUAL")) {
         return;
