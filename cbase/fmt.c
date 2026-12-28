@@ -1254,6 +1254,7 @@ fmt_big_uint_ensure_word(FormatBigUInt *value, int32 index) {
 
 static int32 UNUSED
 fmt_big_uint_add_one(FormatBigUInt *value) {
+    int32 status;
     uint64 carry;
 
     ASSERT(value != NULL);
@@ -1269,7 +1270,6 @@ fmt_big_uint_add_one(FormatBigUInt *value) {
     }
 
     if (carry != 0) {
-        int32 status;
 
         if ((status = fmt_big_uint_ensure_word(value, value->len)) < 0) {
             return status;
