@@ -552,7 +552,7 @@ preproc_test_evaluation(void) {
     ASSERT(c_preprocessor_analysis_init(&b, &child));
     ASSERT(!c_preprocessor_evaluate(&a, &env, "main.c", false,
                                     preproc_test_include, &test));
-    ASSERT(strequal(test.events.data, "+\"config.h+\"once.h+\"config.h+\"ok"));
+    ASSERT_EQ(test.events.data, "+\"config.h+\"once.h+\"config.h+\"ok");
     c_macro_environment_free(&env);
     c_preprocessor_analysis_free(&a);
     c_preprocessor_analysis_free(&b);
