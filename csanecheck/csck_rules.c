@@ -564,8 +564,7 @@ csane_api_classify(CsaneFile *file, int32 index) {
     }
 
     if (file->preprocessor->token_roles != NULL) {
-        enum CPreprocTokenRole role =
-            file->preprocessor->token_roles[index];
+        enum CPreprocTokenRole role = file->preprocessor->token_roles[index];
         if (role == C_PP_TOKEN_DIRECTIVE
             || role == C_PP_TOKEN_MACRO_PARAMETERS) {
             return CSANE_API_NOT_CALL;
@@ -591,8 +590,7 @@ csane_api_classify(CsaneFile *file, int32 index) {
 
     call_open = next;
     if (file->preprocessor->token_roles != NULL) {
-        enum CPreprocTokenRole role =
-            file->preprocessor->token_roles[index];
+        enum CPreprocTokenRole role = file->preprocessor->token_roles[index];
         if (role == C_PP_TOKEN_MACRO_REPLACEMENT
             && file->preprocessor->token_directives[index]
                != file->preprocessor->token_directives[call_open]) {

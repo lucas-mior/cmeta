@@ -34,8 +34,7 @@ csane_single_use_code(CsaneFile *file, int32 index, bool definition) {
     for (int32 current = pp->token_branches[index]; current >= 0;
          current = pp->branches[current].parent_branch) {
         CPreprocBranch *branch = &pp->branches[current];
-        CPreprocDirective *directive =
-            &pp->directives[branch->directive_idx];
+        CPreprocDirective *directive = &pp->directives[branch->directive_idx];
         bool only_testing = true;
         bool has_testing = false;
 

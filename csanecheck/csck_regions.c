@@ -222,8 +222,7 @@ csane_regions_group(CsaneRegions *regions, int32 parent,
     for (int32 b = group->first_branch; b >= 0;
          b = pp->branches[b].next_branch) {
         CPreprocBranch *branch = &pp->branches[b];
-        CPreprocDirective *directive =
-            &pp->directives[branch->directive_idx];
+        CPreprocDirective *directive = &pp->directives[branch->directive_idx];
         SourceRange source = {
             directive->source.start,
             branch->body_source.end,
@@ -245,8 +244,7 @@ csane_regions_group(CsaneRegions *regions, int32 parent,
         cursor = source.end;
     }
     if (group->endif_directive >= 0) {
-        CPreprocDirective *closing =
-            &pp->directives[group->endif_directive];
+        CPreprocDirective *closing = &pp->directives[group->endif_directive];
         csane_regions_code(regions, region, cursor, closing->source.start);
         csane_regions_directive(regions, region, group->endif_directive);
         cursor = closing->source.end;

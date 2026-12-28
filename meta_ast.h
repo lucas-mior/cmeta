@@ -319,8 +319,7 @@ CExprParseResult c_ast_parse_initializer(CAst *, TokenRange);
  * Pass a preprocessor analysis to prevent parsing through directives. The
  * analysis is borrowed and must be for the same tokenization.
  */
-CStmtParseResult c_ast_parse_statement(CAst *, TokenRange,
-                                       CPreprocAnalysis *);
+CStmtParseResult c_ast_parse_statement(CAst *, TokenRange, CPreprocAnalysis *);
 /* Parse a whole source range and record each external declaration or
  * preprocessor region. Independent failures create issues and do not prevent
  * parsing later declarations. Does not evaluate conditional directives.

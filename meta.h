@@ -506,16 +506,14 @@ int32 token_range_split_collect(Tokenization *, TokenRange, char *,
 int32 c_preprocessor_next_token(Tokenization *, TokenRange, int32);
 bool c_preprocessor_token_is_line_splice(Tokenization *, int32);
 enum CPreprocDirectiveKind c_preprocessor_directive_kind(Token *);
-bool c_preprocessor_directive_at(Tokenization *, int32,
-                                 CPreprocDirective *);
+bool c_preprocessor_directive_at(Tokenization *, int32, CPreprocDirective *);
 bool c_preprocessor_directive_containing(Tokenization *, int32,
                                          CPreprocDirective *);
 bool c_preprocessor_define_info(Tokenization *, CPreprocDirective *,
                                 CPreprocDefine *);
 bool c_preprocessor_include_info(Tokenization *, CPreprocDirective *,
                                  CPreprocInclude *);
-int32 c_preprocessor_define_parameter_count(Tokenization *,
-                                            CPreprocDefine *);
+int32 c_preprocessor_define_parameter_count(Tokenization *, CPreprocDefine *);
 bool c_preprocessor_define_parameter(Tokenization *, CPreprocDefine *,
                                      int32, TokenRange *);
 /*

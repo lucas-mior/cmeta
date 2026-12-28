@@ -49,8 +49,7 @@ typedef struct CsaneRegions {
  * partitioned into code and directive regions, with complete set to false.
  * Returns false for invalid arguments, not for preprocessor diagnostics.
  */
-bool csane_regions_init(CsaneRegions *, Tokenization *,
-                        CPreprocAnalysis *);
+bool csane_regions_init(CsaneRegions *, Tokenization *, CPreprocAnalysis *);
 void csane_regions_free(CsaneRegions *);
 /* The innermost containing region. Invalid positions return -1. */
 int32 csane_regions_at_offset(CsaneRegions *, int32);
