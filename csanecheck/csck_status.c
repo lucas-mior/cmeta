@@ -333,6 +333,7 @@ csane_status_scope_check(CsaneFile *file) {
                                         ARRAY_LEN(branch_depths) - 1);
                     }
                     break;
+                case C_PREPROCESSOR_DIRECTIVE_UNDEF:
                 default:
                     break;
                 }
