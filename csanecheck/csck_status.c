@@ -334,6 +334,9 @@ csane_status_scope_check(CsaneFile *file) {
                     }
                     break;
                 case C_PREPROCESSOR_DIRECTIVE_UNDEF:
+                case C_PREPROCESSOR_DIRECTIVE_INCLUDE:
+                case C_PREPROCESSOR_DIRECTIVE_DEFINE:
+                case C_PREPROCESSOR_DIRECTIVE_UNKNOWN:
                 default:
                     break;
                 }
