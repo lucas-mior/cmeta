@@ -39,9 +39,9 @@ csane_single_use_code(CsaneFile *file, int32 index, bool definition) {
         bool only_testing = true;
         bool has_testing = false;
 
-        if (directive->kind != C_PREPROCESSOR_DIRECTIVE_IF
-            && directive->kind != C_PREPROCESSOR_DIRECTIVE_IFDEF
-            && directive->kind != C_PREPROCESSOR_DIRECTIVE_ELIF) {
+        if (directive->kind != C_PREPROC_DIRECTIVE_IF
+            && directive->kind != C_PREPROC_DIRECTIVE_IFDEF
+            && directive->kind != C_PREPROC_DIRECTIVE_ELIF) {
             continue;
         }
         /* A disjunction of positive testing flags is also testing-only. */

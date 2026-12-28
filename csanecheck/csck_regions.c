@@ -98,7 +98,7 @@ csane_regions_directive(CsaneRegions *regions, int32 parent,
     CPreprocessorDirective *directive =
         &regions->preprocessor->directives[directive_idx];
     CPreprocessorDefine define = {0};
-    bool is_define = directive->kind == C_PREPROCESSOR_DIRECTIVE_DEFINE;
+    bool is_define = directive->kind == C_PREPROC_DIRECTIVE_DEFINE;
     int32 index = csane_regions_append(regions, parent,
                                        is_define ? CSANE_REGION_MACRO_DEFINE
                                                  : CSANE_REGION_DIRECTIVE,

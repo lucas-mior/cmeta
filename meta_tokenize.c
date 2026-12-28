@@ -1673,7 +1673,7 @@ tokenization_is_in_preprocessor_define(Tokenization *tokenization,
 
     return c_preprocessor_directive_containing(tokenization, token_idx,
                                                &directive)
-           && (directive.kind == C_PREPROCESSOR_DIRECTIVE_DEFINE);
+           && (directive.kind == C_PREPROC_DIRECTIVE_DEFINE);
 }
 
 int32
@@ -1730,7 +1730,7 @@ tokenize_copy(char *text, int32 text_len, int32 flags) {
         return result;
     }
 
-    copy = malloc2((int64)text_len + 1);
+    copy = malloc2(text_len + 1);
     if (text_len > 0) {
         memcpy64(copy, text, text_len);
     }

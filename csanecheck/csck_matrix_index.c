@@ -277,7 +277,7 @@ csane_matrix_accessor_int64_cast_check(CsaneFile *file, CsaneTokenView *view,
                 CPreprocessorDefine def = {0};
                 CsaneTokenView body;
 
-                if (dir->kind != C_PREPROCESSOR_DIRECTIVE_DEFINE
+                if (dir->kind != C_PREPROC_DIRECTIVE_DEFINE
                     || !c_preprocessor_define_info(tokens, dir, &def)
                     || !def.function_like || def.name_token < 0) {
                     continue;

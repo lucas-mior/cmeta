@@ -106,16 +106,16 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
         directive_idx = ARRAY_LEN(analysis->directives);
         ARRAY_PUSH(analysis->directives, directive);
         directive_branch = current_branch;
-        if (((directive.kind == C_PREPROCESSOR_DIRECTIVE_ELIF)
-             || (directive.kind == C_PREPROCESSOR_DIRECTIVE_ELSE)
-             || (directive.kind == C_PREPROCESSOR_DIRECTIVE_ENDIF))
+        if (((directive.kind == C_PREPROC_DIRECTIVE_ELIF)
+             || (directive.kind == C_PREPROC_DIRECTIVE_ELSE)
+             || (directive.kind == C_PREPROC_DIRECTIVE_ENDIF))
             && (current_group >= 0)) {
             directive_branch = analysis->groups[current_group].parent_branch;
         }
         preproc_analysis_mark_tokens(analysis, directive.tokens,
                                      C_PP_TOKEN_DIRECTIVE, directive_idx,
                                      directive_branch);
-        if (directive.kind == C_PREPROCESSOR_DIRECTIVE_DEFINE) {
+        if (directive.kind == C_PREPROC_DIRECTIVE_DEFINE) {
             CPreprocessorDirective *define_directive;
             CPreprocessorDefine define;
             int32 content_end;
@@ -146,9 +146,9 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
                 }
             }
         }
-        if ((directive.kind == C_PREPROCESSOR_DIRECTIVE_IF)
-            || (directive.kind == C_PREPROCESSOR_DIRECTIVE_IFDEF)
-            || (directive.kind == C_PREPROCESSOR_DIRECTIVE_IFNDEF)) {
+        if ((directive.kind == C_PREPROC_DIRECTIVE_IF)
+            || (directive.kind == C_PREPROC_DIRECTIVE_IFDEF)
+            || (directive.kind == C_PREPROC_DIRECTIVE_IFNDEF)) {
             CPreprocessorGroup group = {0};
 
             current_group = ARRAY_LEN(analysis->groups);
@@ -163,16 +163,16 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
             current_branch = preproc_analysis_append_branch(analysis,
                                                             current_group,
                                                             directive_idx);
-        } else if ((directive.kind == C_PREPROCESSOR_DIRECTIVE_ELIF)
-                   || (directive.kind == C_PREPROCESSOR_DIRECTIVE_ELSE)
-                   || (directive.kind == C_PREPROCESSOR_DIRECTIVE_ENDIF)) {
+        } else if ((directive.kind == C_PREPROC_DIRECTIVE_ELIF)
+                   || (directive.kind == C_PREPROC_DIRECTIVE_ELSE)
+                   || (directive.kind == C_PREPROC_DIRECTIVE_ENDIF)) {
             if (current_group < 0) {
                 enum CPreprocessorIssueKind issue;
 
                 issue = C_PP_ISSUE_STRAY_ENDIF;
-                if (directive.kind == C_PREPROCESSOR_DIRECTIVE_ELIF) {
+                if (directive.kind == C_PREPROC_DIRECTIVE_ELIF) {
                     issue = C_PP_ISSUE_STRAY_ELIF;
-                } else if (directive.kind == C_PREPROCESSOR_DIRECTIVE_ELSE) {
+                } else if (directive.kind == C_PREPROC_DIRECTIVE_ELSE) {
                     issue = C_PP_ISSUE_STRAY_ELSE;
                 }
                 preproc_analysis_add_issue(analysis, issue, directive_idx);
@@ -180,11 +180,11 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
                 CPreprocessorGroup *group = &analysis->groups[current_group];
 
                 if (group->has_else
-                    && (directive.kind != C_PREPROCESSOR_DIRECTIVE_ENDIF)) {
+                    && (directive.kind != C_PREPROC_DIRECTIVE_ENDIF)) {
                     enum CPreprocessorIssueKind issue;
 
                     issue = (directive.kind
-                             == C_PREPROCESSOR_DIRECTIVE_ELIF)
+                             == C_PREPROC_DIRECTIVE_ELIF)
                             ? C_PP_ISSUE_ELIF_AFTER_ELSE
                             : C_PP_ISSUE_DUPLICATE_ELSE;
                     preproc_analysis_add_issue(analysis, issue, directive_idx);
@@ -192,7 +192,7 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
                     ASSERT_GE(current_branch, 0);
                     analysis->branches[current_branch].body_source.end =
                         analysis->directives[directive_idx].source.start;
-                    if (directive.kind == C_PREPROCESSOR_DIRECTIVE_ENDIF) {
+                    if (directive.kind == C_PREPROC_DIRECTIVE_ENDIF) {
                         int32 parent = group->parent_branch;
 
                         group->endif_directive = directive_idx;
@@ -203,7 +203,7 @@ c_preprocessor_analysis_init(CPreprocessorAnalysis *analysis,
                                         : -1;
                         current_branch = parent;
                     } else {
-                        if (directive.kind == C_PREPROCESSOR_DIRECTIVE_ELSE) {
+                        if (directive.kind == C_PREPROC_DIRECTIVE_ELSE) {
                             group->has_else = true;
                         }
                         current_branch =
@@ -487,7 +487,7 @@ preproc_test_include(void *context, CMacroEnvironment *env,
     PreprocTestIncludes *test = context;
     ASSERT_GE(directive->source.start, 0);
     str_append_byte(&test->events, possible ? '?' : '+');
-    str_append_byte(&test->events, kind == C_PREPROCESSOR_INCLUDE_ANGLED
+    str_append_byte(&test->events, kind == C_PREPROC_INCLUDE_ANGLED
                                    ? '<'
                                    : '"');
     str_append(&test->events, path.text, path.len);

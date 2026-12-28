@@ -316,30 +316,30 @@ csane_status_scope_check(CsaneFile *file) {
                 }
                 previous_directive = directive;
                 switch (file->preprocessor->directives[directive].kind) {
-                case C_PREPROCESSOR_DIRECTIVE_IF:
-                case C_PREPROCESSOR_DIRECTIVE_IFDEF:
-                case C_PREPROCESSOR_DIRECTIVE_IFNDEF:
+                case C_PREPROC_DIRECTIVE_IF:
+                case C_PREPROC_DIRECTIVE_IFDEF:
+                case C_PREPROC_DIRECTIVE_IFNDEF:
                     ARRAY_PUSH(branch_depths, depth);
                     break;
-                case C_PREPROCESSOR_DIRECTIVE_ELIF:
-                case C_PREPROCESSOR_DIRECTIVE_ELSE:
+                case C_PREPROC_DIRECTIVE_ELIF:
+                case C_PREPROC_DIRECTIVE_ELSE:
                     if (ARRAY_LEN(branch_depths) > 0) {
                         depth = branch_depths[ARRAY_LEN(branch_depths) - 1];
                     }
                     break;
-                case C_PREPROCESSOR_DIRECTIVE_ENDIF:
+                case C_PREPROC_DIRECTIVE_ENDIF:
                     if (ARRAY_LEN(branch_depths) > 0) {
                         ARRAY_SET_COUNT(branch_depths,
                                         ARRAY_LEN(branch_depths) - 1);
                     }
                     break;
-                case C_PREPROCESSOR_DIRECTIVE_UNDEF:
-                case C_PREPROCESSOR_DIRECTIVE_INCLUDE:
-                case C_PREPROCESSOR_DIRECTIVE_DEFINE:
-                case C_PREPROCESSOR_DIRECTIVE_UNKNOWN:
-                case C_PREPROCESSOR_DIRECTIVE_ERROR:
-                case C_PREPROCESSOR_DIRECTIVE_LINE:
-                case C_PREPROCESSOR_DIRECTIVE_PRAGMA:
+                case C_PREPROC_DIRECTIVE_UNDEF:
+                case C_PREPROC_DIRECTIVE_INCLUDE:
+                case C_PREPROC_DIRECTIVE_DEFINE:
+                case C_PREPROC_DIRECTIVE_UNKNOWN:
+                case C_PREPROC_DIRECTIVE_ERROR:
+                case C_PREPROC_DIRECTIVE_LINE:
+                case C_PREPROC_DIRECTIVE_PRAGMA:
                 default:
                     break;
                 }

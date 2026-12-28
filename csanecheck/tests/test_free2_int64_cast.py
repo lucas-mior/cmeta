@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""free2 casts its size to int64, so call sites do not have to."""
+"""malloc2 and free2 cast their size to int64, so call sites do not."""
 
 from pathlib import Path
 import re
@@ -11,7 +11,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 CHECKER = ROOT / "bin/csanecheck"
 DIAGNOSTIC = re.compile(
-    r":(\d+):(\d+): error\[STYLE-(FREE2|SIZEOF)-INT64-CAST\]"
+    r":(\d+):(\d+): error\[STYLE-(FREE2|MALLOC2|SIZEOF)-INT64-CAST\]"
 )
 
 
@@ -34,10 +34,14 @@ class Free2Int64CastTests(unittest.TestCase):
         self.assertEqual(found, expected, result.stdout + result.stderr)
 
     def check_size(self, size, rule):
-        # The size starts at column 14.
         self.check("void\nf(void) {\n    free2(ptr, " + size + ");\n"
                    "    return;\n}\n",
                    [(3, 16, rule)] if rule else [])
+        if rule == "FREE2":
+            rule = "MALLOC2"
+        self.check("void\nf(void) {\n    ptr = malloc2(" + size + ");\n"
+                   "    return;\n}\n",
+                   [(3, 19, rule)] if rule else [])
 
     def test_redundant_casts(self):
         for size in (
@@ -78,9 +82,10 @@ class Free2Int64CastTests(unittest.TestCase):
     def test_other_functions(self):
         self.check("""void
 f(int32 nrows, int32 ncols) {
-    char *a = malloc2((int64)nrows*ncols);
+    char *a = xmalloc((int64)nrows*ncols, false);
     other(a, (int64)nrows*ncols);
     ops->free2(a, (int64)nrows*ncols);
+    ops->malloc2((int64)nrows*ncols);
     // free2(a, (int64)nrows*ncols);
     return;
 }
@@ -92,7 +97,9 @@ f(int32 nrows, int32 ncols) {
     free2(P, \\
           (int64)N + 1)
 #define free2(POINTER, SIZE_EXPR) free2_(POINTER, (int64)SIZE_EXPR)
-""", [(1, 29, "FREE2"), (4, 11, "FREE2")])
+#define NEW(N) malloc2((int64)N + 1)
+#define malloc2(SIZE_EXPR) xmalloc((int64)SIZE_EXPR, false)
+""", [(1, 29, "FREE2"), (4, 11, "FREE2"), (6, 24, "MALLOC2")])
 
 
 if __name__ == "__main__":

@@ -352,11 +352,11 @@ csane_rule_preprocessor(CsaneFile *file) {
     }
     for (int32 i = 0; i < ARRAY_LEN(pp->directives); i += 1) {
         CPreprocessorDirective *directive = &pp->directives[i];
-        bool direct = directive->kind == C_PREPROCESSOR_DIRECTIVE_IFDEF
-                      || directive->kind == C_PREPROCESSOR_DIRECTIVE_IFNDEF;
+        bool direct = directive->kind == C_PREPROC_DIRECTIVE_IFDEF
+                      || directive->kind == C_PREPROC_DIRECTIVE_IFNDEF;
 
-        if (!direct && directive->kind != C_PREPROCESSOR_DIRECTIVE_IF
-            && directive->kind != C_PREPROCESSOR_DIRECTIVE_ELIF) {
+        if (!direct && directive->kind != C_PREPROC_DIRECTIVE_IF
+            && directive->kind != C_PREPROC_DIRECTIVE_ELIF) {
             continue;
         }
         for (int32 j = directive->keyword_token + 1;
@@ -399,7 +399,7 @@ csane_rule_preprocessor(CsaneFile *file) {
         CPreprocessorDirective *directive = &pp->directives[i];
         int32 column = -1;
 
-        if (directive->kind != C_PREPROCESSOR_DIRECTIVE_DEFINE) {
+        if (directive->kind != C_PREPROC_DIRECTIVE_DEFINE) {
             continue;
         }
         for (int32 start = directive->source.start;
@@ -469,7 +469,7 @@ csane_rule_sizeof(CsaneFile *file) {
                     goto _i47_done;
                 }
                 directive = &pp->directives[directive_idx];
-                if (directive->kind != C_PREPROCESSOR_DIRECTIVE_DEFINE
+                if (directive->kind != C_PREPROC_DIRECTIVE_DEFINE
                     || !c_preprocessor_define_info(file->tokens, directive,
                                                    &define)
                     || define.name_token < 0) {

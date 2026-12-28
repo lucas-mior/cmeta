@@ -192,7 +192,7 @@ pp_eval_has_include(PpCursor *c, CMacroEnvironment *env) {
     t = pp_take(c);
     if ((t.kind == TOKEN_LITERAL) && (t.len > 2) && (t.text[0] == '"')
         && (t.text[t.len - 1] == '"')) {
-        kind = C_PREPROCESSOR_INCLUDE_QUOTED;
+        kind = C_PREPROC_INCLUDE_QUOTED;
         path = (Token){
             .text = t.text + 1,
             .len = t.len - 2,
@@ -211,7 +211,7 @@ pp_eval_has_include(PpCursor *c, CMacroEnvironment *env) {
             return -1;
         }
 
-        kind = C_PREPROCESSOR_INCLUDE_ANGLED;
+        kind = C_PREPROC_INCLUDE_ANGLED;
         path = (Token){
             .text = c->tokens->text + start,
             .len = end - start,
@@ -223,13 +223,13 @@ pp_eval_has_include(PpCursor *c, CMacroEnvironment *env) {
         }
 
         if ((path.text[0] == '"') && (path.text[path.len - 1] == '"')) {
-            kind = C_PREPROCESSOR_INCLUDE_QUOTED;
+            kind = C_PREPROC_INCLUDE_QUOTED;
         } else if ((path.text[0] == '<') && (path.text[path.len - 1] == '>')) {
             if (!pp_angle_operand_is_literal(env, path)) {
                 return -1;
             }
 
-            kind = C_PREPROCESSOR_INCLUDE_ANGLED;
+            kind = C_PREPROC_INCLUDE_ANGLED;
         } else {
             return -1;
         }
@@ -374,9 +374,9 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
             c_preprocessor_next_token(tokens, d->tokens, d->keyword_token),
         };
         switch (d->kind) {
-        case C_PREPROCESSOR_DIRECTIVE_IF:
-        case C_PREPROCESSOR_DIRECTIVE_IFDEF:
-        case C_PREPROCESSOR_DIRECTIVE_IFNDEF: {
+        case C_PREPROC_DIRECTIVE_IF:
+        case C_PREPROC_DIRECTIVE_IFDEF:
+        case C_PREPROC_DIRECTIVE_IFNDEF: {
             /* Opening branches are ordered by directive index. */
             int32 lo = 0;
             int32 hi = ARRAY_LEN(a->branches);
@@ -403,8 +403,8 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
                 c.range = d->tokens;
                 c.index = c_preprocessor_next_token(tokens, c.range,
                                                     d->keyword_token);
-                if (d->kind == C_PREPROCESSOR_DIRECTIVE_IFDEF
-                    || d->kind == C_PREPROCESSOR_DIRECTIVE_IFNDEF) {
+                if (d->kind == C_PREPROC_DIRECTIVE_IFDEF
+                    || d->kind == C_PREPROC_DIRECTIVE_IFNDEF) {
                     enum CMacroState state;
                     Token name = pp_take(&c);
                     if (name.kind != TOKEN_IDENT || c.index != c.range.end) {
@@ -415,8 +415,8 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
                     truth = state == C_MACRO_UNKNOWN
                             ? -1
                             : ((state == C_MACRO_DEFINED)
-                               == (d->kind == C_PREPROCESSOR_DIRECTIVE_IFDEF));
-                } else if (d->kind != C_PREPROCESSOR_DIRECTIVE_ELSE) {
+                               == (d->kind == C_PREPROC_DIRECTIVE_IFDEF));
+                } else if (d->kind != C_PREPROC_DIRECTIVE_ELSE) {
                     if (c.index == c.range.end) {
                         ok = false;
                         break;
@@ -456,7 +456,7 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
             i = stop;
             break;
         }
-        case C_PREPROCESSOR_DIRECTIVE_DEFINE: {
+        case C_PREPROC_DIRECTIVE_DEFINE: {
             CMacroBinding item = {.state = C_MACRO_DEFINED};
             CPreprocessorDefine def;
             if (!c_preprocessor_define_info(tokens, d, &def)) {
@@ -469,10 +469,10 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
                 /* Reuse the include operand classifier on the replacement. */
                 CPreprocessorInclude info;
                 CPreprocessorDirective operand = *d;
-                operand.kind = C_PREPROCESSOR_DIRECTIVE_INCLUDE;
+                operand.kind = C_PREPROC_DIRECTIVE_INCLUDE;
                 operand.keyword_token = def.name_token;
                 if (c_preprocessor_include_info(tokens, &operand, &info)
-                    && info.kind == C_PREPROCESSOR_INCLUDE_ANGLED) {
+                    && info.kind == C_PREPROC_INCLUDE_ANGLED) {
                     item.value = (Token){
                         .kind = TOKEN_LITERAL,
                         .text = tokens->text + info.path_source.start - 1,
@@ -486,7 +486,7 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
             c_macro_set(env, item);
             break;
         }
-        case C_PREPROCESSOR_DIRECTIVE_UNDEF: {
+        case C_PREPROC_DIRECTIVE_UNDEF: {
             Token name = pp_take(&c);
             if (name.kind != TOKEN_IDENT || c.index != c.range.end) {
                 return false;
@@ -495,7 +495,7 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
             c_macro_set(env, (CMacroBinding){.name = name});
             break;
         }
-        case C_PREPROCESSOR_DIRECTIVE_INCLUDE: {
+        case C_PREPROC_DIRECTIVE_INCLUDE: {
             Token path;
             CPreprocessorInclude info;
             if (!c_preprocessor_include_info(tokens, d, &info)) {
@@ -506,7 +506,7 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
                 .text = tokens->text + info.path_source.start,
                 .len = info.path_source.end - info.path_source.start,
             };
-            if (info.kind == C_PREPROCESSOR_INCLUDE_COMPUTED) {
+            if (info.kind == C_PREPROC_INCLUDE_COMPUTED) {
                 path = pp_expand(env, pp_take(&c));
                 if (c.index != c.range.end || path.kind != TOKEN_LITERAL
                     || path.len < 3) {
@@ -514,7 +514,7 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
                 }
 
                 if (path.text[0] == '"' && path.text[path.len - 1] == '"') {
-                    info.kind = C_PREPROCESSOR_INCLUDE_QUOTED;
+                    info.kind = C_PREPROC_INCLUDE_QUOTED;
                 } else if (path.text[0] == '<'
                            && path.text[path.len - 1] == '>') {
                     /* Identifiers inside a macro-produced angle operand
@@ -523,7 +523,7 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
                         return false;
                     }
 
-                    info.kind = C_PREPROCESSOR_INCLUDE_ANGLED;
+                    info.kind = C_PREPROC_INCLUDE_ANGLED;
                 } else {
                     return false;
                 }
@@ -540,7 +540,7 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
 
             break;
         }
-        case C_PREPROCESSOR_DIRECTIVE_PRAGMA: {
+        case C_PREPROC_DIRECTIVE_PRAGMA: {
             Token pragma = pp_take(&c);
             if (((TOKEN_IS(pragma, "clang") || TOKEN_IS(pragma, "GCC"))
                  && TOKEN_IS(pp_take(&c), "diagnostic"))
@@ -558,18 +558,18 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
             }
             break;
         }
-        case C_PREPROCESSOR_DIRECTIVE_LINE:
-        case C_PREPROCESSOR_DIRECTIVE_ERROR:
+        case C_PREPROC_DIRECTIVE_LINE:
+        case C_PREPROC_DIRECTIVE_ERROR:
             break;
-        case C_PREPROCESSOR_DIRECTIVE_UNKNOWN:
+        case C_PREPROC_DIRECTIVE_UNKNOWN:
             if ((d->keyword_token >= 0)
                 && TOKEN_IS(tokens->tokens[d->keyword_token], "warning")) {
                 break;
             }
             return false;
-        case C_PREPROCESSOR_DIRECTIVE_ELIF:
-        case C_PREPROCESSOR_DIRECTIVE_ELSE:
-        case C_PREPROCESSOR_DIRECTIVE_ENDIF:
+        case C_PREPROC_DIRECTIVE_ELIF:
+        case C_PREPROC_DIRECTIVE_ELSE:
+        case C_PREPROC_DIRECTIVE_ENDIF:
         default:
             /* Unknown directives can introduce files or alter macro state. */
             return false;
@@ -610,14 +610,14 @@ c_preprocessor_evaluate(CPreprocessorAnalysis *analysis, CMacroEnvironment *env,
     }
     for (int32 i = 0; i < ARRAY_LEN(analysis->directives); i += 1) {
         CPreprocessorDirective *d = &analysis->directives[i];
-        if ((d->kind == C_PREPROCESSOR_DIRECTIVE_ELSE
-             || d->kind == C_PREPROCESSOR_DIRECTIVE_ENDIF)
+        if ((d->kind == C_PREPROC_DIRECTIVE_ELSE
+             || d->kind == C_PREPROC_DIRECTIVE_ENDIF)
             && c_preprocessor_next_token(analysis->tokenization, d->tokens,
                                          d->keyword_token) != d->tokens.end) {
             return false;
         }
 
-        if (d->kind == C_PREPROCESSOR_DIRECTIVE_UNKNOWN
+        if (d->kind == C_PREPROC_DIRECTIVE_UNKNOWN
             && d->keyword_token >= 0) {
             Token keyword = analysis->tokenization->tokens[d->keyword_token];
             if (TOKEN_IS(keyword, "elifdef") || TOKEN_IS(keyword, "elifndef")) {

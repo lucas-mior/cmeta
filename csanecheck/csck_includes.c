@@ -82,7 +82,7 @@ csane_include_graph_add(CsaneIncludeGraph *graph, char *path) {
     }
 
     node.path_len = strlen32(path);
-    node.path = malloc2((int64)node.path_len + 1);
+    node.path = malloc2(node.path_len + 1);
     memcpy64(node.path, path, node.path_len + 1);
     if (stat(path, &st) == 0) {
         node.identity_valid = true;
@@ -273,7 +273,7 @@ csane_declared_names(Tokenization *tokens, CPreprocessorAnalysis *pp,
         Token *name_token;
         int32 value;
 
-        if (directive->kind == C_PREPROCESSOR_DIRECTIVE_INCLUDE) {
+        if (directive->kind == C_PREPROC_DIRECTIVE_INCLUDE) {
             value = tokenization_next_significant(tokens,
                                                   directive->keyword_token);
             if (value >= directive->tokens.end
@@ -288,7 +288,7 @@ csane_declared_names(Tokenization *tokens, CPreprocessorAnalysis *pp,
             bitflags = true;
             continue;
         }
-        if (directive->kind != C_PREPROCESSOR_DIRECTIVE_DEFINE
+        if (directive->kind != C_PREPROC_DIRECTIVE_DEFINE
             || !c_preprocessor_define_info(tokens, directive, &define)
             || define.function_like) {
             continue;
@@ -566,7 +566,7 @@ csane_include_graph_scan(CsaneIncludeGraph *graph, int32 index) {
         bool c_include;
         int32 name_len;
 
-        if (directive->kind != C_PREPROCESSOR_DIRECTIVE_INCLUDE) {
+        if (directive->kind != C_PREPROC_DIRECTIVE_INCLUDE) {
             continue;
         }
         token_idx = tokenization_next_significant(&tokens,

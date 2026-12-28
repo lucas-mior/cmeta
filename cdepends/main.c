@@ -496,7 +496,7 @@ resolve_include_path(ScanConfig *config, char *includer_path, Token name,
         if (is_regular_file(out_path->data)) {
             return LOOKUP_FOUND_PROJECT;
         }
-        return kind == C_PREPROCESSOR_INCLUDE_ANGLED
+        return kind == C_PREPROC_INCLUDE_ANGLED
                ? LOOKUP_FOUND_SYSTEM : LOOKUP_MISSING;
     }
     if (forced) {
@@ -505,7 +505,7 @@ resolve_include_path(ScanConfig *config, char *includer_path, Token name,
             return LOOKUP_FOUND_PROJECT;
         }
     }
-    if ((kind == C_PREPROCESSOR_INCLUDE_QUOTED) && includer_path) {
+    if ((kind == C_PREPROC_INCLUDE_QUOTED) && includer_path) {
         int32 dir_len = 0;
         path_dirname(includer_path, &dir_len);
         join_path(includer_path, dir_len, name.text, name.len, out_path);
@@ -513,7 +513,7 @@ resolve_include_path(ScanConfig *config, char *includer_path, Token name,
             return LOOKUP_FOUND_PROJECT;
         }
     }
-    if ((kind == C_PREPROCESSOR_INCLUDE_QUOTED) || forced) {
+    if ((kind == C_PREPROC_INCLUDE_QUOTED) || forced) {
         for (int32 i = 0; i < ARRAY_LEN(config->quote_dirs); i += 1) {
             char *dir = config->quote_dirs[i];
             join_path(dir, strlen32(dir), name.text, name.len, out_path);
@@ -536,7 +536,7 @@ resolve_include_path(ScanConfig *config, char *includer_path, Token name,
             return LOOKUP_FOUND_SYSTEM;
         }
     }
-    return kind == C_PREPROCESSOR_INCLUDE_ANGLED
+    return kind == C_PREPROC_INCLUDE_ANGLED
            ? LOOKUP_FOUND_SYSTEM : LOOKUP_MISSING;
 }
 
@@ -855,7 +855,7 @@ scanner_scan_source(Scanner *s, char *source_path) {
         String resolved = {0};
         enum LookupResult lookup =
             resolve_include_path(s->config, NULL, name,
-                                 C_PREPROCESSOR_INCLUDE_QUOTED, true,
+                                 C_PREPROC_INCLUDE_QUOTED, true,
                                  &resolved);
         ParsedFile *forced_file;
 
@@ -1099,7 +1099,7 @@ file_has_define_marker(char *path, char *macro_name, int32 macro_len,
         Token name;
         Token val;
 
-        if (d->kind != C_PREPROCESSOR_DIRECTIVE_DEFINE) {
+        if (d->kind != C_PREPROC_DIRECTIVE_DEFINE) {
             continue;
         }
         if (!c_preprocessor_define_info(&tokens, d, &def)

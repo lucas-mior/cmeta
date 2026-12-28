@@ -444,12 +444,12 @@ unit_macro_invocation(UnitCursor *c, int32 first) {
         if (directive->hash_token >= first) {
             break;
         }
-        if (directive->kind == C_PREPROCESSOR_DIRECTIVE_DEFINE) {
+        if (directive->kind == C_PREPROC_DIRECTIVE_DEFINE) {
             CPreprocessorDefine define;
             if (c_preprocessor_define_info(tokens, directive, &define)) {
                 candidate_idx = define.name_token;
             }
-        } else if (directive->kind == C_PREPROCESSOR_DIRECTIVE_UNDEF) {
+        } else if (directive->kind == C_PREPROC_DIRECTIVE_UNDEF) {
             TokenRange scope = directive->tokens;
             int32 keyword = directive->keyword_token;
             candidate_idx = token_range_next_significant(tokens, scope,
@@ -468,7 +468,7 @@ unit_macro_invocation(UnitCursor *c, int32 first) {
             if (c->pp->token_branches[directive->hash_token] >= 0) {
                 possible = true;
             } else {
-                defined = directive->kind == C_PREPROCESSOR_DIRECTIVE_DEFINE;
+                defined = directive->kind == C_PREPROC_DIRECTIVE_DEFINE;
                 possible = false;
             }
         }

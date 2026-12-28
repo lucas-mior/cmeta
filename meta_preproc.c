@@ -124,45 +124,45 @@ preprocessor_trim_range(Tokenization *tokenization, TokenRange range) {
 enum CPreprocessorDirectiveKind
 c_preprocessor_directive_kind(Token *token) {
     if ((token == NULL) || (token->kind != TOKEN_IDENT)) {
-        return C_PREPROCESSOR_DIRECTIVE_UNKNOWN;
+        return C_PREPROC_DIRECTIVE_UNKNOWN;
     }
     if (TOKEN_IS(token, "define")) {
-        return C_PREPROCESSOR_DIRECTIVE_DEFINE;
+        return C_PREPROC_DIRECTIVE_DEFINE;
     }
     if (TOKEN_IS(token, "undef")) {
-        return C_PREPROCESSOR_DIRECTIVE_UNDEF;
+        return C_PREPROC_DIRECTIVE_UNDEF;
     }
     if (TOKEN_IS(token, "include")) {
-        return C_PREPROCESSOR_DIRECTIVE_INCLUDE;
+        return C_PREPROC_DIRECTIVE_INCLUDE;
     }
     if (TOKEN_IS(token, "if")) {
-        return C_PREPROCESSOR_DIRECTIVE_IF;
+        return C_PREPROC_DIRECTIVE_IF;
     }
     if (TOKEN_IS(token, "ifdef")) {
-        return C_PREPROCESSOR_DIRECTIVE_IFDEF;
+        return C_PREPROC_DIRECTIVE_IFDEF;
     }
     if (TOKEN_IS(token, "ifndef")) {
-        return C_PREPROCESSOR_DIRECTIVE_IFNDEF;
+        return C_PREPROC_DIRECTIVE_IFNDEF;
     }
     if (TOKEN_IS(token, "elif")) {
-        return C_PREPROCESSOR_DIRECTIVE_ELIF;
+        return C_PREPROC_DIRECTIVE_ELIF;
     }
     if (TOKEN_IS(token, "else")) {
-        return C_PREPROCESSOR_DIRECTIVE_ELSE;
+        return C_PREPROC_DIRECTIVE_ELSE;
     }
     if (TOKEN_IS(token, "endif")) {
-        return C_PREPROCESSOR_DIRECTIVE_ENDIF;
+        return C_PREPROC_DIRECTIVE_ENDIF;
     }
     if (TOKEN_IS(token, "error")) {
-        return C_PREPROCESSOR_DIRECTIVE_ERROR;
+        return C_PREPROC_DIRECTIVE_ERROR;
     }
     if (TOKEN_IS(token, "pragma")) {
-        return C_PREPROCESSOR_DIRECTIVE_PRAGMA;
+        return C_PREPROC_DIRECTIVE_PRAGMA;
     }
     if (TOKEN_IS(token, "line")) {
-        return C_PREPROCESSOR_DIRECTIVE_LINE;
+        return C_PREPROC_DIRECTIVE_LINE;
     }
-    return C_PREPROCESSOR_DIRECTIVE_UNKNOWN;
+    return C_PREPROC_DIRECTIVE_UNKNOWN;
 }
 
 static bool
@@ -199,7 +199,7 @@ preprocessor_directive_from_source(Tokenization *tokenization,
     directive.tokens = tokens;
     directive.hash_token = first;
     directive.keyword_token = -1;
-    directive.kind = C_PREPROCESSOR_DIRECTIVE_UNKNOWN;
+    directive.kind = C_PREPROC_DIRECTIVE_UNKNOWN;
     if (keyword < tokens.end) {
         directive.keyword_token = keyword;
         keyword_token = &tokenization->tokens[keyword];
@@ -282,7 +282,7 @@ c_preprocessor_define_info(Tokenization *tokenization,
     bool adjacent;
 
     if ((tokenization == NULL) || (directive == NULL) || (result == NULL)
-        || (directive->kind != C_PREPROCESSOR_DIRECTIVE_DEFINE)
+        || (directive->kind != C_PREPROC_DIRECTIVE_DEFINE)
         || !token_range_is_valid(tokenization, directive->tokens)) {
         return false;
     }
@@ -446,7 +446,7 @@ c_preprocessor_include_info(Tokenization *tokenization,
     int32 first;
 
     if ((tokenization == NULL) || (directive == NULL) || (result == NULL)
-        || (directive->kind != C_PREPROCESSOR_DIRECTIVE_INCLUDE)
+        || (directive->kind != C_PREPROC_DIRECTIVE_INCLUDE)
         || !token_range_is_valid(tokenization, directive->tokens)) {
         return false;
     }
@@ -474,7 +474,7 @@ c_preprocessor_include_info(Tokenization *tokenization,
             return false;
         }
 
-        info.kind = C_PREPROCESSOR_INCLUDE_QUOTED;
+        info.kind = C_PREPROC_INCLUDE_QUOTED;
         info.path_tokens = (TokenRange){first, first + 1};
         info.path_source = (SourceRange){
             first_token->offset + 1,
@@ -512,7 +512,7 @@ c_preprocessor_include_info(Tokenization *tokenization,
             return false;
         }
 
-        info.kind = C_PREPROCESSOR_INCLUDE_ANGLED;
+        info.kind = C_PREPROC_INCLUDE_ANGLED;
         info.path_tokens = (TokenRange){first, close + 1};
         info.path_source = (SourceRange){start, end};
         *result = info;
@@ -527,7 +527,7 @@ c_preprocessor_include_info(Tokenization *tokenization,
             return false;
         }
 
-        info.kind = C_PREPROCESSOR_INCLUDE_COMPUTED;
+        info.kind = C_PREPROC_INCLUDE_COMPUTED;
         info.path_tokens = trimmed;
         info.path_source = token_range_source_range(tokenization, trimmed);
         *result = info;
@@ -579,18 +579,18 @@ test_preprocessor_directive_kinds(void) {
         char *name;
         enum CPreprocessorDirectiveKind kind;
     } cases[] = {
-        {"define", C_PREPROCESSOR_DIRECTIVE_DEFINE},
-        {"undef", C_PREPROCESSOR_DIRECTIVE_UNDEF},
-        {"include", C_PREPROCESSOR_DIRECTIVE_INCLUDE},
-        {"if", C_PREPROCESSOR_DIRECTIVE_IF},
-        {"ifdef", C_PREPROCESSOR_DIRECTIVE_IFDEF},
-        {"ifndef", C_PREPROCESSOR_DIRECTIVE_IFNDEF},
-        {"elif", C_PREPROCESSOR_DIRECTIVE_ELIF},
-        {"else", C_PREPROCESSOR_DIRECTIVE_ELSE},
-        {"endif", C_PREPROCESSOR_DIRECTIVE_ENDIF},
-        {"error", C_PREPROCESSOR_DIRECTIVE_ERROR},
-        {"pragma", C_PREPROCESSOR_DIRECTIVE_PRAGMA},
-        {"line", C_PREPROCESSOR_DIRECTIVE_LINE},
+        {"define", C_PREPROC_DIRECTIVE_DEFINE},
+        {"undef", C_PREPROC_DIRECTIVE_UNDEF},
+        {"include", C_PREPROC_DIRECTIVE_INCLUDE},
+        {"if", C_PREPROC_DIRECTIVE_IF},
+        {"ifdef", C_PREPROC_DIRECTIVE_IFDEF},
+        {"ifndef", C_PREPROC_DIRECTIVE_IFNDEF},
+        {"elif", C_PREPROC_DIRECTIVE_ELIF},
+        {"else", C_PREPROC_DIRECTIVE_ELSE},
+        {"endif", C_PREPROC_DIRECTIVE_ENDIF},
+        {"error", C_PREPROC_DIRECTIVE_ERROR},
+        {"pragma", C_PREPROC_DIRECTIVE_PRAGMA},
+        {"line", C_PREPROC_DIRECTIVE_LINE},
     };
 
     for (int32 i = 0; i < LENGTH(cases); i += 1) {
@@ -609,13 +609,13 @@ test_preprocessor_directive_kinds(void) {
         token.text = "warning";
         token.len = strlen32(token.text);
         ASSERT(c_preprocessor_directive_kind(&token)
-               == C_PREPROCESSOR_DIRECTIVE_UNKNOWN);
+               == C_PREPROC_DIRECTIVE_UNKNOWN);
         token.kind = TOKEN_LITERAL;
         ASSERT(c_preprocessor_directive_kind(&token)
-               == C_PREPROCESSOR_DIRECTIVE_UNKNOWN);
+               == C_PREPROC_DIRECTIVE_UNKNOWN);
     }
     ASSERT(c_preprocessor_directive_kind(NULL)
-           == C_PREPROCESSOR_DIRECTIVE_UNKNOWN);
+           == C_PREPROC_DIRECTIVE_UNKNOWN);
     return;
 }
 
@@ -641,11 +641,11 @@ test_preprocessor_logical_directive_range(void) {
     x = test_find_text(&tokenization, SL("int"));
 
     ASSERT(c_preprocessor_directive_at(&tokenization, hash, &directive));
-    ASSERT(directive.kind == C_PREPROCESSOR_DIRECTIVE_DEFINE);
+    ASSERT(directive.kind == C_PREPROC_DIRECTIVE_DEFINE);
     ASSERT_EQ(directive.source.start, 0);
     ASSERT_EQ(directive.source.end, strlen32(expected_directive));
     ASSERT(c_preprocessor_directive_containing(&tokenization, b, &directive));
-    ASSERT(directive.kind == C_PREPROCESSOR_DIRECTIVE_DEFINE);
+    ASSERT(directive.kind == C_PREPROC_DIRECTIVE_DEFINE);
     ASSERT(!c_preprocessor_directive_containing(&tokenization, x, &directive));
     ASSERT(!c_preprocessor_directive_at(&tokenization, b, &directive));
     free_tokenization(&tokenization);
@@ -782,11 +782,11 @@ test_preprocessor_unknown_and_non_directive_hash(void) {
                                        SL("#"));
 
     ASSERT(c_preprocessor_directive_at(&tokenization, first_hash, &directive));
-    ASSERT(directive.kind == C_PREPROCESSOR_DIRECTIVE_UNKNOWN);
+    ASSERT(directive.kind == C_PREPROC_DIRECTIVE_UNKNOWN);
     ASSERT(!c_preprocessor_directive_at(&tokenization, second_hash,
                                         &directive));
     ASSERT(c_preprocessor_directive_at(&tokenization, third_hash, &directive));
-    ASSERT(directive.kind == C_PREPROCESSOR_DIRECTIVE_UNKNOWN);
+    ASSERT(directive.kind == C_PREPROC_DIRECTIVE_UNKNOWN);
     free_tokenization(&tokenization);
     return;
 }
@@ -803,7 +803,7 @@ test_preprocessor_hash_digraph(void) {
     tokenization = tokenize(text, text_len);
     hash = test_find_text(&tokenization, SL("%:"));
     ASSERT(c_preprocessor_directive_at(&tokenization, hash, &directive));
-    ASSERT(directive.kind == C_PREPROCESSOR_DIRECTIVE_DEFINE);
+    ASSERT(directive.kind == C_PREPROC_DIRECTIVE_DEFINE);
     ASSERT_EQ(directive.source.end, text_len);
     ASSERT(c_preprocessor_define_info(&tokenization, &directive, &define));
     ASSERT(TOKEN_IS(&tokenization.tokens[define.name_token], "VALUE"));
@@ -826,7 +826,7 @@ test_preprocessor_skip_whitespace_tokens(void) {
                                        TOKENIZE_SKIP_WHITESPACE);
     hash = test_find_text(&tokenization, SL("#"));
     ASSERT(c_preprocessor_directive_at(&tokenization, hash, &directive));
-    ASSERT(directive.kind == C_PREPROCESSOR_DIRECTIVE_DEFINE);
+    ASSERT(directive.kind == C_PREPROC_DIRECTIVE_DEFINE);
     ASSERT_EQ(directive.source.start, 0);
     ASSERT_EQ(directive.source.end, strlen32(expected_directive));
     ASSERT(c_preprocessor_define_info(&tokenization, &directive, &define));
@@ -867,7 +867,7 @@ test_preprocessor_include_info(void) {
     hash = token_range_next_text(&tokenization, all, -1, SL("#"));
     ASSERT(c_preprocessor_directive_at(&tokenization, hash, &directive));
     ASSERT(c_preprocessor_include_info(&tokenization, &directive, &include));
-    ASSERT_EQ(include.kind, C_PREPROCESSOR_INCLUDE_QUOTED);
+    ASSERT_EQ(include.kind, C_PREPROC_INCLUDE_QUOTED);
     ASSERT_EQ(tokenization.text + include.path_source.start,
               include.path_source.end - include.path_source.start,
               "cy_meta/foo.h");
@@ -875,7 +875,7 @@ test_preprocessor_include_info(void) {
     hash = token_range_next_text(&tokenization, all, hash, SL("#"));
     ASSERT(c_preprocessor_directive_at(&tokenization, hash, &directive));
     ASSERT(c_preprocessor_include_info(&tokenization, &directive, &include));
-    ASSERT_EQ(include.kind, C_PREPROCESSOR_INCLUDE_ANGLED);
+    ASSERT_EQ(include.kind, C_PREPROC_INCLUDE_ANGLED);
     ASSERT_EQ(tokenization.text + include.path_source.start,
               include.path_source.end - include.path_source.start,
               "sys/types.h");
@@ -883,7 +883,7 @@ test_preprocessor_include_info(void) {
     hash = token_range_next_text(&tokenization, all, hash, SL("#"));
     ASSERT(c_preprocessor_directive_at(&tokenization, hash, &directive));
     ASSERT(c_preprocessor_include_info(&tokenization, &directive, &include));
-    ASSERT_EQ(include.kind, C_PREPROCESSOR_INCLUDE_COMPUTED);
+    ASSERT_EQ(include.kind, C_PREPROC_INCLUDE_COMPUTED);
     ASSERT_EQ(tokenization.text + include.path_source.start,
               include.path_source.end - include.path_source.start,
               "HEADER_MACRO");
@@ -891,7 +891,7 @@ test_preprocessor_include_info(void) {
     hash = token_range_next_text(&tokenization, all, hash, SL("%:"));
     ASSERT(c_preprocessor_directive_at(&tokenization, hash, &directive));
     ASSERT(c_preprocessor_include_info(&tokenization, &directive, &include));
-    ASSERT_EQ(include.kind, C_PREPROCESSOR_INCLUDE_QUOTED);
+    ASSERT_EQ(include.kind, C_PREPROC_INCLUDE_QUOTED);
     ASSERT_EQ(tokenization.text + include.path_source.start,
               include.path_source.end - include.path_source.start,
               "dir/sub.h");

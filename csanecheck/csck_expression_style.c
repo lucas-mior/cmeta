@@ -1637,11 +1637,12 @@ csane_style_sizeof_int64_cast(CsaneFile *file, CsaneTokenView *view,
     }
 }
 
-/* free2 itself casts the beginning of its size to int64. Three or more
- * operands without SIZEOF may all be int32, so they can keep the cast. */
+/* malloc2 and free2 cast the beginning of their size, the last argument, to
+ * int64. Three or more operands without SIZEOF may all be int32, so they can
+ * keep the cast. */
 static void
-csane_style_free2_int64_cast(CsaneFile *file, CsaneTokenView *view,
-                             int32 open) {
+csane_style_memory_int64_cast(CsaneFile *file, CsaneTokenView *view,
+                              int32 open, bool is_free) {
     Tokenization *tokens = view->tokens;
     TokenRange args[2];
     TokenRange size;
@@ -1650,15 +1651,16 @@ csane_style_free2_int64_cast(CsaneFile *file, CsaneTokenView *view,
     int32 cast_close;
     int32 operand;
     int32 last;
+    int32 nargs = is_free ? 2 : 1;
     int32 noperands = 1;
     bool has_sizeof = false;
     bool after_operand = false;
 
-    if (csane_tokens_arguments(view, open, args, LENGTH(args)) != 2) {
+    if (csane_tokens_arguments(view, open, args, LENGTH(args)) != nargs) {
         return;
     }
 
-    size = args[1];
+    size = args[nargs - 1];
     cast = csane_tokens_next(view, size.first - 1);
     while (cast < size.end
            && c_preprocessor_token_is_line_splice(tokens, cast)) {
@@ -1712,10 +1714,17 @@ csane_style_free2_int64_cast(CsaneFile *file, CsaneTokenView *view,
         return;
     }
 
-    csane_rule_issue(file, tokens->tokens[cast].offset,
-                     SL("STYLE-FREE2-INT64-CAST"),
-                     "remove redundant int64 cast: free2 already casts "
-                     "its size");
+    if (is_free) {
+        csane_rule_issue(file, tokens->tokens[cast].offset,
+                         SL("STYLE-FREE2-INT64-CAST"),
+                         "remove redundant int64 cast: free2 already casts "
+                         "its size");
+    } else {
+        csane_rule_issue(file, tokens->tokens[cast].offset,
+                         SL("STYLE-MALLOC2-INT64-CAST"),
+                         "remove redundant int64 cast: malloc2 already casts "
+                         "its size");
+    }
     return;
 }
 
@@ -2721,7 +2730,9 @@ csane_expression_style_check(CsaneFile *file) {
                 csane_style_sizeof_int64_cast(file, &local, i, close);
             }
             if (TOKEN_IS(token, "free2")) {
-                csane_style_free2_int64_cast(file, &local, next);
+                csane_style_memory_int64_cast(file, &local, next, true);
+            } else if (TOKEN_IS(token, "malloc2")) {
+                csane_style_memory_int64_cast(file, &local, next, false);
             }
             /* Few calls contain an int64 token. Rule out the others before
              * splitting arguments and matching policy expressions. */
