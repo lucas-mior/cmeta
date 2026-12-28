@@ -1270,7 +1270,6 @@ fmt_big_uint_add_one(FormatBigUInt *value) {
     }
 
     if (carry != 0) {
-
         if ((status = fmt_big_uint_ensure_word(value, value->len)) < 0) {
             return status;
         }
