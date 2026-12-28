@@ -32,14 +32,16 @@ class AssertStrequalTests(unittest.TestCase):
         self.assertEqual(found, expected, result.stdout + result.stderr)
         self.assertIn(result.returncode, (0, 1), result.stderr)
 
-    def test_three_and_four_string_arguments(self):
+    def test_string_equality_assertions(self):
         self.check('''void sample(char *name, int32 length, char *other, int32 size) {
     ASSERT(STREQUAL(name, length, "literal"));
     ASSERT(STREQUAL(name, length, other, size));
+    ASSERT(strequal(name, other));
+    ASSERT_EQ(name, other);
     ASSERT_EQ(name, length, "literal");
     ASSERT_EQ(name, length, other, size);
 }
-''', [2, 3])
+''', [2, 3, 4])
 
     def test_wrapped_assert_and_nested_arguments(self):
         self.check('''void sample(char *name, int32 length, char *other) {
@@ -51,6 +53,7 @@ class AssertStrequalTests(unittest.TestCase):
 
     def test_other_expressions_are_not_equivalent(self):
         self.check('''void sample(char *name, int32 length, bool ok) {
+    ASSERT(!strequal(name, "literal"));
     ASSERT(!STREQUAL(name, length, "literal"));
     ASSERT(STREQUAL(name, length, "literal") && ok);
     ASSERT(STREQUAL(name, length, "literal") == ok);

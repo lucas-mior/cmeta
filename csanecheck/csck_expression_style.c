@@ -612,7 +612,7 @@ csane_style_assert_tolerance(CsaneFile *file, CsaneTokenView *view,
     return false;
 }
 
-/* A direct STREQUAL assertion should use ASSERT_EQ's string overload.
+/* A direct string equality assertion should use ASSERT_EQ's string overload.
  * Keep wrappers around the condition, but not operators or extra calls. */
 static void
 csane_style_assert_strequal(CsaneFile *file, CsaneTokenView *view,
@@ -625,6 +625,7 @@ csane_style_assert_strequal(CsaneFile *file, CsaneTokenView *view,
     int32 inner_open;
     int32 inner_close;
     int32 count;
+    bool nul_terminated;
 
     if (csane_tokens_arguments(view, open, args, 1) != 1) {
         return;
@@ -636,8 +637,11 @@ csane_style_assert_strequal(CsaneFile *file, CsaneTokenView *view,
     }
 
     call = csane_tokens_next(&expression, condition.first - 1);
-    if (call >= condition.end
-        || !TOKEN_IS(&view->tokens->tokens[call], "STREQUAL")) {
+    if (call >= condition.end) {
+        return;
+    }
+    nul_terminated = TOKEN_IS(&view->tokens->tokens[call], "strequal");
+    if (!nul_terminated && !TOKEN_IS(&view->tokens->tokens[call], "STREQUAL")) {
         return;
     }
 
@@ -654,6 +658,15 @@ csane_style_assert_strequal(CsaneFile *file, CsaneTokenView *view,
     }
 
     count = csane_tokens_arguments(&expression, inner_open, operands, 4);
+    if (nul_terminated) {
+        if (count == 2) {
+            csane_rule_issue(file, view->tokens->tokens[name].offset,
+                             SL("STYLE-ASSERT-STREQUAL"),
+                             "use ASSERT_EQ(a, b) instead of "
+                             "ASSERT(strequal(a, b))");
+        }
+        return;
+    }
     if (count != 3 && count != 4) {
         return;
     }
