@@ -533,6 +533,27 @@ csane_wrap_compare_calls(void *left, void *right) {
     return 0;
 }
 
+/* FMT-CLAMP-ARGS checks the line breaks inside CLAMP. */
+static bool
+csane_wrap_split_clamp(CsaneFile *file, CsaneWrapSpan *span) {
+    Tokenization *tokens = file->tokens;
+    CsaneTokenView view = csane_tokens_full(tokens);
+    int32 open;
+    int32 close;
+
+    if (span->call_name < 0
+        || !csane_wrap_token_is(&tokens->tokens[span->call_name],
+                                SL("CLAMP"))) {
+        return false;
+    }
+
+    open = csane_tokens_next(&view, span->call_name);
+    close = csane_tokens_match(&view, open);
+    return close >= 0
+           && csane_wrap_location(tokens, open).line
+              != csane_wrap_location(tokens, close).line;
+}
+
 /* Repack only complete, single-line arguments at their top-level commas.
  * A smaller grouping is valid only if the first argument stays beside the
  * opening parenthesis and all continuation arguments align with it.
@@ -563,6 +584,7 @@ csane_wrap_call_fewer_lines(CsaneFile *file, CsaneWrapSpan *span) {
     bool fewer = false;
 
     if (!span->wrapped || span->fits || original_lines < 3
+        || csane_wrap_split_clamp(file, span)
         || file->column_limit <= 0 || open >= ARRAY_LEN(tokens->tokens)
         || !csane_wrap_token_is(&tokens->tokens[open], SL("("))
         || csane_wrap_location(tokens, open).line != span->start_line) {
@@ -783,7 +805,8 @@ csane_wrap_call_check(CsaneFile *file) {
                 break;
             }
             for (int32 i = first; i < end; i += 1) {
-                if (in_items[i].wrapped) {
+                if (in_items[i].wrapped
+                    && !csane_wrap_split_clamp(file, &in_items[i])) {
                     csane_rule_issue(file, in_items[i].start,
                                      SL("FMT-CALL-WRAP"),
                                      "call fits on one line but is "

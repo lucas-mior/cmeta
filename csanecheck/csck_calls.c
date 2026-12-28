@@ -1082,6 +1082,48 @@ csane_calls_check_related(CsaneFile *file, CsaneTokenView *view,
     }
 }
 
+/* A wrapped CLAMP keeps its bounds together: on a line after the value, on a
+ * line for each, or with the upper bound below the lower bound. */
+static void
+csane_calls_check_clamp(CsaneFile *file, int32 name, int32 close,
+                        CsaneCallArgument *args) {
+    Tokenization *tokens = file->tokens;
+    SourceLocation lower = csane_calls_location(file, args[1].first);
+    SourceLocation upper = csane_calls_location(file, args[2].first);
+
+    if (csane_wrap_safe(file, name, close, false)) {
+        SourceLocation first = csane_calls_location(file, name);
+        int32 line = csane_calls_location(file, close).line;
+        int32 end = tokenization_physical_line_end_offset(tokens, line);
+        int32 width;
+
+        if (tokens->text[end - 1] == '\n') {
+            end -= 1;
+        }
+        width = csane_wrap_flat_length(tokens->text,
+                                       first.offset - first.column, end,
+                                       file->column_limit);
+        if (width >= 0
+            && (file->column_limit <= 0 || width <= file->column_limit)) {
+            csane_rule_issue(file, tokens->tokens[name].offset,
+                             SL("FMT-CLAMP-ARGS"),
+                             "CLAMP fits on one line but is split across "
+                             "multiple lines");
+            return;
+        }
+    }
+
+    if (!csane_calls_line_break(file, args[0].last, args[1].first)
+        && csane_calls_line_break(file, args[1].last, args[2].first)
+        && lower.column != upper.column) {
+        csane_rule_issue(file, tokens->tokens[args[2].first].offset,
+                         SL("FMT-CLAMP-ARGS"),
+                         "align the upper bound of CLAMP with the lower bound, "
+                         "or break the line before the lower bound");
+    }
+    return;
+}
+
 /* Recognized file-scope macro invocations have their own first-argument
  * rule; arbitrary file-scope expressions are not classified as macros. */
 
@@ -1760,6 +1802,8 @@ csane_calls_token_check(CsaneFile *file) {
             int32 previous = -1;
             bool misaligned = false;
             bool macro_parameters;
+            bool clamp = TOKEN_IS(&call_tokens->tokens[name], "CLAMP");
+            int32 clamp_upper = -1;
 
             if (!csane_tokens_view(&nested_view, call_tokens, content)
                 || !csane_tokens_balanced(&nested_view)) {
@@ -1979,6 +2023,16 @@ csane_calls_token_check(CsaneFile *file) {
                     csane_calls_check_format_wrap(file, _i7_view, args,
                                                   count, fmt_i, on_line);
                 }
+                if (clamp && count == 3) {
+                    if (!csane_calls_line_break(file, args[0].last,
+                                                args[1].first)) {
+                        clamp_upper = args[2].first;
+                    }
+                    if (!macro) {
+                        csane_calls_check_clamp(file, name, close, args);
+                    }
+                    break;
+                }
                 csane_calls_check_related(file, _i7_view, args, count, false);
                 if (count < 3) {
                     goto _i7_done;
@@ -2029,7 +2083,7 @@ csane_calls_token_check(CsaneFile *file) {
                         anchor = current;
                     }
                     csane_call_literals(file, argument);
-                    if (previous >= 0
+                    if (previous >= 0 && current != clamp_upper
                         && csane_calls_line_break(file, previous, current)
                         && csane_calls_location(file, current).column
                            != csane_calls_location(file, anchor).column) {
@@ -2069,7 +2123,7 @@ csane_calls_token_check(CsaneFile *file) {
                     argument = (TokenRange){cursor, end};
                     current = csane_call_next(file, argument, cursor - 1);
                     if (current < end) {
-                        if (previous >= 0
+                        if (previous >= 0 && current != clamp_upper
                             && csane_calls_line_break(file, previous, current)
                             && csane_calls_location(file, current).column
                                != csane_calls_location(file, anchor).column) {

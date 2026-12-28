@@ -941,6 +941,7 @@ static StrFlex *csane_known_rules[] = {
     SFLIT("FMT-FORMAT-SPLIT"),
     SFLIT("FMT-FORMAT-ARGS-WRAP"),
     SFLIT("FMT-RELATED-ARGS"),
+    SFLIT("FMT-CLAMP-ARGS"),
     SFLIT("FMT-STRING-PAIR"),
     SFLIT("FMT-CALL-WRAP"),
     SFLIT("FMT-CALL-FEWER-LINES"),
