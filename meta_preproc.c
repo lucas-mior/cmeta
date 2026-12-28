@@ -614,8 +614,7 @@ test_preprocessor_directive_kinds(void) {
         ASSERT(c_preprocessor_directive_kind(&token)
                == C_PREPROC_DIRECTIVE_UNKNOWN);
     }
-    ASSERT(c_preprocessor_directive_kind(NULL)
-           == C_PREPROC_DIRECTIVE_UNKNOWN);
+    ASSERT(c_preprocessor_directive_kind(NULL) == C_PREPROC_DIRECTIVE_UNKNOWN);
     return;
 }
 
