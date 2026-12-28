@@ -787,6 +787,92 @@ csane_call_equal_tokens(CsaneFile *file, TokenRange a, TokenRange b) {
     return left == a.end && right == b.end;
 }
 
+/* Match array[MACRO] or &array[MACRO]. Generated names, such as
+ * CY_INPUT_SLOT_qs, only have an uppercase first word. */
+static bool
+csane_call_macro_element(CsaneFile *file, CsaneTokenView *view,
+                         CsaneCallArgument *arg, TokenRange *array) {
+    Tokenization *tokens = file->tokens;
+    TokenRange range = {arg->first, arg->last + 1};
+    Token *macro;
+    int32 open = arg->first;
+    int32 index;
+    int32 word_len = 0;
+
+    if (TOKEN_IS(&tokens->tokens[open], "&")) {
+        open = csane_call_next(file, range, open);
+        range.first = open;
+    }
+    while (open < range.end) {
+        if (TOKEN_IS(&tokens->tokens[open], "[")) {
+            int32 close = csane_tokens_match(view, open);
+
+            if (close == arg->last) {
+                break;
+            }
+            if (close < 0) {
+                return false;
+            }
+
+            open = close;
+        }
+        open = csane_call_next(file, range, open);
+    }
+    if (open >= range.end) {
+        return false;
+    }
+
+    index = csane_call_next(file, range, open);
+    macro = &tokens->tokens[index];
+    if (csane_call_next(file, range, index) != arg->last
+        || macro->kind != TOKEN_IDENT) {
+        return false;
+    }
+
+    while (word_len < macro->len
+           && (BETWEEN(macro->text[word_len], 'A', 'Z')
+               || (word_len > 0
+                   && BETWEEN(macro->text[word_len], '0', '9')))) {
+        word_len += 1;
+    }
+    if (!csane_token_macro_name(macro)
+        && (word_len < 2 || macro->text[word_len] != '_')) {
+        return false;
+    }
+
+    *array = (TokenRange){range.first, open};
+    return csane_bounds_value_expression(file, *array);
+}
+
+/* Two consecutive elements of the same array are related. Longer runs are
+ * lists, not pairs. */
+static bool
+csane_call_array_pair(CsaneFile *file, CsaneTokenView *view,
+                      CsaneCallArgument *args, int32 count, int32 index) {
+    TokenRange array;
+
+    if (index + 1 >= count
+        || !csane_call_macro_element(file, view, &args[index], &array)) {
+        return false;
+    }
+
+    for (int32 i = index - 1; i <= index + 2; i += 1) {
+        TokenRange other;
+        bool same;
+
+        if (i == index || !BETWEEN(i, 0, count - 1)) {
+            continue;
+        }
+
+        same = csane_call_macro_element(file, view, &args[i], &other)
+               && csane_call_equal_tokens(file, array, other);
+        if (same != (i == index + 1)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /* Related member names must share the same owner path. Accept optional
  * address-of operators as for standalone names, not arbitrary expressions. */
 static bool
@@ -1042,7 +1128,8 @@ csane_calls_check_related(CsaneFile *file, CsaneTokenView *view,
         if (!related && !declaration) {
             related = csane_call_matching_length(file, view, &args[i],
                                                  &args[i + 1])
-                      || csane_call_numeric_pair(file, view, args, count, i);
+                      || csane_call_numeric_pair(file, view, args, count, i)
+                      || csane_call_array_pair(file, view, args, count, i);
         }
         if (!related) {
             continue;

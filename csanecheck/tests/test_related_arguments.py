@@ -388,6 +388,59 @@ class RelatedArgumentsTests(unittest.TestCase):
             "opt_strlen32_extra_argument": (
                 "    work(prefix, string,\n"
                 "         opt_strlen32(string, extra));\n", []),
+            "array_macro_requested_example": (
+                "    boiler_combustion_equilibrium(mfuel*wf, mfueldry, cwev,\n"
+                "                                  cthd*(u[2] + c3_mpa), &x[BOILER_EST_IX_MW],\n"
+                "                                  &x[BOILER_EST_IX_MF]);\n", [4]),
+            "array_macro_joined": (
+                "    work(prefix,\n"
+                "         &x[IX_MW], &x[IX_MF]);\n", []),
+            "array_macro_fits_on_one_line": (
+                "    work(prefix,\n"
+                "         &x[IX_MW],\n"
+                "         &x[IX_MF]);\n", [4]),
+            "array_macro_values": (
+                "    work(prefix, x[IX_MW],\n"
+                "         x[IX_MF]);\n", [3]),
+            "array_macro_member_array": (
+                "    work(prefix, s->rows[i].x[IX_MW],\n"
+                "         s->rows[i].x[IX_MF]);\n", [3]),
+            "array_macro_generated_name": (
+                "    work(prefix, u[CY_INPUT_SLOT_boiler_qf],\n"
+                "         u[CY_INPUT_SLOT_boiler_qs]);\n", [3]),
+            "array_macro_different_arrays": (
+                "    work(prefix, x[IX_MW],\n"
+                "         y[IX_MF]);\n", []),
+            "array_macro_different_owners": (
+                "    work(prefix, a->x[IX_MW],\n"
+                "         b->x[IX_MF]);\n", []),
+            "array_macro_different_rows": (
+                "    work(prefix, x[i][IX_MW],\n"
+                "         x[j][IX_MF]);\n", []),
+            "array_macro_variable_index": (
+                "    work(prefix, x[mw_idx],\n"
+                "         x[mf_idx]);\n", []),
+            "array_macro_literal_index": (
+                "    work(prefix, x[0],\n"
+                "         x[1]);\n", []),
+            "array_macro_one_variable_index": (
+                "    work(prefix, x[IX_MW],\n"
+                "         x[i]);\n", []),
+            "array_macro_extra_operation": (
+                "    work(prefix, x[IX_MW],\n"
+                "         2*x[IX_MF]);\n", []),
+            "array_macro_member_of_element": (
+                "    work(prefix, x[IX_MW].a,\n"
+                "         x[IX_MF].a);\n", []),
+            "array_macro_not_adjacent": (
+                "    work(prefix, x[IX_MW], tail,\n"
+                "         x[IX_MF]);\n", []),
+            "array_macro_run_of_three": (
+                "    work(prefix, x[IX_A], x[IX_B],\n"
+                "         x[IX_C]);\n", []),
+            "array_macro_pairs_of_two_arrays": (
+                "    work(x[IX_A], x[IX_B], y[IX_A],\n"
+                "         y[IX_B]);\n", [3]),
             "strlen32_shared_first_line": (
                 "    work(prefix, string,\n"
                 "         strlen32(string));\n", [3]),

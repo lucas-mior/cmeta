@@ -652,7 +652,9 @@ csane_wrap_call_fewer_lines(CsaneFile *file, CsaneWrapSpan *span) {
                                                         &call_args[i],
                                                         &call_args[i + 1])
                              || csane_call_numeric_pair(file, &inside,
-                                                        call_args, count, i);
+                                                        call_args, count, i)
+                             || csane_call_array_pair(file, &inside,
+                                                      call_args, count, i);
             }
         }
     }
