@@ -43,6 +43,228 @@ csane_number(char *text, int32 text_len, int32 *out) {
     return true;
 }
 
+static bool
+csane_regex_meta(char c) {
+    return c == '.' || c == '[' || c == '\\' || c == '(' || c == ')'
+           || c == '*' || c == '+' || c == '?' || c == '{' || c == '}'
+           || c == '|' || c == '^' || c == '$';
+}
+
+static int32
+csane_regex_skip_bracket(char *text, int32 len, int32 start) {
+    int32 i = start + 1;
+
+    if (i < len && text[i] == '^') {
+        i += 1;
+    }
+    if (i < len && text[i] == ']') {
+        i += 1;
+    }
+    while (i < len && text[i] != ']') {
+        if (text[i] == '[' && i + 1 < len
+            && (text[i + 1] == ':' || text[i + 1] == '.'
+                || text[i + 1] == '=')) {
+            char tag = text[i + 1];
+
+            i += 2;
+            while (i + 1 < len && (text[i] != tag || text[i + 1] != ']')) {
+                i += 1;
+            }
+            if (i + 1 < len) {
+                i += 2;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    return i < len ? i + 1 : len;
+}
+
+/* Extract the longest top-level literal substring required by a POSIX ERE.
+ * Conservative: returns empty if top-level alternation is present, or if
+ * any construct could make characters optional. */
+static void
+csane_regex_literal(char *text, int32 len, char **out, int32 *out_len,
+                    bool *out_anchored) {
+    char *buf;
+    int32 run_len = 0;
+    bool run_anchored = false;
+    bool at_start = false;
+    char *best = NULL;
+    int32 best_len = 0;
+    bool best_anchored = false;
+    int32 i = 0;
+
+    *out = NULL;
+    *out_len = 0;
+    *out_anchored = false;
+    if (text == NULL || len <= 0) {
+        return;
+    }
+
+    buf = malloc2(len + 1);
+    while (i < len) {
+        char c = text[i];
+
+        if (c == '|') {
+            free2(best, best_len + 1);
+            free2(buf, len + 1);
+            return;
+        }
+
+        if (c == '(') {
+            int32 depth = 1;
+
+            if (run_len > best_len
+                || (run_len == best_len && run_anchored && !best_anchored)) {
+                free2(best, best_len + 1);
+                best = xstrndup(buf, run_len);
+                best_len = run_len;
+                best_anchored = run_anchored;
+            }
+            run_len = 0;
+            run_anchored = false;
+            at_start = false;
+            i += 1;
+            while (i < len && depth > 0) {
+                if (text[i] == '\\' && i + 1 < len) {
+                    i += 2;
+                    continue;
+                }
+                if (text[i] == '[') {
+                    i = csane_regex_skip_bracket(text, len, i);
+                    continue;
+                }
+                if (text[i] == '(') {
+                    depth += 1;
+                } else if (text[i] == ')') {
+                    depth -= 1;
+                }
+                i += 1;
+            }
+            continue;
+        }
+        if (c == '[') {
+            if (run_len > best_len
+                || (run_len == best_len && run_anchored && !best_anchored)) {
+                free2(best, best_len + 1);
+                best = xstrndup(buf, run_len);
+                best_len = run_len;
+                best_anchored = run_anchored;
+            }
+            run_len = 0;
+            run_anchored = false;
+            at_start = false;
+            i = csane_regex_skip_bracket(text, len, i);
+            continue;
+        }
+        if (c == '{') {
+            if (run_len > best_len
+                || (run_len == best_len && run_anchored && !best_anchored)) {
+                free2(best, best_len + 1);
+                best = xstrndup(buf, run_len);
+                best_len = run_len;
+                best_anchored = run_anchored;
+            }
+            run_len = 0;
+            run_anchored = false;
+            at_start = false;
+            i += 1;
+            while (i < len && text[i] != '}') {
+                i += 1;
+            }
+            if (i < len) {
+                i += 1;
+            }
+            continue;
+        }
+        if (c == '^' && i == 0) {
+            at_start = true;
+            i += 1;
+            continue;
+        }
+        if (c == '.' || c == '^' || c == '$' || c == '*' || c == '+'
+            || c == '?' || c == ')' || c == '}') {
+            if (run_len > best_len
+                || (run_len == best_len && run_anchored && !best_anchored)) {
+                free2(best, best_len + 1);
+                best = xstrndup(buf, run_len);
+                best_len = run_len;
+                best_anchored = run_anchored;
+            }
+            run_len = 0;
+            run_anchored = false;
+            at_start = false;
+            i += 1;
+            continue;
+        }
+        if (c == '\\') {
+            if (i + 1 >= len || !csane_regex_meta(text[i + 1])) {
+                if (run_len > best_len
+                    || (run_len == best_len && run_anchored
+                        && !best_anchored)) {
+                    free2(best, best_len + 1);
+                    best = xstrndup(buf, run_len);
+                    best_len = run_len;
+                    best_anchored = run_anchored;
+                }
+                run_len = 0;
+                run_anchored = false;
+                at_start = false;
+                i += i + 1 < len ? 2 : 1;
+                continue;
+            }
+            c = text[i + 1];
+            i += 2;
+        } else {
+            i += 1;
+        }
+        if (i < len && (text[i] == '?' || text[i] == '*' || text[i] == '{')) {
+            if (run_len > best_len
+                || (run_len == best_len && run_anchored && !best_anchored)) {
+                free2(best, best_len + 1);
+                best = xstrndup(buf, run_len);
+                best_len = run_len;
+                best_anchored = run_anchored;
+            }
+            run_len = 0;
+            run_anchored = false;
+            at_start = false;
+            continue;
+        }
+        if (run_len <= 0) {
+            run_anchored = at_start;
+        }
+        buf[run_len] = c;
+        run_len += 1;
+        at_start = false;
+        if (i < len && text[i] == '+') {
+            if (run_len > best_len
+                || (run_len == best_len && run_anchored && !best_anchored)) {
+                free2(best, best_len + 1);
+                best = xstrndup(buf, run_len);
+                best_len = run_len;
+                best_anchored = run_anchored;
+            }
+            run_len = 0;
+            run_anchored = false;
+            i += 1;
+        }
+    }
+    if (run_len > best_len
+        || (run_len == best_len && run_anchored && !best_anchored)) {
+        free2(best, best_len + 1);
+        best = xstrndup(buf, run_len);
+        best_len = run_len;
+        best_anchored = run_anchored;
+    }
+    free2(buf, len + 1);
+    *out = best;
+    *out_len = best_len;
+    *out_anchored = best_anchored;
+    return;
+}
+
 bool
 csane_policy_add_regex(CsanePatterns *patterns,
                        char *text, int32 text_len,
@@ -91,6 +313,9 @@ csane_policy_add_regex(CsanePatterns *patterns,
         pattern.rule_id = xstrndup(id, id_len);
         pattern.rule_id_len = id_len;
     }
+    csane_regex_literal(text, text_len,
+                        &pattern.literal, &pattern.literal_len,
+                        &pattern.literal_anchored);
     pattern.columns = columns;
     ARRAY_PUSH(patterns->items, pattern);
     return true;
@@ -107,6 +332,7 @@ csane_patterns_free(CsanePatterns *patterns) {
         }
 #endif
         free2(item->rule_id, item->rule_id_len + 1);
+        free2(item->literal, item->literal_len + 1);
     }
     ARRAY_FREE(patterns->items);
     *patterns = (CsanePatterns){0};
@@ -118,6 +344,17 @@ csane_match(CsanePattern *pattern, char *path, int32 path_len) {
     while (path_len >= 2 && path[0] == '.' && path[1] == '/') {
         path += 2;
         path_len -= 2;
+    }
+    if (pattern->literal_len > 0) {
+        if (pattern->literal_anchored) {
+            if (!BEGINS_WITH(path, path_len,
+                             pattern->literal, pattern->literal_len)) {
+                return false;
+            }
+        } else if (memmem64(path, path_len,
+                            pattern->literal, pattern->literal_len) == NULL) {
+            return false;
+        }
     }
 #if OS_UNIX
     return regexec(&pattern->compiled, path, 0, NULL, 0) == 0;

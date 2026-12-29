@@ -988,6 +988,23 @@ csane_separation_line_end(char *code, int32 len, int32 start) {
     return end;
 }
 
+static bool
+csane_separation_possible(CsanePatterns *patterns, char *text, int32 len) {
+    CsanePattern *item;
+
+    if (ARRAY_LEN(patterns->items) != 1) {
+        return true;
+    }
+
+    item = &patterns->items[0];
+    if (item->literal_len <= 0
+        || memchr64(item->literal, ' ', item->literal_len)) {
+        return true;
+    }
+
+    return memmem64(text, len, item->literal, item->literal_len) != NULL;
+}
+
 /* Line pairs from separate-lines. Lines holding only comments are skipped, so
  * they do not replace the empty line. */
 static void
@@ -999,9 +1016,21 @@ csane_rule_separate_lines(CsaneFile *file) {
     int32 previous = -1;
     int32 previous_len = 0;
     char *code;
+    bool possible = false;
 
     if (ARRAY_LEN(rules) <= 0
         || csane_calls_generated(file->path, file->path_len)) {
+        return;
+    }
+
+    for (int32 i = 0; i < ARRAY_LEN(rules); i += 1) {
+        if (csane_separation_possible(&rules[i].before, text, len)
+            && csane_separation_possible(&rules[i].after, text, len)) {
+            possible = true;
+            break;
+        }
+    }
+    if (!possible) {
         return;
     }
 

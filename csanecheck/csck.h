@@ -24,7 +24,10 @@ typedef struct CsanePattern {
     regex_t function_compiled;
 #endif
     char *rule_id;
+    char *literal;
     int32 rule_id_len;
+    int32 literal_len;
+    bool literal_anchored;
     bool has_function;
     int32 columns;
 } CsanePattern;
