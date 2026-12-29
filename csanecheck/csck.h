@@ -263,6 +263,11 @@ typedef struct CsaneIncludeNode {
     CsaneIncludeEdge *edges;
     CsaneIncludeName *names;
     int32 *units; /* Possible containing .c translation-unit roots. */
+    Tokenization tokens;
+    CPreprocAnalysis pp;
+    bool has_tokens;
+    bool has_pp;
+    bool pp_ok;
 #if OS_UNIX
     uint64 source_size;
     uint64 source_mtime;

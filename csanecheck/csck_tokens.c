@@ -9,8 +9,8 @@
 
 /* S(...) stringifies preprocessing tokens, not C expressions. Only
  * parentheses delimit its argument; braces and brackets need not balance. */
-void
-csane_tokens_fold_stringify(Tokenization *tokens) {
+bool
+csane_tokens_fold_stringify(Tokenization *tokens, CPreprocAnalysis *pp) {
     int32 count = ARRAY_LEN(tokens->tokens);
     Token *folded = NULL;
 
@@ -43,6 +43,9 @@ csane_tokens_fold_stringify(Tokenization *tokens) {
         }
     }
     if (folded) {
+        if (pp) {
+            c_preprocessor_analysis_free(pp);
+        }
         ARRAY_FREE(tokens->tokens);
         tokens->tokens = folded;
         ARRAY_FREE(tokens->next_significant);
@@ -50,8 +53,9 @@ csane_tokens_fold_stringify(Tokenization *tokens) {
         ARRAY_FREE(tokens->matching_delimiter);
         tokenization_build_significant_idx(tokens);
         tokenization_build_delimiter_idx(tokens);
+        return true;
     }
-    return;
+    return false;
 }
 
 bool

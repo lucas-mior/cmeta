@@ -773,8 +773,12 @@ csane_include_graph_scan(CsaneIncludeGraph *graph, int32 index) {
     }
     ARRAY_FREE(reqs);
 #endif
-    c_preprocessor_analysis_free(&pp);
-    free_tokenization(&tokens);
+    graph->nodes[index].tokens = tokens;
+    graph->nodes[index].pp = pp;
+    graph->nodes[index].pp.tokenization = NULL;
+    graph->nodes[index].has_tokens = true;
+    graph->nodes[index].has_pp = true;
+    graph->nodes[index].pp_ok = valid;
     return;
 }
 
@@ -1127,6 +1131,15 @@ csane_include_graph_free(CsaneIncludeGraph *graph) {
     for (int32 i = 0; i < ARRAY_LEN(graph->nodes); i += 1) {
         CsaneIncludeNode *node = &graph->nodes[i];
 
+        if (node->has_pp) {
+            node->pp.tokenization = &node->tokens;
+            c_preprocessor_analysis_free(&node->pp);
+            node->has_pp = false;
+        }
+        if (node->has_tokens) {
+            free_tokenization(&node->tokens);
+            node->has_tokens = false;
+        }
         ARRAY_FREE(node->edges);
         ARRAY_FREE(node->names);
         ARRAY_FREE(node->units);

@@ -464,14 +464,16 @@ csane_run(int32 argc, char **argv) {
             char *source = NULL;
             int32 len = -1;
             bool borrowed_source = false;
-            Tokenization tokens;
+            bool borrowed_tokens = false;
+            bool borrowed_pp = false;
+            Tokenization tokens = {0};
             CPreprocAnalysis pp = {0};
             CsaneRegions regions = {0};
             CsaneTopLevels toplevel = {0};
             CsaneStatements statements = {0};
             CsaneTypeHints type_hints = {0};
             CsaneFile file;
-            bool pp_ok;
+            bool pp_ok = false;
             CsaneCoverage coverage;
             int32 violations;
             int32 structural_issues;
@@ -480,9 +482,8 @@ csane_run(int32 argc, char **argv) {
             int32 incomplete = 0;
 
             if (include_node >= 0 && graph.nodes[include_node].source) {
-#if OS_UNIX
                 CsaneIncludeNode *gnode = &graph.nodes[include_node];
-
+#if OS_UNIX
                 if (cacheable && gnode->signature_valid
                     && gnode->source_size == record.source_size
                     && gnode->source_mtime == record.source_mtime
@@ -490,11 +491,39 @@ csane_run(int32 argc, char **argv) {
                     source = gnode->source;
                     len = gnode->source_len;
                     borrowed_source = true;
+                    if (gnode->has_tokens) {
+                        tokens = gnode->tokens;
+                        gnode->tokens = (Tokenization){0};
+                        gnode->has_tokens = false;
+                        borrowed_tokens = true;
+                        if (gnode->has_pp) {
+                            pp = gnode->pp;
+                            pp.tokenization = &tokens;
+                            pp_ok = gnode->pp_ok;
+                            gnode->pp = (CPreprocAnalysis){0};
+                            gnode->has_pp = false;
+                            borrowed_pp = true;
+                        }
+                    }
                 }
 #else
-                source = graph.nodes[include_node].source;
-                len = graph.nodes[include_node].source_len;
+                source = gnode->source;
+                len = gnode->source_len;
                 borrowed_source = true;
+                if (gnode->has_tokens) {
+                    tokens = gnode->tokens;
+                    gnode->tokens = (Tokenization){0};
+                    gnode->has_tokens = false;
+                    borrowed_tokens = true;
+                    if (gnode->has_pp) {
+                        pp = gnode->pp;
+                        pp.tokenization = &tokens;
+                        pp_ok = gnode->pp_ok;
+                        gnode->pp = (CPreprocAnalysis){0};
+                        gnode->has_pp = false;
+                        borrowed_pp = true;
+                    }
+                }
 #endif
             }
             if (!borrowed_source) {
@@ -509,7 +538,9 @@ csane_run(int32 argc, char **argv) {
                 work[ext].analyzed_bytes += len;
             }
 #endif
-            tokens = tokenize(source, len);
+            if (!borrowed_tokens) {
+                tokens = tokenize(source, len);
+            }
             file = (CsaneFile){
                 .path = in_path,
                 .path_len = in_path_len,
@@ -525,8 +556,13 @@ csane_run(int32 argc, char **argv) {
             /* Source checks are independent of preprocessing and syntax
              * parsing. */
             csane_rules_run(&file, CSANE_PASS_SOURCE);
-            csane_tokens_fold_stringify(&tokens);
-            pp_ok = c_preprocessor_analysis_init(&pp, &tokens);
+            if (csane_tokens_fold_stringify(&tokens,
+                                            borrowed_pp ? &pp : NULL)) {
+                borrowed_pp = false;
+            }
+            if (!borrowed_pp) {
+                pp_ok = c_preprocessor_analysis_init(&pp, &tokens);
+            }
             if (!csane_regions_init(&regions, &tokens, &pp)) {
                 error2("%.*s: unable to initialize source regions\n",
                        in_path_len, in_path);
