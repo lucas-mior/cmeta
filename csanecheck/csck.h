@@ -15,7 +15,7 @@
 #endif
 
 typedef struct CsanePaths {
-    StrFlexList strings;
+    StrFlex16List strings;
 } CsanePaths;
 
 typedef struct CsanePattern {
