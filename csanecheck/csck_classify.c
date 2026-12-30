@@ -8,22 +8,22 @@
 #include "csck_classify.h"
 
 static StrFlex *csane_class_primitives[] = {
-    SFLIT("void"), SFLIT("bool"), SFLIT("char"), SFLIT("short"),
-    SFLIT("int"), SFLIT("long"), SFLIT("float"), SFLIT("double"),
-    SFLIT("f64"), SFLIT("signed"), SFLIT("unsigned"), SFLIT("ldouble"),
-    SFLIT("int8"), SFLIT("int16"), SFLIT("int32"), SFLIT("int64"),
-    SFLIT("uint8"), SFLIT("uint16"), SFLIT("uint32"), SFLIT("uint64"),
-    SFLIT("size_t"), SFLIT("ssize_t"), SFLIT("intptr_t"), SFLIT("uintptr_t"),
-    SFLIT("ptrdiff_t"), SFLIT("wchar_t"), SFLIT("char8_t"),
-    SFLIT("char16_t"), SFLIT("char32_t"), SFLIT("_Bool"),
-    SFLIT("_Complex"), SFLIT("_Atomic"),
+    SFLIT16("void"), SFLIT16("bool"), SFLIT16("char"), SFLIT16("short"),
+    SFLIT16("int"), SFLIT16("long"), SFLIT16("float"), SFLIT16("double"),
+    SFLIT16("f64"), SFLIT16("signed"), SFLIT16("unsigned"), SFLIT16("ldouble"),
+    SFLIT16("int8"), SFLIT16("int16"), SFLIT16("int32"), SFLIT16("int64"),
+    SFLIT16("uint8"), SFLIT16("uint16"), SFLIT16("uint32"), SFLIT16("uint64"),
+    SFLIT16("size_t"), SFLIT16("ssize_t"), SFLIT16("intptr_t"), SFLIT16("uintptr_t"),
+    SFLIT16("ptrdiff_t"), SFLIT16("wchar_t"), SFLIT16("char8_t"),
+    SFLIT16("char16_t"), SFLIT16("char32_t"), SFLIT16("_Bool"),
+    SFLIT16("_Complex"), SFLIT16("_Atomic"),
 };
 
 static StrFlex *csane_class_qualifiers[] = {
-    SFLIT("const"), SFLIT("volatile"), SFLIT("static"), SFLIT("extern"),
-    SFLIT("register"), SFLIT("inline"), SFLIT("restrict"),
-    SFLIT("typedef"), SFLIT("struct"), SFLIT("union"), SFLIT("enum"),
-    SFLIT("_Atomic"), SFLIT("_Thread_local"),
+    SFLIT16("const"), SFLIT16("volatile"), SFLIT16("static"), SFLIT16("extern"),
+    SFLIT16("register"), SFLIT16("inline"), SFLIT16("restrict"),
+    SFLIT16("typedef"), SFLIT16("struct"), SFLIT16("union"), SFLIT16("enum"),
+    SFLIT16("_Atomic"), SFLIT16("_Thread_local"),
 };
 
 static bool

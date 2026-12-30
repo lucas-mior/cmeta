@@ -9,32 +9,32 @@
 #include "csck_tokens.h"
 
 static StrFlex *csane_decl_qualifiers[] = {
-    SFLIT("static"), SFLIT("extern"), SFLIT("auto"), SFLIT("register"),
-    SFLIT("const"), SFLIT("volatile"), SFLIT("restrict"), SFLIT("inline"),
-    SFLIT("_Atomic"), SFLIT("_Thread_local"),
+    SFLIT16("static"), SFLIT16("extern"), SFLIT16("auto"), SFLIT16("register"),
+    SFLIT16("const"), SFLIT16("volatile"), SFLIT16("restrict"), SFLIT16("inline"),
+    SFLIT16("_Atomic"), SFLIT16("_Thread_local"),
 };
 
 static StrFlex *csane_decl_statements[] = {
-    SFLIT("return"), SFLIT("if"), SFLIT("for"), SFLIT("while"),
-    SFLIT("switch"), SFLIT("do"), SFLIT("else"), SFLIT("case"),
-    SFLIT("default"), SFLIT("goto"), SFLIT("break"), SFLIT("continue"),
+    SFLIT16("return"), SFLIT16("if"), SFLIT16("for"), SFLIT16("while"),
+    SFLIT16("switch"), SFLIT16("do"), SFLIT16("else"), SFLIT16("case"),
+    SFLIT16("default"), SFLIT16("goto"), SFLIT16("break"), SFLIT16("continue"),
 };
 
 static StrFlex *csane_decl_storage_words[] = {
-    SFLIT("typedef"), SFLIT("static"), SFLIT("extern"), SFLIT("auto"),
-    SFLIT("register"), SFLIT("inline"), SFLIT("_Thread_local"),
+    SFLIT16("typedef"), SFLIT16("static"), SFLIT16("extern"), SFLIT16("auto"),
+    SFLIT16("register"), SFLIT16("inline"), SFLIT16("_Thread_local"),
 };
 
 static StrFlex *csane_decl_stdint_words[] = {
-    SFLIT("int8_t"), SFLIT("uint8_t"), SFLIT("int16_t"),
-    SFLIT("uint16_t"), SFLIT("int32_t"), SFLIT("uint32_t"),
-    SFLIT("int64_t"), SFLIT("uint64_t"),
+    SFLIT16("int8_t"), SFLIT16("uint8_t"), SFLIT16("int16_t"),
+    SFLIT16("uint16_t"), SFLIT16("int32_t"), SFLIT16("uint32_t"),
+    SFLIT16("int64_t"), SFLIT16("uint64_t"),
 };
 
 static StrFlex *csane_decl_cbase_types[] = {
-    SFLIT("schar"), SFLIT("uchar"), SFLIT("ushort"), SFLIT("uint"),
-    SFLIT("ulong"), SFLIT("ullong"), SFLIT("llong"), SFLIT("bool32"),
-    SFLIT("intptr"), SFLIT("uintptr"),
+    SFLIT16("schar"), SFLIT16("uchar"), SFLIT16("ushort"), SFLIT16("uint"),
+    SFLIT16("ulong"), SFLIT16("ullong"), SFLIT16("llong"), SFLIT16("bool32"),
+    SFLIT16("intptr"), SFLIT16("uintptr"),
 };
 
 /* A deliberately local declaration view: no typedef table or AST is needed. */

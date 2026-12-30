@@ -113,15 +113,15 @@ csane_layout_is(Tokenization *tokens, int32 token_idx,
 }
 
 static StrFlex *csane_layout_keywords[] = {
-    SFLIT("if"), SFLIT("else"), SFLIT("for"), SFLIT("while"),
-    SFLIT("do"), SFLIT("switch"), SFLIT("return"), SFLIT("case"),
-    SFLIT("default"), SFLIT("goto"), SFLIT("break"),
-    SFLIT("continue"), SFLIT("typedef"), SFLIT("struct"),
-    SFLIT("union"), SFLIT("enum"), SFLIT("const"),
-    SFLIT("volatile"), SFLIT("static"), SFLIT("extern"),
-    SFLIT("register"), SFLIT("restrict"), SFLIT("inline"),
-    SFLIT("sizeof"), SFLIT("_Alignof"), SFLIT("_Atomic"),
-    SFLIT("_Generic"), SFLIT("_Static_assert"),
+    SFLIT16("if"), SFLIT16("else"), SFLIT16("for"), SFLIT16("while"),
+    SFLIT16("do"), SFLIT16("switch"), SFLIT16("return"), SFLIT16("case"),
+    SFLIT16("default"), SFLIT16("goto"), SFLIT16("break"),
+    SFLIT16("continue"), SFLIT16("typedef"), SFLIT16("struct"),
+    SFLIT16("union"), SFLIT16("enum"), SFLIT16("const"),
+    SFLIT16("volatile"), SFLIT16("static"), SFLIT16("extern"),
+    SFLIT16("register"), SFLIT16("restrict"), SFLIT16("inline"),
+    SFLIT16("sizeof"), SFLIT16("_Alignof"), SFLIT16("_Atomic"),
+    SFLIT16("_Generic"), SFLIT16("_Static_assert"),
 };
 
 static bool
@@ -160,9 +160,9 @@ csane_layout_operand_start(Token *token) {
 }
 
 static StrFlex *csane_layout_assignments[] = {
-    SFLIT("="), SFLIT("+="), SFLIT("-="), SFLIT("*="),
-    SFLIT("/="), SFLIT("%="), SFLIT("&="), SFLIT("|="),
-    SFLIT("^="), SFLIT("<<="), SFLIT(">>="),
+    SFLIT16("="), SFLIT16("+="), SFLIT16("-="), SFLIT16("*="),
+    SFLIT16("/="), SFLIT16("%="), SFLIT16("&="), SFLIT16("|="),
+    SFLIT16("^="), SFLIT16("<<="), SFLIT16(">>="),
 };
 
 static bool

@@ -201,14 +201,14 @@ test_significant_index_modes(void) {
 static void
 test_significant_navigation(void) {
     StrFlex *sources[] = {
-        SFLIT(""),
-        SFLIT(" \t\r\n"),
-        SFLIT("/* block */ // line\n"),
-        SFLIT("a"),
-        SFLIT("a+b;c"),
-        SFLIT(" \ta /* middle */ + b // end\n c \t"),
-        SFLIT("/* first */ x /* second */ y /* last */"),
-        SFLIT("#if X\nleft\n#else\nright\n#endif\nend\n"),
+        SFLIT16(""),
+        SFLIT16(" \t\r\n"),
+        SFLIT16("/* block */ // line\n"),
+        SFLIT16("a"),
+        SFLIT16("a+b;c"),
+        SFLIT16(" \ta /* middle */ + b // end\n c \t"),
+        SFLIT16("/* first */ x /* second */ y /* last */"),
+        SFLIT16("#if X\nleft\n#else\nright\n#endif\nend\n"),
     };
     int32 flags[] = {TOKENIZE_DEFAULT, TOKENIZE_PREPROCESSOR_LINES};
 
@@ -462,13 +462,13 @@ test_nested_arguments(void) {
 static void
 test_empty_malformed_arguments(void) {
     StrFlex *cases[] = {
-        SFLIT("f()"),
-        SFLIT("f( /* comment */ )"),
-        SFLIT("f(a,,b)"),
-        SFLIT("f(a,)"),
-        SFLIT("f(a, b"),
-        SFLIT("f((a, b)"),
-        SFLIT("f(a, b)"),
+        SFLIT16("f()"),
+        SFLIT16("f( /* comment */ )"),
+        SFLIT16("f(a,,b)"),
+        SFLIT16("f(a,)"),
+        SFLIT16("f(a, b"),
+        SFLIT16("f((a, b)"),
+        SFLIT16("f(a, b)"),
     };
     int32 expected[] = {0, 0, -1, -1, -1, -1, 2,};
     for (int32 i = 0; i < LENGTH(cases); i += 1) {
@@ -498,10 +498,10 @@ test_unwrap(void) {
 
 static void
 test_assignments(void) {
-    StrFlex *valid[] = {SFLIT("x = f(a == b, y += 1)"),
-                        SFLIT("x <<= y + 1"), SFLIT("answer += (p = 2)")};
-    StrFlex *operators[] = {SFLIT("="), SFLIT("<<="), SFLIT("+=")};
-    StrFlex *left[] = {SFLIT("x"), SFLIT("x"), SFLIT("answer")};
+    StrFlex *valid[] = {SFLIT16("x = f(a == b, y += 1)"),
+                        SFLIT16("x <<= y + 1"), SFLIT16("answer += (p = 2)")};
+    StrFlex *operators[] = {SFLIT16("="), SFLIT16("<<="), SFLIT16("+=")};
+    StrFlex *left[] = {SFLIT16("x"), SFLIT16("x"), SFLIT16("answer")};
     for (int32 i = 0; i < LENGTH(valid); i += 1) {
         Tokenization tokens = tokenize_copy(valid[i]->data, valid[i]->len,
                                             TOKENIZE_DEFAULT);
@@ -518,11 +518,11 @@ test_assignments(void) {
         free_tokenization(&tokens);
     }
     StrFlex *invalid[] = {
-        SFLIT("left == right"),
-        SFLIT("f(x = 1, y)"),
-        SFLIT("x = (y"),
-        SFLIT("= x"),
-        SFLIT("x = "),
+        SFLIT16("left == right"),
+        SFLIT16("f(x = 1, y)"),
+        SFLIT16("x = (y"),
+        SFLIT16("= x"),
+        SFLIT16("x = "),
     };
     for (int32 i = 0; i < LENGTH(invalid); i += 1) {
         Tokenization tokens = tokenize_copy(invalid[i]->data, invalid[i]->len,
@@ -562,12 +562,12 @@ test_single_pass_scans(void) {
     free_tokenization(&tokens);
 
     StrFlex *malformed[] = {
-        SFLIT("first, second, (bad]"),
-        SFLIT("first, second, (missing"),
-        SFLIT("left = right)"),
-        SFLIT("left = right, (bad]"),
-        SFLIT("left = right, (unclosed"),
-        SFLIT("left = right, [bad)"),
+        SFLIT16("first, second, (bad]"),
+        SFLIT16("first, second, (missing"),
+        SFLIT16("left = right)"),
+        SFLIT16("left = right, (bad]"),
+        SFLIT16("left = right, (unclosed"),
+        SFLIT16("left = right, [bad)"),
     };
     for (int32 i = 0; i < LENGTH(malformed); i += 1) {
         Tokenization bad = tokenize_copy(malformed[i]->data, malformed[i]->len,
@@ -840,12 +840,12 @@ test_delimiter_index(Tokenization *tokens) {
 static void
 test_delimiter_index_modes(void) {
     StrFlex *sources[] = {
-        SFLIT(""),
-        SFLIT("  /* just trivia */  "),
-        SFLIT("(x[2] + {y})"),
-        SFLIT("([)] {}"),
-        SFLIT("'(' \"[)\" /* { ] */ (x)"),
-        SFLIT("  #define X (broken]\n"),
+        SFLIT16(""),
+        SFLIT16("  /* just trivia */  "),
+        SFLIT16("(x[2] + {y})"),
+        SFLIT16("([)] {}"),
+        SFLIT16("'(' \"[)\" /* { ] */ (x)"),
+        SFLIT16("  #define X (broken]\n"),
     };
     int32 flags[] = {
         TOKENIZE_DEFAULT,
@@ -909,20 +909,20 @@ test_delimiter_match_view(CsaneTokenView *view) {
 static void
 test_delimiter_match_ranges(void) {
     StrFlex *sources[] = {
-        SFLIT(""),
-        SFLIT("  /* no delimiters */  "),
-        SFLIT("() [] {}"),
-        SFLIT("call(a[0], (b + (C){.x = 1}));"),
-        SFLIT("(a) (unclosed"),
-        SFLIT("(a) ]"),
-        SFLIT(") (a)"),
-        SFLIT("(] (b)"),
-        SFLIT("[)"),
-        SFLIT("([)]"),
-        SFLIT("({[a]})"),
-        SFLIT("((a) [b {c}]) )"),
-        SFLIT("'(' \"( [ { ) ] }\" /* [({ })] */ (ok)"),
-        SFLIT("#if X\n(a)\n#else\n[b]\n#endif\n"),
+        SFLIT16(""),
+        SFLIT16("  /* no delimiters */  "),
+        SFLIT16("() [] {}"),
+        SFLIT16("call(a[0], (b + (C){.x = 1}));"),
+        SFLIT16("(a) (unclosed"),
+        SFLIT16("(a) ]"),
+        SFLIT16(") (a)"),
+        SFLIT16("(] (b)"),
+        SFLIT16("[)"),
+        SFLIT16("([)]"),
+        SFLIT16("({[a]})"),
+        SFLIT16("((a) [b {c}]) )"),
+        SFLIT16("'(' \"( [ { ) ] }\" /* [({ })] */ (ok)"),
+        SFLIT16("#if X\n(a)\n#else\n[b]\n#endif\n"),
     };
     int32 flags[] = {
         TOKENIZE_DEFAULT,
@@ -1183,9 +1183,9 @@ test_delimiter_match_single_path_part(void) {
 static void
 test_delimiter_match_path_masks(void) {
     StrFlex *sources[] = {
-        SFLIT("([])"),
-        SFLIT("([)]"),
-        SFLIT("{[()]}"),
+        SFLIT16("([])"),
+        SFLIT16("([)]"),
+        SFLIT16("{[()]}"),
     };
 
     for (int32 sample = 0; sample < LENGTH(sources); sample += 1) {

@@ -273,7 +273,7 @@ int32 f(int32 local_type, int32 value) {
         self.check("""#include "cbase.h"
 void f(void) {
     struct StrFlex *rule;
-    rule = SFLIT("FMT-CALL-FIRST");
+    rule = SFLIT16("FMT-CALL-FIRST");
     use(rule);
 }
 """, [])

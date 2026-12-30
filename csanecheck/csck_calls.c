@@ -19,9 +19,9 @@
 #include "hash.c"
 
 static StrFlex *csane_call_keywords[] = {
-    SFLIT("if"), SFLIT("for"), SFLIT("while"),
-    SFLIT("switch"), SFLIT("return"), SFLIT("sizeof"),
-    SFLIT("_Alignof"), SFLIT("_Generic"), SFLIT("_Static_assert"),
+    SFLIT16("if"), SFLIT16("for"), SFLIT16("while"),
+    SFLIT16("switch"), SFLIT16("return"), SFLIT16("sizeof"),
+    SFLIT16("_Alignof"), SFLIT16("_Generic"), SFLIT16("_Static_assert"),
 };
 
 void
@@ -346,7 +346,7 @@ csane_calls_related(Token *a, Token *b) {
         }
     }
     if (a->len == b->len) {
-        int32 word_len = SFLIT("upper")->len;
+        int32 word_len = SFLIT16("upper")->len;
         int32 suffix;
 
         prefix = 0;
@@ -1978,8 +1978,8 @@ csane_calls_token_check(CsaneFile *file) {
                     _i8_done: ;
                 } while (false);
                 top_macro = _i8_result;
-                rule = top_macro ? SFLIT("FMT-CALL-FIRST-TOPLEVEL")
-                                 : SFLIT("FMT-CALL-FIRST");
+                rule = top_macro ? SFLIT16("FMT-CALL-FIRST-TOPLEVEL")
+                                 : SFLIT16("FMT-CALL-FIRST");
 
                 if (!top_macro
                     || !csane_policy_macro_allowed(file->policy,

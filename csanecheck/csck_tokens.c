@@ -658,10 +658,10 @@ csane_tokens_arguments(CsaneTokenView *view, int32 open,
     return count;
 }
 
-static StrFlex *csane_token_assignments[] = {
-    SFLIT("="), SFLIT("+="), SFLIT("-="), SFLIT("*="),
-    SFLIT("/="), SFLIT("%="), SFLIT("<<="), SFLIT(">>="),
-    SFLIT("&="), SFLIT("^="), SFLIT("|="),
+static StrFlex16 *csane_token_assignments[] = {
+    SFLIT16("="), SFLIT16("+="), SFLIT16("-="), SFLIT16("*="),
+    SFLIT16("/="), SFLIT16("%="), SFLIT16("<<="), SFLIT16(">>="),
+    SFLIT16("&="), SFLIT16("^="), SFLIT16("|="),
 };
 
 bool

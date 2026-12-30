@@ -220,11 +220,11 @@ csane_matrix_idx_check(CsaneFile *file) {
 }
 
 static StrFlex *csane_matrix_accessor_hints[] = {
-    SFLIT("matrix"), SFLIT("mat"), SFLIT("grid"), SFLIT("tensor"),
-    SFLIT("voxel"), SFLIT("pixel"), SFLIT("cube"), SFLIT("image"),
-    SFLIT("array"), SFLIT("table"), SFLIT("sample"), SFLIT("filter"),
-    SFLIT("slice"), SFLIT("2d"), SFLIT("3d"), SFLIT("column_major"),
-    SFLIT("row_major"),
+    SFLIT16("matrix"), SFLIT16("mat"), SFLIT16("grid"), SFLIT16("tensor"),
+    SFLIT16("voxel"), SFLIT16("pixel"), SFLIT16("cube"), SFLIT16("image"),
+    SFLIT16("array"), SFLIT16("table"), SFLIT16("sample"), SFLIT16("filter"),
+    SFLIT16("slice"), SFLIT16("2d"), SFLIT16("3d"), SFLIT16("column_major"),
+    SFLIT16("row_major"),
 };
 
 static int32
