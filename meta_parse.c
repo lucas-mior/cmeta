@@ -610,6 +610,7 @@ unit_parse_region(UnitCursor *c, int32 parent, int32 *head, int32 *tail) {
         *head = local_head;
     }
     *tail = local_tail;
+    return;
 }
 
 CUnitParseResult
