@@ -219,7 +219,7 @@ csane_matrix_idx_check(CsaneFile *file) {
     }
 }
 
-static StrFlex *csane_matrix_accessor_hints[] = {
+static StrFlex16 *csane_matrix_accessor_hints[] = {
     SFLIT16("matrix"), SFLIT16("mat"), SFLIT16("grid"), SFLIT16("tensor"),
     SFLIT16("voxel"), SFLIT16("pixel"), SFLIT16("cube"), SFLIT16("image"),
     SFLIT16("array"), SFLIT16("table"), SFLIT16("sample"), SFLIT16("filter"),
@@ -327,7 +327,7 @@ csane_matrix_accessor_int64_cast_check(CsaneFile *file, CsaneTokenView *view,
                    || ENDS_WITH(callee->text, callee->len, "_at2")
                    || ENDS_WITH(callee->text, callee->len, "_at3"))) {
         for (int32 h = 0; h < LENGTH(csane_matrix_accessor_hints); h += 1) {
-            StrFlex *hint = csane_matrix_accessor_hints[h];
+            StrFlex16 *hint = csane_matrix_accessor_hints[h];
             if (memmem64(callee->text, callee->len, hint->data, hint->len)) {
                 accessor = true;
                 break;

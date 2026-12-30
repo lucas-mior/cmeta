@@ -200,7 +200,7 @@ test_significant_index_modes(void) {
 
 static void
 test_significant_navigation(void) {
-    StrFlex *sources[] = {
+    StrFlex16 *sources[] = {
         SFLIT16(""),
         SFLIT16(" \t\r\n"),
         SFLIT16("/* block */ // line\n"),
@@ -461,7 +461,7 @@ test_nested_arguments(void) {
 
 static void
 test_empty_malformed_arguments(void) {
-    StrFlex *cases[] = {
+    StrFlex16 *cases[] = {
         SFLIT16("f()"),
         SFLIT16("f( /* comment */ )"),
         SFLIT16("f(a,,b)"),
@@ -498,10 +498,10 @@ test_unwrap(void) {
 
 static void
 test_assignments(void) {
-    StrFlex *valid[] = {SFLIT16("x = f(a == b, y += 1)"),
+    StrFlex16 *valid[] = {SFLIT16("x = f(a == b, y += 1)"),
                         SFLIT16("x <<= y + 1"), SFLIT16("answer += (p = 2)")};
-    StrFlex *operators[] = {SFLIT16("="), SFLIT16("<<="), SFLIT16("+=")};
-    StrFlex *left[] = {SFLIT16("x"), SFLIT16("x"), SFLIT16("answer")};
+    StrFlex16 *operators[] = {SFLIT16("="), SFLIT16("<<="), SFLIT16("+=")};
+    StrFlex16 *left[] = {SFLIT16("x"), SFLIT16("x"), SFLIT16("answer")};
     for (int32 i = 0; i < LENGTH(valid); i += 1) {
         Tokenization tokens = tokenize_copy(valid[i]->data, valid[i]->len,
                                             TOKENIZE_DEFAULT);
@@ -517,7 +517,7 @@ test_assignments(void) {
         CHECK(rhs.first == op + 1);
         free_tokenization(&tokens);
     }
-    StrFlex *invalid[] = {
+    StrFlex16 *invalid[] = {
         SFLIT16("left == right"),
         SFLIT16("f(x = 1, y)"),
         SFLIT16("x = (y"),
@@ -561,7 +561,7 @@ test_single_pass_scans(void) {
     CHECK(test_range_text(&tokens, rhs, SL("value")));
     free_tokenization(&tokens);
 
-    StrFlex *malformed[] = {
+    StrFlex16 *malformed[] = {
         SFLIT16("first, second, (bad]"),
         SFLIT16("first, second, (missing"),
         SFLIT16("left = right)"),
@@ -839,7 +839,7 @@ test_delimiter_index(Tokenization *tokens) {
 
 static void
 test_delimiter_index_modes(void) {
-    StrFlex *sources[] = {
+    StrFlex16 *sources[] = {
         SFLIT16(""),
         SFLIT16("  /* just trivia */  "),
         SFLIT16("(x[2] + {y})"),
@@ -908,7 +908,7 @@ test_delimiter_match_view(CsaneTokenView *view) {
 
 static void
 test_delimiter_match_ranges(void) {
-    StrFlex *sources[] = {
+    StrFlex16 *sources[] = {
         SFLIT16(""),
         SFLIT16("  /* no delimiters */  "),
         SFLIT16("() [] {}"),
@@ -1182,7 +1182,7 @@ test_delimiter_match_single_path_part(void) {
 /* Paths with gaps must not trust physical pairs across excluded tokens. */
 static void
 test_delimiter_match_path_masks(void) {
-    StrFlex *sources[] = {
+    StrFlex16 *sources[] = {
         SFLIT16("([])"),
         SFLIT16("([)]"),
         SFLIT16("{[()]}"),

@@ -112,7 +112,7 @@ csane_layout_is(Tokenization *tokens, int32 token_idx,
            && TOKEN_IS(&tokens->tokens[token_idx], name, name_len);
 }
 
-static StrFlex *csane_layout_keywords[] = {
+static StrFlex16 *csane_layout_keywords[] = {
     SFLIT16("if"), SFLIT16("else"), SFLIT16("for"), SFLIT16("while"),
     SFLIT16("do"), SFLIT16("switch"), SFLIT16("return"), SFLIT16("case"),
     SFLIT16("default"), SFLIT16("goto"), SFLIT16("break"),
@@ -127,7 +127,7 @@ static StrFlex *csane_layout_keywords[] = {
 static bool
 csane_layout_keyword(Token *token) {
     for (int32 i = 0; i < LENGTH(csane_layout_keywords); i += 1) {
-        StrFlex *word = csane_layout_keywords[i];
+        StrFlex16 *word = csane_layout_keywords[i];
         if (TOKEN_IS(token, word->data, word->len)) {
             return true;
         }
@@ -159,7 +159,7 @@ csane_layout_operand_start(Token *token) {
            || TOKEN_IS(token, "--");
 }
 
-static StrFlex *csane_layout_assignments[] = {
+static StrFlex16 *csane_layout_assignments[] = {
     SFLIT16("="), SFLIT16("+="), SFLIT16("-="), SFLIT16("*="),
     SFLIT16("/="), SFLIT16("%="), SFLIT16("&="), SFLIT16("|="),
     SFLIT16("^="), SFLIT16("<<="), SFLIT16(">>="),
@@ -886,7 +886,7 @@ csane_layout_classify(CsaneFile *file, int32 index) {
     do {
         int32 count = LENGTH(csane_layout_assignments);
         for (int32 i = 0; i < count; i += 1) {
-            StrFlex *word = csane_layout_assignments[i];
+            StrFlex16 *word = csane_layout_assignments[i];
             if (TOKEN_IS(op, word->data, word->len)) {
                 _i32_result = true;
                 goto _i32_done;
@@ -1989,7 +1989,7 @@ csane_layout_ternary_bounds(CsaneFile *file, CsaneTokenView *view,
                 break;
             }
             for (int32 j = 0; j < LENGTH(csane_layout_assignments); j += 1) {
-                StrFlex *word = csane_layout_assignments[j];
+                StrFlex16 *word = csane_layout_assignments[j];
                 if (TOKEN_IS(token, word->data, word->len)) {
                     assign = true;
                     break;
@@ -2232,7 +2232,7 @@ csane_layout_ternary_mutated(CsaneFile *file, TokenRange stmt_range,
             continue;
         }
         for (int32 j = 0; j < LENGTH(csane_layout_assignments); j += 1) {
-            StrFlex *word = csane_layout_assignments[j];
+            StrFlex16 *word = csane_layout_assignments[j];
             if (TOKEN_IS(token, word->data, word->len)) {
                 assign = true;
                 break;

@@ -7,7 +7,7 @@
 #include "cbase.h"
 #include "csck_classify.h"
 
-static StrFlex *csane_class_primitives[] = {
+static StrFlex16 *csane_class_primitives[] = {
     SFLIT16("void"), SFLIT16("bool"), SFLIT16("char"), SFLIT16("short"),
     SFLIT16("int"), SFLIT16("long"), SFLIT16("float"), SFLIT16("double"),
     SFLIT16("f64"), SFLIT16("signed"), SFLIT16("unsigned"), SFLIT16("ldouble"),
@@ -20,7 +20,7 @@ static StrFlex *csane_class_primitives[] = {
     SFLIT16("_Complex"), SFLIT16("_Atomic"),
 };
 
-static StrFlex *csane_class_qualifiers[] = {
+static StrFlex16 *csane_class_qualifiers[] = {
     SFLIT16("const"), SFLIT16("volatile"), SFLIT16("static"), SFLIT16("extern"),
     SFLIT16("register"), SFLIT16("inline"), SFLIT16("restrict"),
     SFLIT16("typedef"), SFLIT16("struct"), SFLIT16("union"), SFLIT16("enum"),
@@ -43,7 +43,7 @@ csane_name_kind(Token *token) {
     }
 
     for (int32 i = 0; i < LENGTH(csane_class_primitives); i += 1) {
-        StrFlex *word = csane_class_primitives[i];
+        StrFlex16 *word = csane_class_primitives[i];
         if (csane_class_word(token, word->data, word->len)) {
             primitive = true;
             break;
@@ -105,7 +105,7 @@ csane_classify_statement(Tokenization *tokens, TokenRange range) {
     while (i < range.end) {
         bool qualifier = false;
         for (int32 j = 0; j < LENGTH(csane_class_qualifiers); j += 1) {
-            StrFlex *word = csane_class_qualifiers[j];
+            StrFlex16 *word = csane_class_qualifiers[j];
             if (csane_class_word(&tokens->tokens[i], word->data, word->len)) {
                 qualifier = true;
                 break;

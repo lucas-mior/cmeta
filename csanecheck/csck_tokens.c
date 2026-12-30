@@ -693,7 +693,7 @@ csane_tokens_assignment(CsaneTokenView *view, TokenRange *left,
             return false;
         } else if (chosen == view->range.end) {
             for (int32 j = 0; j < LENGTH(csane_token_assignments); j += 1) {
-                StrFlex *op = csane_token_assignments[j];
+                StrFlex16 *op = csane_token_assignments[j];
                 if (TOKEN_IS(token, op->data, op->len)) {
                     chosen = i;
                     break;

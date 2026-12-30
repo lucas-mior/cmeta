@@ -846,13 +846,13 @@ smell.
 - `StrFlex8` / `StrFlex16` / `StrFlex32`: owned compact types with `int8`,
   `int16`, or `int32` lengths and a flexible array member. Use for groups of
   strings that never grow within a specific lifetime of the application. Use
-  `StrFlex*List` or use `StrFlex*` as the last member of a struct definition.
+  `StrFlex16*List` or use `StrFlex16*` as the last member of a struct definition.
   They can be useful for low memory usage and good cache locality. For passing
   it as read-only data for functions, don't pass it directly, use:
   ```c
   function(string.data, string.len);
   ```
-  * `StrFlex*` strings are always built as a single shot, not incrementally like
+  * `StrFlex16*` strings are always built as a single shot, not incrementally like
     `String`. Possibilities are:
     + To create a `StrFlexN *` from literal: use `SFLIT8("literal")`,
       `SFLIT16("literal")`, or `SFLIT32("literal")`;

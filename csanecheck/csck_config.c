@@ -7,7 +7,7 @@
 #include "cbase.h"
 #include "csck.h"
 
-static StrFlex *csane_default_never[] = {
+static StrFlex16 *csane_default_never[] = {
     SFLIT16("stpcpy"), SFLIT16("stpncpy"), SFLIT16("strcat"), SFLIT16("strchr"),
     SFLIT16("strcpy"), SFLIT16("strcspn"), SFLIT16("strdup"),
     SFLIT16("strncat"), SFLIT16("strncpy"), SFLIT16("strndup"),
@@ -21,7 +21,7 @@ static StrFlex *csane_default_never[] = {
     SFLIT16("isxdigit"),
 };
 
-static StrFlex *csane_default_cbase[] = {
+static StrFlex16 *csane_default_cbase[] = {
     SFLIT16("assert"), SFLIT16("memccpy"), SFLIT16("memchr"), SFLIT16("memcmp"),
     SFLIT16("memcpy"), SFLIT16("memmove"), SFLIT16("memset"), SFLIT16("strlen"),
     SFLIT16("strncmp"), SFLIT16("strnlen"),
@@ -489,7 +489,7 @@ csane_paths_deepest(CsanePaths *directories, char *path, int32 path_len) {
     int32 deepest = -1;
 
     for (int32 i = 0; i < strflex_list_len(&directories->strings); i += 1) {
-        StrFlex *directory = directories->strings.items[i];
+        StrFlex16 *directory = directories->strings.items[i];
 
         if (directory->len > deepest
             && csane_path_prefix(path, path_len,
@@ -671,7 +671,7 @@ csane_policy_load(CsanePolicy *policy, char *path, int32 path_len) {
 
     resolved_len = strnlen32(resolved, PATH_MAX);
     for (int32 i = 0; i < strflex_list_len(&policy->configs.strings); i += 1) {
-        StrFlex *config = policy->configs.strings.items[i];
+        StrFlex16 *config = policy->configs.strings.items[i];
 
         if (STREQUAL(config->data, config->len, resolved, resolved_len)) {
             return true;
@@ -1078,7 +1078,7 @@ csane_identifier(char *name, int32 len) {
     return true;
 }
 
-static StrFlex *csane_known_rules[] = {
+static StrFlex16 *csane_known_rules[] = {
     SFLIT16("API-NEVER"),
     SFLIT16("API-CBASE-ONLY"),
     SFLIT16("API-LIBC-PRINTF"),
@@ -1227,7 +1227,7 @@ static StrFlex *csane_known_rules[] = {
 static bool
 csane_known_rule(char *id, int32 id_len) {
     for (int32 i = 0; i < LENGTH(csane_known_rules); i += 1) {
-        StrFlex *known = csane_known_rules[i];
+        StrFlex16 *known = csane_known_rules[i];
         if (STREQUAL(id, id_len, known->data, known->len)) {
             return true;
         }

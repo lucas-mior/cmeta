@@ -8,31 +8,31 @@
 #include "csck.h"
 #include "csck_tokens.h"
 
-static StrFlex *csane_decl_qualifiers[] = {
+static StrFlex16 *csane_decl_qualifiers[] = {
     SFLIT16("static"), SFLIT16("extern"), SFLIT16("auto"), SFLIT16("register"),
     SFLIT16("const"), SFLIT16("volatile"), SFLIT16("restrict"),
     SFLIT16("inline"),
     SFLIT16("_Atomic"), SFLIT16("_Thread_local"),
 };
 
-static StrFlex *csane_decl_statements[] = {
+static StrFlex16 *csane_decl_statements[] = {
     SFLIT16("return"), SFLIT16("if"), SFLIT16("for"), SFLIT16("while"),
     SFLIT16("switch"), SFLIT16("do"), SFLIT16("else"), SFLIT16("case"),
     SFLIT16("default"), SFLIT16("goto"), SFLIT16("break"), SFLIT16("continue"),
 };
 
-static StrFlex *csane_decl_storage_words[] = {
+static StrFlex16 *csane_decl_storage_words[] = {
     SFLIT16("typedef"), SFLIT16("static"), SFLIT16("extern"), SFLIT16("auto"),
     SFLIT16("register"), SFLIT16("inline"), SFLIT16("_Thread_local"),
 };
 
-static StrFlex *csane_decl_stdint_words[] = {
+static StrFlex16 *csane_decl_stdint_words[] = {
     SFLIT16("int8_t"), SFLIT16("uint8_t"), SFLIT16("int16_t"),
     SFLIT16("uint16_t"), SFLIT16("int32_t"), SFLIT16("uint32_t"),
     SFLIT16("int64_t"), SFLIT16("uint64_t"),
 };
 
-static StrFlex *csane_decl_cbase_types[] = {
+static StrFlex16 *csane_decl_cbase_types[] = {
     SFLIT16("schar"), SFLIT16("uchar"), SFLIT16("ushort"), SFLIT16("uint"),
     SFLIT16("ulong"), SFLIT16("ullong"), SFLIT16("llong"), SFLIT16("bool32"),
     SFLIT16("intptr"), SFLIT16("uintptr"),
@@ -73,7 +73,7 @@ csane_decl_type_start(CsaneFile *file, TokenRange range) {
     }
 
     for (j = 0; j < count; j += 1) {
-        StrFlex *word = csane_decl_statements[j];
+        StrFlex16 *word = csane_decl_statements[j];
         if (csane_decl_is(file, first, word->data, word->len)) {
             return false;
         }
@@ -89,7 +89,7 @@ csane_decl_type_start(CsaneFile *file, TokenRange range) {
                 int32 nested_count = LENGTH(csane_decl_qualifiers);
                 for (int32 nested_j =
                     0; nested_j < nested_count; nested_j += 1) {
-                    StrFlex *word = csane_decl_qualifiers[nested_j];
+                    StrFlex16 *word = csane_decl_qualifiers[nested_j];
                     if (csane_decl_is(file, _i25_token_idx, word->data,
                                       word->len)) {
                         _i25_result = true;
@@ -208,7 +208,7 @@ csane_decl_storage(CsaneFile *file, int32 token) {
     int32 count = LENGTH(csane_decl_storage_words);
 
     for (i = 0; i < count; i += 1) {
-        StrFlex *word = csane_decl_storage_words[i];
+        StrFlex16 *word = csane_decl_storage_words[i];
         if (csane_decl_word(file, token, word->data, word->len)) {
             return true;
         }
@@ -240,7 +240,7 @@ csane_decl_known_type(CsaneFile *file, int32 token) {
     }
 
     for (int32 i = 0; i < LENGTH(csane_decl_cbase_types); i += 1) {
-        StrFlex *type = csane_decl_cbase_types[i];
+        StrFlex16 *type = csane_decl_cbase_types[i];
         if (csane_decl_word(file, token, type->data, type->len)) {
             return true;
         }
@@ -273,7 +273,7 @@ csane_declarations_variable_statement(CsaneFile *file, CsaneStatement *stmt) {
         bool qualifier = false;
 
         for (int32 i = 0; i < LENGTH(csane_decl_qualifiers); i += 1) {
-            StrFlex *word = csane_decl_qualifiers[i];
+            StrFlex16 *word = csane_decl_qualifiers[i];
             if (csane_decl_is(file, type, word->data, word->len)) {
                 qualifier = true;
                 break;
@@ -342,7 +342,7 @@ csane_decl_stdint_type(CsaneFile *file, int32 token) {
     int32 count = LENGTH(csane_decl_stdint_words);
 
     for (i = 0; i < count; i += 1) {
-        StrFlex *word = csane_decl_stdint_words[i];
+        StrFlex16 *word = csane_decl_stdint_words[i];
         if (csane_decl_word(file, token, word->data, word->len)) {
             return true;
         }

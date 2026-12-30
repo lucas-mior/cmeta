@@ -18,7 +18,7 @@
 #define HASH_TYPE snprintf_names
 #include "hash.c"
 
-static StrFlex *csane_call_keywords[] = {
+static StrFlex16 *csane_call_keywords[] = {
     SFLIT16("if"), SFLIT16("for"), SFLIT16("while"),
     SFLIT16("switch"), SFLIT16("return"), SFLIT16("sizeof"),
     SFLIT16("_Alignof"), SFLIT16("_Generic"), SFLIT16("_Static_assert"),
@@ -129,7 +129,7 @@ csane_calls_strlen_check(CsaneFile *file) {
                         continue;
                     }
                     for (int32 m = 0; m < LENGTH(csane_call_keywords); m += 1) {
-                        StrFlex *word = csane_call_keywords[m];
+                        StrFlex16 *word = csane_call_keywords[m];
                         keyword |= TOKEN_IS(part, word->data, word->len);
                     }
                     if (keyword) {
@@ -1596,7 +1596,7 @@ csane_calls_token_check(CsaneFile *file) {
 
                 int32 count = LENGTH(csane_call_keywords);
                 for (int32 i = 0; i < count; i += 1) {
-                    StrFlex *word = csane_call_keywords[i];
+                    StrFlex16 *word = csane_call_keywords[i];
                     if (TOKEN_IS(_i11_token, word->data, word->len)) {
                         _i11_result = true;
                         goto _i11_done;
@@ -1705,7 +1705,7 @@ csane_calls_token_check(CsaneFile *file) {
                         break;
                     }
                     for (int32 j = 0; j < LENGTH(csane_call_keywords); j += 1) {
-                        StrFlex *word = csane_call_keywords[j];
+                        StrFlex16 *word = csane_call_keywords[j];
                         keyword |= TOKEN_IS(part, word->data, word->len);
                     }
                     if (!keyword && !TOKEN_IS(part, "SIZEOF")
@@ -1955,7 +1955,7 @@ csane_calls_token_check(CsaneFile *file) {
                                      "call breaks before the first argument");
                 }
             } else if (newline && plain) {
-                struct StrFlex *rule;
+                struct StrFlex16 *rule;
                 bool top_macro;
                 bool _i8_result;
                 do {

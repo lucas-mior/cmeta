@@ -18,7 +18,7 @@ csane_token_name_in(Token *token, CsanePaths *names) {
 
     while (first < end) {
         int32 mid = first + (end - first)/2;
-        StrFlex *name = names->strings.items[mid];
+        StrFlex16 *name = names->strings.items[mid];
         int32 length = token->len < name->len ? token->len : name->len;
         int cmp = memcmp64(token->text, name->data, length);
 

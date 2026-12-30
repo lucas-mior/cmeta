@@ -272,7 +272,7 @@ int32 f(int32 local_type, int32 value) {
     def test_explicit_struct_tag_from_header_is_unambiguous(self):
         self.check("""#include "cbase.h"
 void f(void) {
-    struct StrFlex *rule;
+    struct StrFlex16 *rule;
     rule = SFLIT16("FMT-CALL-FIRST");
     use(rule);
 }

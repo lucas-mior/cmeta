@@ -35,14 +35,14 @@ csane_paths_add(CsanePaths *paths, char *path, int32 path_len) {
 
 static int
 csane_path_compare(void *a, void *b) {
-    StrFlex *left = *(StrFlex **)a;
-    StrFlex *right = *(StrFlex **)b;
+    StrFlex16 *left = *(StrFlex16 **)a;
+    StrFlex16 *right = *(StrFlex16 **)b;
     return strcmp(left->data, right->data);
 }
 
 void
 csane_paths_sort_unique(CsanePaths *paths) {
-    StrFlex **items = paths->strings.items;
+    StrFlex16 **items = paths->strings.items;
     int32 count = ARRAY_LEN(items);
     int32 kept = 0;
 
@@ -117,7 +117,7 @@ csane_source_allowed(char *path, int32 path_len) {
 static bool
 csane_path_has(CsanePaths *paths, char *name, int32 name_len) {
     for (int32 i = 0; i < strflex_list_len(&paths->strings); i += 1) {
-        StrFlex *entry = paths->strings.items[i];
+        StrFlex16 *entry = paths->strings.items[i];
         if (entry->len == name_len
             && memcmp64(entry->data, name, name_len) == 0) {
             return true;
@@ -128,12 +128,12 @@ csane_path_has(CsanePaths *paths, char *name, int32 name_len) {
 
 bool
 csane_discovery_defaults(CsanePaths *roots, CsanePaths *skip_dirs) {
-    StrFlex *default_roots[] = {
+    StrFlex16 *default_roots[] = {
         SFLIT16("cbase"), SFLIT16("src"), SFLIT16("test"), SFLIT16("tests"),
         SFLIT16("examples"), SFLIT16("cyblocks"), SFLIT16("tools"),
         SFLIT16("web"), SFLIT16("csanecheck"),
     };
-    StrFlex *default_skips[] = {
+    StrFlex16 *default_skips[] = {
         SFLIT16(".git"), SFLIT16("bin"), SFLIT16("build"), SFLIT16("generated"),
         SFLIT16("stc"), SFLIT16("third_party"), SFLIT16("vendor"),
     };
@@ -257,7 +257,7 @@ csane_collect_root(CsanePaths *paths, char *root, int32 root_len,
         ok = false;
     }
     for (int32 i = 0; i < strflex_list_len(&source_roots->strings); i += 1) {
-        StrFlex *entry = source_roots->strings.items[i];
+        StrFlex16 *entry = source_roots->strings.items[i];
         char *path = csane_join(root, root_len, entry->data, entry->len,
                                 &path_len);
         if ((max_depth != 0) && csane_discovered_directory(path, path_len)) {

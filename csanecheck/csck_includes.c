@@ -817,7 +817,7 @@ csane_include_graph_build(CsaneIncludeGraph *graph, CsanePaths *roots) {
     }
 #endif
     for (int32 i = 0; i < strflex_list_len(&roots->strings); i += 1) {
-        StrFlex *path = roots->strings.items[i];
+        StrFlex16 *path = roots->strings.items[i];
 
         csane_include_graph_add(graph, path->data);
     }

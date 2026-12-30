@@ -46,7 +46,7 @@ csane_cache_fingerprint(int32 argc, char **argv, CsanePolicy *policy) {
     }
     for (int32 i = 0; i < strflex_list_len(&policy->cbase_roots.strings);
          i += 1) {
-        StrFlex *root = policy->cbase_roots.strings.items[i];
+        StrFlex16 *root = policy->cbase_roots.strings.items[i];
 
         hash = csane_cache_hash(hash, root->data, root->len + 1);
     }
@@ -54,7 +54,7 @@ csane_cache_fingerprint(int32 argc, char **argv, CsanePolicy *policy) {
     for (int32 i = 0; i < strflex_list_len(&policy->project_roots.strings);
          i += 1) {
         char buffer[4096];
-        StrFlex *root = policy->project_roots.strings.items[i];
+        StrFlex16 *root = policy->project_roots.strings.items[i];
         char *names[] = {"cbase/csanecheck.conf", "csanecheck.conf",
                          "src/cy_public.h",};
         for (int32 j = 0; j < LENGTH(names); j += 1) {

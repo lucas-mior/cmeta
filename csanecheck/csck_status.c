@@ -69,7 +69,7 @@ csane_status_check(CsaneFile *file) {
         int32 longest = -1;
         for (int32 i = 0;
              i < ARRAY_LEN(file->policy->project_roots.strings.items); i += 1) {
-            StrFlex *root = file->policy->project_roots.strings.items[i];
+            StrFlex16 *root = file->policy->project_roots.strings.items[i];
             if (root->len > longest && resolved_len > root->len
                 && BEGINS_WITH(resolved, resolved_len, root->data, root->len)
                 && resolved[root->len] == '/') {

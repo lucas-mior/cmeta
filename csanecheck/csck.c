@@ -176,7 +176,7 @@ csane_run(int32 argc, char **argv) {
                                                    arg_lens[i + 1]);
                     for (int32 j = 0; good && j <
                          strflex_list_len(&sources.strings); j += 1) {
-                        StrFlex *source = sources.strings.items[j];
+                        StrFlex16 *source = sources.strings.items[j];
                         if (csane_policy_candidate(source->data, source->len)) {
                             good = csane_policy_source(&options.policy,
                                                        source->data,
@@ -383,7 +383,7 @@ csane_run(int32 argc, char **argv) {
     for (int32 file_i =
         0; file_i < strflex_list_len(&options.files.strings); file_i += 1) {
         int32 in_result_analyze;
-        StrFlex *entry = options.files.strings.items[file_i];
+        StrFlex16 *entry = options.files.strings.items[file_i];
         char *path = entry->data;
         int32 include_node;
         CsaneForeignQuery *foreign_queries = NULL;
