@@ -15,8 +15,8 @@
 #error "Error: STRFLEX_BITS must be 8, 16, or 32"
 #endif
 
-#define STRFLEX_TYPE       CAT(StrFlex16, STRFLEX_BITS)
-#define STRFLEX_LIST       CAT(StrFlex16, STRFLEX_BITS, List)
+#define STRFLEX_TYPE       CAT(StrFlex, STRFLEX_BITS)
+#define STRFLEX_LIST       CAT(StrFlex, STRFLEX_BITS, List)
 #define STRFLEX_LEN_TYPE   CAT(int, STRFLEX_BITS)
 #define STRFLEX_LEN_MAX    CAT(INT, STRFLEX_BITS, _MAX)
 #define STRFLEX_FN(NAME)   CAT(strflex, STRFLEX_BITS, _, NAME)
@@ -27,13 +27,13 @@ STRFLEX_FN(list_push)(STRFLEX_LIST *list, char *value, int32 value_len) {
     STRFLEX_TYPE *string;
 
     if (value_len < 0) {
-        error("Error: Invalid StrFlex16%d string length %d.\n",
+        error("Error: Invalid StrFlex%d string length %d.\n",
               STRFLEX_BITS, value_len);
         fatal(EXIT_FAILURE);
     }
 #if STRFLEX_BITS < 32
     if (value_len > STRFLEX_LEN_MAX) {
-        error("Error: StrFlex16%d string length %d exceeds max %d.\n",
+        error("Error: StrFlex%d string length %d exceeds max %d.\n",
               STRFLEX_BITS, value_len, (int32)STRFLEX_LEN_MAX);
         fatal(EXIT_FAILURE);
     }
@@ -78,7 +78,7 @@ STRFLEX_FN(list_printf)(STRFLEX_LIST *list, char *fmt, ...) {
 #if STRFLEX_BITS < 32
     if (estimate > STRFLEX_LEN_MAX) {
         va_end(args2);
-        error("Error: StrFlex16%d formatted length %d exceeds max %d.\n",
+        error("Error: StrFlex%d formatted length %d exceeds max %d.\n",
               STRFLEX_BITS, estimate, (int32)STRFLEX_LEN_MAX);
         fatal(EXIT_FAILURE);
     }
@@ -98,7 +98,7 @@ STRFLEX_FN(list_printf)(STRFLEX_LIST *list, char *fmt, ...) {
     }
 #if STRFLEX_BITS < 32
     if (len > STRFLEX_LEN_MAX) {
-        error("Error: StrFlex16%d formatted length %d exceeds max %d.\n",
+        error("Error: StrFlex%d formatted length %d exceeds max %d.\n",
               STRFLEX_BITS, len, (int32)STRFLEX_LEN_MAX);
         fatal(EXIT_FAILURE);
     }
