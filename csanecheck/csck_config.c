@@ -9,13 +9,16 @@
 
 static StrFlex *csane_default_never[] = {
     SFLIT16("stpcpy"), SFLIT16("stpncpy"), SFLIT16("strcat"), SFLIT16("strchr"),
-    SFLIT16("strcpy"), SFLIT16("strcspn"), SFLIT16("strdup"), SFLIT16("strncat"),
-    SFLIT16("strncpy"), SFLIT16("strndup"), SFLIT16("strpbrk"), SFLIT16("strrchr"),
-    SFLIT16("strspn"), SFLIT16("strstr"), SFLIT16("strtok"), SFLIT16("strtok_r"),
-    SFLIT16("strxfrm"), SFLIT16("strxfrm_l"), SFLIT16("strsep"), SFLIT16("isalnum"),
-    SFLIT16("isalpha"), SFLIT16("isascii"), SFLIT16("isblank"), SFLIT16("iscntrl"),
-    SFLIT16("isdigit"), SFLIT16("isgraph"), SFLIT16("islower"), SFLIT16("isprint"),
-    SFLIT16("ispunct"), SFLIT16("isspace"), SFLIT16("isupper"), SFLIT16("isxdigit"),
+    SFLIT16("strcpy"), SFLIT16("strcspn"), SFLIT16("strdup"),
+    SFLIT16("strncat"), SFLIT16("strncpy"), SFLIT16("strndup"),
+    SFLIT16("strpbrk"), SFLIT16("strrchr"), SFLIT16("strspn"),
+    SFLIT16("strstr"), SFLIT16("strtok"), SFLIT16("strtok_r"),
+    SFLIT16("strxfrm"), SFLIT16("strxfrm_l"), SFLIT16("strsep"),
+    SFLIT16("isalnum"), SFLIT16("isalpha"), SFLIT16("isascii"),
+    SFLIT16("isblank"), SFLIT16("iscntrl"), SFLIT16("isdigit"),
+    SFLIT16("isgraph"), SFLIT16("islower"), SFLIT16("isprint"),
+    SFLIT16("ispunct"), SFLIT16("isspace"), SFLIT16("isupper"),
+    SFLIT16("isxdigit"),
 };
 
 static StrFlex *csane_default_cbase[] = {

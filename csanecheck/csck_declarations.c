@@ -10,7 +10,8 @@
 
 static StrFlex *csane_decl_qualifiers[] = {
     SFLIT16("static"), SFLIT16("extern"), SFLIT16("auto"), SFLIT16("register"),
-    SFLIT16("const"), SFLIT16("volatile"), SFLIT16("restrict"), SFLIT16("inline"),
+    SFLIT16("const"), SFLIT16("volatile"), SFLIT16("restrict"),
+    SFLIT16("inline"),
     SFLIT16("_Atomic"), SFLIT16("_Thread_local"),
 };
 
