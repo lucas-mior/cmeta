@@ -556,6 +556,7 @@ static void
 csane_top_fragments(CsaneTopStream *stream, enum CsaneTopKind kind) {
     char separator = kind == CSANE_TOP_MEMBER_DECLARATION ? ';' : ',';
     int32 first = 0;
+
     while (first < ARRAY_LEN(stream->indices)) {
         int32 begin = first;
         int32 end = ARRAY_LEN(stream->indices);

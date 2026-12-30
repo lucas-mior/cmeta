@@ -109,6 +109,7 @@ stmt_match(StmtCursor *c, int32 open) {
     char *left = "(";
     char *right = ")";
     int32 depth = 0;
+
     if (TOKEN_IS(t, "{")) {
         left = "{";
         right = "}";
@@ -376,6 +377,7 @@ stmt_parse_control(StmtCursor *c, int32 first, enum CStatementKind kind) {
     int32 node;
     int32 body;
     bool opaque_condition;
+
     if (!stmt_at(c, open, "(")) {
         return stmt_unsupported(c, first, C_PARSE_ISSUE_MALFORMED, open);
     }
@@ -459,6 +461,7 @@ stmt_parse_one(StmtCursor *c) {
     int32 semi;
     int32 node;
     Token *token;
+
     if ((first >= c->range.end) || stmt_at(c, first, "}")) {
         return -1;
     }
@@ -929,6 +932,7 @@ stmt_test_control_flow(void) {
     CAst ast;
     CStmtParseResult r;
     int32 x;
+
     ASSERT(c_ast_init(&ast, &t));
     r =
         c_ast_parse_statement(&ast, (TokenRange){0, ARRAY_LEN(t.tokens)}, NULL);

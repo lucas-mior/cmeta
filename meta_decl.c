@@ -212,6 +212,7 @@ static void
 decl_parse_enumerators(DeclCursor *c, int32 first, int32 end, int32 record) {
     DeclCursor inner = *c;
     int32 tail = -1;
+
     inner.range = (TokenRange){first, end};
     inner.pos = first;
     while (decl_next(&inner) < end) {
@@ -307,6 +308,7 @@ decl_parse_record(DeclCursor *c) {
     int32 i = decl_sig(c, start + 1);
     int32 tag = -1;
     int32 record;
+
     if (k == C_KEYWORD_UNION) {
         kind = C_RECORD_UNION;
         tag_kind = C_NAME_TAG_UNION;
@@ -358,6 +360,7 @@ decl_parse_specifiers(DeclCursor *c, int32 d) {
     int32 first = decl_next(c);
     int32 i = first;
     CAst *ast = c->ast;
+
     while (i < c->range.end) {
         Token *token = &ast->tokenization->tokens[i];
         enum CKeyword k = c_token_keyword(token);
@@ -485,6 +488,7 @@ static void
 decl_parse_parameters(DeclCursor *c, int32 node, int32 start, int32 end) {
     DeclCursor inner = *c;
     int32 tail = -1;
+
     inner.range = (TokenRange){start, end};
     inner.pos = start;
     inner.depth += 1;
@@ -551,6 +555,7 @@ decl_parse_declarator(DeclCursor *c, bool abstract_allowed) {
     int32 i = first;
     int32 root = -1;
     CAst *ast = c->ast;
+
     if (c->depth > 64) {
         decl_fail(c, C_DECL_PARSE_UNSUPPORTED, i);
         return -1;
@@ -667,6 +672,7 @@ decl_parse_one(DeclCursor *c, enum CDeclarationKind kind, bool require_semi) {
     int32 d;
     int32 tail = -1;
     bool allow_abstract = (kind != C_DECLARATION_NORMAL);
+
     if (c->depth > 64) {
         decl_fail(c, C_DECL_PARSE_UNSUPPORTED, first);
         return -1;
@@ -987,6 +993,7 @@ ast_test_declarators(void) {
     int32 root;
     int32 next;
     int32 name;
+
     ASSERT(c_ast_init(&ast, &tokens));
     name = ast_test_find(&tokens, "int32", 0);
     ASSERT(c_ast_bind(&ast, name, C_NAME_TYPEDEF));
@@ -1079,6 +1086,7 @@ ast_test_scopes_and_rollback(void) {
     CDeclParseResult result;
     int32 start;
     int32 saved;
+
     ASSERT(c_ast_init(&ast, &tokens));
     result = ast_test_parse(&ast, 0);
     ASSERT_EQ(result.status, C_DECL_PARSE_OK);
@@ -1132,6 +1140,7 @@ ast_test_other_constructs(void) {
     CDeclParseResult result;
     int32 root;
     int32 members;
+
     ASSERT(c_ast_init(&ast, &tokens));
     result = ast_test_parse(&ast, 0);
     ASSERT_EQ(result.status, C_DECL_PARSE_OK);

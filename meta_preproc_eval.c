@@ -250,6 +250,7 @@ static int64
 pp_expression(PpCursor *c, CMacroEnvironment *env, int32 minimum, int32 depth) {
     Token t;
     int64 value;
+
     if (depth >= 64) {
         return -1;
     }
@@ -362,6 +363,7 @@ pp_walk(PpWalk *walk, CMacroEnvironment *env, int32 start, int32 end,
         bool possible, int32 depth) {
     CPreprocAnalysis *a = walk->analysis;
     Tokenization *tokens = a->tokenization;
+
     if (depth >= 128) {
         return false;
     }
@@ -585,6 +587,7 @@ c_preprocessor_evaluate(CPreprocAnalysis *analysis, CMacroEnvironment *env,
     Token id;
     enum CMacroState seen;
     PpWalk walk;
+
     if (analysis == NULL || analysis->tokenization == NULL || env == NULL
         || file_id == NULL || include == NULL
         || ARRAY_LEN(analysis->issues)) {

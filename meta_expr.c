@@ -97,6 +97,7 @@ expr_parse_list(ExprCursor *c, int32 open, bool initializer, int32 callee) {
     char *closer = ")";
     enum CExpressionKind kind = C_EXPR_CALL;
     int32 first = open;
+
     if (initializer) {
         closer = "}";
         kind = C_EXPR_INITIALIZER_LIST;
@@ -545,6 +546,7 @@ expr_parse_root(CAst *ast, TokenRange range, bool initializer) {
     int32 previous_nodes;
     int32 previous_args;
     int32 next;
+
     if ((ast == NULL) || (ast->tokenization == NULL)
         || !token_range_is_valid(ast->tokenization, range)) {
         return result;
@@ -631,6 +633,7 @@ expr_test_precedence(void) {
     int32 add;
     int32 right;
     int32 op;
+
     ASSERT(c_ast_init(&ast, &t));
     result = c_ast_parse_expression(&ast, (TokenRange){0, ARRAY_LEN(t.tokens)});
     ASSERT_EQ(result.status, C_EXPR_PARSE_OK);
@@ -674,6 +677,7 @@ expr_test_types(void) {
     CExprParseResult result;
     int32 start;
     TokenRange range;
+
     ASSERT(c_ast_init(&ast, &t));
     declaration = c_ast_parse_declaration(&ast,
                                           (TokenRange){0, ARRAY_LEN(t.tokens)});
@@ -806,6 +810,7 @@ expr_test_more_syntax(void) {
         {"1 2", C_EXPR_PARSE_MALFORMED, 0},
         {"({1;})", C_EXPR_PARSE_UNSUPPORTED, 0},
     };
+
     for (int32 i = 0; i < LENGTH(cases); i += 1) {
         Tokenization tokens = tokenize(cases[i].text, strlen32(cases[i].text));
         CAst ast;
@@ -842,6 +847,7 @@ expr_test_structure_and_rollback(void) {
     int32 root;
     int32 first_arg;
     int32 count;
+
     ASSERT(c_ast_init(&ast, &tokens));
     range = (TokenRange){0, expr_test_find(&tokens, ";", 0)};
     result = c_ast_parse_expression(&ast, range);

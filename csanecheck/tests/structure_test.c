@@ -464,6 +464,7 @@ test_nested_function_guards(void) {
         "void alternative(void) { alternative_call(); }\n"
         "#endif\n";
     TestStructure test;
+
     test_init(&test, text, strlen32(text));
     int32 guarded = test_function(&test, SL("guarded"));
     int32 platform = test_function(&test, SL("platform"));
@@ -523,6 +524,7 @@ test_guarded_aggregate_fragments(void) {
         "    FLAG_LAST\n"
         "};\n";
     TestStructure test;
+
     test_init(&test, text, strlen32(text));
     int32 members = 0;
     int32 enumerators = 0;
@@ -612,6 +614,7 @@ test_macro_generated_headers(void) {
         "    ATTR_LOCK(*lock) { reverse_call(); }\n"
         "void next(void) { next_call(); }\n";
     TestStructure test;
+
     test_init(&test, text, strlen32(text));
     int32 functions = 0;
     int32 macro_names = 0;

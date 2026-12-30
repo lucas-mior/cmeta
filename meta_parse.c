@@ -185,6 +185,7 @@ unit_preprocessor(UnitCursor *c, int32 first, int32 directive) {
     CPreprocGroup *g;
     int32 head;
     int32 tail;
+
     for (int32 i = 0; i < ARRAY_LEN(c->pp->groups); i += 1) {
         int32 branch = c->pp->groups[i].first_branch;
         if ((branch >= 0)
@@ -281,6 +282,7 @@ unit_partial_function_open(UnitCursor *c, int32 first) {
     int32 brackets = 0;
     int32 previous = -1;
     bool saw_call = false;
+
     for (int32 i = unit_sig(c, first); i < c->range.end;
          i = unit_sig(c, i + 1)) {
         Token *token = &tokens->tokens[i];
@@ -623,6 +625,7 @@ c_ast_parse_translation_unit(CAst *ast, TokenRange range,
     int32 before;
     int32 start;
     UnitCursor c;
+
     if ((ast == NULL) || (ast->tokenization == NULL)
         || !token_range_is_valid(ast->tokenization, range)
         || ((pp) && (pp->tokenization != ast->tokenization))) {
@@ -691,6 +694,7 @@ unit_test_functions(void) {
     int32 ret;
     int32 expr;
     int32 g;
+
     ASSERT(c_ast_init(&ast, &t));
     r =
         c_ast_parse_translation_unit(&ast,

@@ -108,6 +108,7 @@ test_complete_groups(void) {
     Tokenization tokens = tokenize_copy(text, text_len, TOKENIZE_DEFAULT);
     CPreprocAnalysis pp = {0};
     CsaneRegions regions = {0};
+
     CHECK(c_preprocessor_analysis_init(&pp, &tokens));
     CHECK(csane_regions_init(&regions, &tokens, &pp));
     CHECK(regions.complete);
@@ -166,6 +167,7 @@ test_recovery(void) {
     Tokenization tokens = tokenize_copy(text, text_len, TOKENIZE_DEFAULT);
     CPreprocAnalysis pp = {0};
     CsaneRegions regions = {0};
+
     CHECK(!c_preprocessor_analysis_init(&pp, &tokens));
     CHECK(ARRAY_LEN(pp.issues) >= 3);
     CHECK(csane_regions_init(&regions, &tokens, &pp));

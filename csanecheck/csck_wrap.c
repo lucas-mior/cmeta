@@ -85,6 +85,7 @@ csane_wrap_safe(CsaneFile *file, int32 first, int32 last,
     int32 previous_string = -1;
     int32 run_count = 0;
     bool run_newlines = true;
+
     for (int32 i = first; i <= last; i += 1) {
         Token *token = &tokens->tokens[i];
         enum CPreprocTokenRole role = C_PP_TOKEN_CODE;
@@ -149,6 +150,7 @@ csane_wrap_safe(CsaneFile *file, int32 first, int32 last,
 int32
 csane_wrap_flat_length(char *text, int32 start, int32 end, int32 max_width) {
     int32 width = 0;
+
     for (int32 i = start; i < end;) {
         if (text[i] == '\\') {
             int32 j = i + 1;
@@ -201,6 +203,7 @@ static bool
 csane_wrap_adjacent(CsaneFile *file, CsaneWrapSpan *a,
                     CsaneWrapSpan *b, enum CsaneWrapKind kind) {
                         bool _i63_result;
+
     if (a->indent != b->indent || b->start_line <= a->end_line) {
         return false;
     }
@@ -994,6 +997,7 @@ csane_wrap_local_assignment_span(CsaneFile *file, TokenRange range,
     int32 first = token_range_first_significant(tokens, range);
     int32 last = token_range_last_significant(tokens, range);
     int32 _i65_result;
+
     do {
         Tokenization *nested_tokens = file->tokens;
         CsaneTokenView view;
