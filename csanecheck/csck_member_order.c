@@ -66,6 +66,7 @@ csane_order_struct(CsaneFile *file, int32 open, int32 close) {
     Tokenization *tokens = file->tokens;
     CsaneTokenView view;
     CsaneArrayOrderMember *members = NULL;
+
     if (!csane_tokens_view(&view, tokens, (TokenRange){open + 1, close})) {
         return;
     }

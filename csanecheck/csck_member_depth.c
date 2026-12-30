@@ -121,6 +121,7 @@ void
 csane_member_depth_check(CsaneFile *file) {
     CsaneRegions *regions = file->regions;
     Tokenization *tokens = file->tokens;
+
     for (int32 i = 0; i < ARRAY_LEN(tokens->tokens); i += 1) {
         Token *token = &tokens->tokens[i];
         CsaneTokenView view;

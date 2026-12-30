@@ -10,6 +10,7 @@
 CsaneCoverage
 csane_coverage_collect(CsaneTopLevels *toplevel, CsaneStatements *statements) {
     CsaneCoverage result = {0};
+
     for (int32 i = 0; i < ARRAY_LEN(toplevel->items); i += 1) {
         CsaneTopItem *item = &toplevel->items[i];
         switch (item->kind) {
@@ -100,6 +101,7 @@ csane_coverage_report_structural(char *path, int32 path_len,
     int32 capacity = toplevel->opaque_count + statements->opaque_count;
     CsaneStructuralUnresolved *items;
     int32 count = 0;
+
     if (capacity <= 0) {
         return;
     }

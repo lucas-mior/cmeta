@@ -269,6 +269,7 @@ static bool
 csane_pointer_known(CsaneFile *file, CsanePointerState *state,
                     CsaneStatement *stmt, int32 name) {
     Token *wanted = &file->tokens->tokens[name];
+
     for (int32 i = ARRAY_LEN(state->symbols) - 1; i >= 0; i -= 1) {
         bool _i41_predicate;
         CsanePointerSymbol *symbol = &state->symbols[i];

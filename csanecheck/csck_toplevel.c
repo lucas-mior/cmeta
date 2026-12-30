@@ -162,6 +162,7 @@ csane_top_is_function(CsaneTopStream *stream, int32 first,
                       int32 end, int32 *name) {
     int32 in_result_name;
     bool _i56_predicate;
+
     *name = -1;
     _i56_predicate = first >= end;
     if (!_i56_predicate) {
@@ -263,6 +264,7 @@ csane_top_classify(CsaneTopStream *stream, int32 first, int32 end,
     bool _i58_predicate;
     bool _i59_result;
     bool _i59_predicate;
+
     *name = -1;
     if (first >= end) {
         return CSANE_TOP_OPAQUE;
@@ -380,6 +382,7 @@ csane_top_macro_boundary(CsaneTopStream *stream, int32 first, int32 close) {
 static int32
 csane_top_recover(CsaneTopStream *stream, int32 first, int32 broken) {
     int32 leaf_end = broken + 1;
+
     while (leaf_end < ARRAY_LEN(stream->indices)
            && stream->leaf[leaf_end] == stream->leaf[broken]) {
         leaf_end += 1;

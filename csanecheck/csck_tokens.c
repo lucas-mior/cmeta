@@ -448,6 +448,7 @@ csane_tokens_unwrap(CsaneTokenView *view, TokenRange range) {
     TokenRange trimmed;
     int32 first;
     int32 last;
+
     if (!csane_tokens_subview(&local, view, range)) {
         return range;
     }
@@ -587,6 +588,7 @@ csane_tokens_split(CsaneTokenView *view, char *separator, int32 len,
     int32 count = 0;
     int32 first;
     int32 i;
+
     if (view == NULL || view->tokens == NULL || separator == NULL || len <= 0
         || capacity < 0 || (capacity > 0 && items == NULL)
         || !token_range_is_valid(view->tokens, view->range)) {
@@ -673,6 +675,7 @@ csane_tokens_assignment(CsaneTokenView *view, TokenRange *left,
     TokenRange rhs;
     CsaneTokenView lhs_view;
     CsaneTokenView rhs_view;
+
     if (view == NULL || view->tokens == NULL
         || !token_range_is_valid(view->tokens, view->range)) {
         return false;

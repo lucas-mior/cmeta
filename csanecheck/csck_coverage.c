@@ -197,6 +197,7 @@ csane_coverage_call_shape(CsaneFile *file, TokenRange range, bool *closed) {
     int32 name;
     int32 open;
     int32 close;
+
     if (!csane_tokens_view(&view, tokens, range)) {
         return false;
     }
@@ -388,6 +389,7 @@ csane_coverage_rule(CsaneFile *file, enum CsaneTargetKind kind,
                     char *group, int32 group_len, bool report) {
     CsaneRuleCounts counts = {0};
     Tokenization *tokens = file->tokens;
+
     if (kind == CSANE_TARGET_DECL_ONE) {
         for (int32 i = 0; i < ARRAY_LEN(file->toplevel->items); i += 1) {
             CsaneTopItem *item = &file->toplevel->items[i];

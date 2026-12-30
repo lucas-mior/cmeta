@@ -1656,6 +1656,7 @@ csane_policy_selected(CsanePolicy *policy, char *path, int32 path_len,
     char resolved[PATH_MAX];
     int32 source_len;
     char *_i15_result;
+
     do {
         int32 *_i15_selected_len = &source_len;
 

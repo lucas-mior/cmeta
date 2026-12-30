@@ -189,6 +189,7 @@ csane_layout_cast(CsaneFile *file, CsaneTokenView *view, int32 close) {
     bool tag = false;
     bool unknown = false;
     bool pointer = false;
+
     if (!csane_layout_is(tokens, close, SL(")"))) {
         return false;
     }
@@ -1459,6 +1460,7 @@ static int32
 csane_layout_arith_expression(CsaneArithParser *parser, int32 precedence,
                               int32 depth) {
     int32 first = csane_layout_arith_operand(parser, depth);
+
     if (first < 0) {
         return -1;
     }

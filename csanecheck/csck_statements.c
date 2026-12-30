@@ -41,6 +41,7 @@ csane_stmt_append(CsaneStatementStream *stream, enum CsaneStatementKind kind,
     Token *start;
     Token *last;
     int32 id;
+
     if (first >= end) {
         return -1;
     }

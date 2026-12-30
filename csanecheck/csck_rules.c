@@ -58,6 +58,7 @@ csane_rule_source(CsaneFile *file) {
     char *text = file->tokens->text;
     int32 len = file->tokens->text_len;
     int32 newline_run = 0;
+
     for (int32 start = 0; start < len;) {
         int32 end = start;
         int32 trailing;
@@ -280,6 +281,7 @@ csane_rule_preprocessor(CsaneFile *file) {
     char *text = file->tokens->text;
     int32 len = file->tokens->text_len;
     int32 cursor = 0;
+
     for (int32 start = 0; start < len;) {
         int32 _i46_result;
         int32 end = start;
@@ -559,6 +561,7 @@ csane_api_classify(CsaneFile *file, int32 index) {
     int32 call_open;
     int32 before;
     TokenRange range;
+
     if (name->kind != TOKEN_IDENT) {
         return CSANE_API_NOT_CALL;
     }
@@ -1168,6 +1171,7 @@ csane_rules_incomplete(CsaneFile *file, bool report, bool report_unresolved,
                        CsaneRuleCounts *totals) {
     int32 incomplete = 0;
     CsaneRuleCounts sum = {0};
+
     for (int32 i = 0; i < LENGTH(csane_rules); i += 1) {
         char *status;
         bool excluded;

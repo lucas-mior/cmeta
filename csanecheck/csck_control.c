@@ -1470,6 +1470,7 @@ csane_control_blank_between(Tokenization *tokens, int32 stmt_last,
     Token *last = &tokens->tokens[stmt_last];
     int32 start = last->offset + last->len;
     int32 end = tokens->tokens[next_first].offset;
+
     for (int32 i = start; i < end;) {
         char c = text[i];
         if (in_line) {

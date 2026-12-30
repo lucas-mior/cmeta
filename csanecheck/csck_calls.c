@@ -316,6 +316,7 @@ csane_calls_word_pair(Token *a, Token *b,
 static bool
 csane_calls_related(Token *a, Token *b) {
     int32 prefix;
+
     if (b->len == a->len + 4
         && !memcmp64(b->text, a->text, a->len)
         && ENDS_WITH(b->text, b->len, "_len")) {

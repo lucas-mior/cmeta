@@ -288,6 +288,7 @@ csane_style_one(CsaneFile *file, CsaneTokenView *view,
     Token *token = &tokens->tokens[name];
     TokenRange args[256];
     int32 in_result_arguments;
+
     do {
         int32 in_capacity = 256;
 
