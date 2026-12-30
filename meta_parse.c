@@ -491,6 +491,7 @@ static void
 unit_parse_region(UnitCursor *c, int32 parent, int32 *head, int32 *tail) {
     int32 local_head = -1;
     int32 local_tail = -1;
+
     while (unit_sig(c, c->pos) < c->range.end) {
         int32 first = unit_sig(c, c->pos);
         int32 node = -1;
