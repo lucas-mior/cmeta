@@ -1548,6 +1548,7 @@ csane_control_early_return_pair(CsaneFile *file, CsaneStatement *stmt,
     if (csane_control_blank_between(tokens, stmt_last, next_first)) {
         return;
     }
+
     for (int32 i = 0; i < ARRAY_LEN(*reported); i += 1) {
         if ((*reported)[i] == stmt_last) {
             return;
