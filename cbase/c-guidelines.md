@@ -2128,6 +2128,9 @@ appropriate cbase/ C file.
     is directly related to the computations of the `if` block.
   * Try to group related statements together.
   * Add empty lines before and after a group of 2 or more assertions.
+  * In functions spanning 40 or more physical lines, counting from the first
+    line of the signature through the closing brace, leave an empty line after
+    the leading variable declarations.
   * Another good practice is group assignments to the same struct together:
   ```c
   int32 x = 0;

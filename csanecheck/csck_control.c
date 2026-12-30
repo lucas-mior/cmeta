@@ -1460,44 +1460,16 @@ csane_control_early_return_if(CsaneFile *file, CsaneStatement *stmt) {
     return csane_control_is_return(file, body);
 }
 
-static void
-csane_control_early_return_pair(CsaneFile *file, CsaneStatement *stmt,
-                                CsaneStatement *next, int32 **reported) {
-    Tokenization *tokens = file->tokens;
+static bool
+csane_control_blank_between(Tokenization *tokens, int32 stmt_last,
+                            int32 next_first) {
     char *text = tokens->text;
-    int32 stmt_last;
-    int32 next_first;
-    int32 r1;
-    int32 r2;
-    int32 start;
-    int32 end;
     bool in_block = false;
     bool in_line = false;
     int32 newlines = 0;
-
-    if (!csane_control_early_return_if(file, stmt)
-        || next->kind == CSANE_STMT_CASE
-        || next->kind == CSANE_STMT_DEFAULT
-        || csane_control_early_return_if(file, next)
-        || csane_control_is_return(file, next)) {
-        return;
-    }
-
-    stmt_last = token_range_last_significant(tokens, stmt->tokens);
-    next_first = csane_control_first(file, next);
-    if (stmt_last < 0 || next_first < 0) {
-        return;
-    }
-
-    r1 = csane_regions_at_token(file->regions, stmt_last);
-    r2 = csane_regions_at_token(file->regions, next_first);
-    if (r1 < 0 || r1 != r2
-        || file->regions->items[r1].kind != CSANE_REGION_CODE) {
-        return;
-    }
-
-    start = tokens->tokens[stmt_last].offset + tokens->tokens[stmt_last].len;
-    end = tokens->tokens[next_first].offset;
+    Token *last = &tokens->tokens[stmt_last];
+    int32 start = last->offset + last->len;
+    int32 end = tokens->tokens[next_first].offset;
     for (int32 i = start; i < end;) {
         char c = text[i];
         if (in_line) {
@@ -1529,7 +1501,7 @@ csane_control_early_return_pair(CsaneFile *file, CsaneStatement *stmt,
         } else if (c == '\n') {
             newlines += 1;
             if (newlines >= 2) {
-                return;
+                return true;
             }
 
             i += 1;
@@ -1539,6 +1511,42 @@ csane_control_early_return_pair(CsaneFile *file, CsaneStatement *stmt,
             newlines = 0;
             i += 1;
         }
+    }
+    return false;
+}
+
+static void
+csane_control_early_return_pair(CsaneFile *file, CsaneStatement *stmt,
+                                CsaneStatement *next, int32 **reported) {
+    Tokenization *tokens = file->tokens;
+    int32 stmt_last;
+    int32 next_first;
+    int32 r1;
+    int32 r2;
+
+    if (!csane_control_early_return_if(file, stmt)
+        || next->kind == CSANE_STMT_CASE
+        || next->kind == CSANE_STMT_DEFAULT
+        || csane_control_early_return_if(file, next)
+        || csane_control_is_return(file, next)) {
+        return;
+    }
+
+    stmt_last = token_range_last_significant(tokens, stmt->tokens);
+    next_first = csane_control_first(file, next);
+    if (stmt_last < 0 || next_first < 0) {
+        return;
+    }
+
+    r1 = csane_regions_at_token(file->regions, stmt_last);
+    r2 = csane_regions_at_token(file->regions, next_first);
+    if (r1 < 0 || r1 != r2
+        || file->regions->items[r1].kind != CSANE_REGION_CODE) {
+        return;
+    }
+
+    if (csane_control_blank_between(tokens, stmt_last, next_first)) {
+        return;
     }
     for (int32 i = 0; i < ARRAY_LEN(*reported); i += 1) {
         if ((*reported)[i] == stmt_last) {
@@ -1555,6 +1563,8 @@ csane_control_early_return_pair(CsaneFile *file, CsaneStatement *stmt,
 
 void
 csane_control_check(CsaneFile *file) {
+    int32 last_declaration = -1;
+
     if (file->statements == NULL || file->is_ryu
         || ENDS_WITH(file->path, file->path_len, ".meta.h")) {
         return;
@@ -1564,6 +1574,36 @@ csane_control_check(CsaneFile *file) {
     for (int32 stmt_i =
         0; stmt_i < ARRAY_LEN(file->statements->items); stmt_i += 1) {
         CsaneStatement *stmt = &file->statements->items[stmt_i];
+        if (stmt->parent < 0) {
+            CsaneTopItem *function = &file->toplevel->items[stmt->function];
+            Tokenization *tokens = file->tokens;
+            int32 first = stmt->tokens.first;
+            int32 previous = tokenization_previous_significant(tokens, first);
+            bool after_decl = last_declaration >= 0
+                              && previous == last_declaration;
+            bool leading = after_decl;
+
+            if (previous == function->body.first) {
+                int32 start = function->tokens.first;
+                int32 end = function->body.end - 1;
+                int32 lines = tokenization_token_location(tokens, end).line
+                              - tokenization_token_location(tokens, start).line
+                              + 1;
+                leading = lines >= 40;
+            }
+            if (leading && stmt->kind == CSANE_STMT_SIMPLE
+                && csane_declarations_variable_statement(file, stmt)) {
+                last_declaration = stmt->tokens.end - 1;
+            } else {
+                if (after_decl
+                    && !csane_control_blank_between(tokens, previous, first)) {
+                    csane_control_issue(file, stmt, SL("FMT-DECL-NEWLINE"),
+                                        "add an empty line after the leading "
+                                        "variable declarations");
+                }
+                last_declaration = -1;
+            }
+        }
         /* The function body is level one. Braced and unbraced control
          * bodies each add one level; case labels and wrapped expressions
          * are not additional levels. Report only when entering level eight. */
