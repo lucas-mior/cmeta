@@ -245,10 +245,10 @@ csane_decl_known_type(CsaneFile *file, int32 token) {
             return true;
         }
     }
-    /* FILE is declared by stdio.h, outside this file's typedef hints.
-     * Its uppercase spelling otherwise looks like a macro name, so a
-     * declaration such as FILE *save; would be mistaken for arithmetic. */
+    /* System headers supply these uppercase typedefs outside the file's
+     * typedef hints. */
     return csane_decl_word(file, token, SL("FILE"))
+           || csane_decl_word(file, token, SL("DIR"))
            || csane_decl_stdint_type(file, token)
            || csane_type_name(&file->tokens->tokens[token])
            || csane_type_hints_typedef(file->type_hints,
