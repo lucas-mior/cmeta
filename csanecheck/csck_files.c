@@ -25,11 +25,11 @@ csane_join(char *directory, int32 left, char *name, int32 right,
 bool
 csane_paths_add(CsanePaths *paths, char *path, int32 path_len) {
     if (paths == NULL || path == NULL || path_len <= 0
-        || strflex_list_len(&paths->strings) == INT32_MAX) {
+        || strflex16_list_len(&paths->strings) == INT32_MAX) {
         return false;
     }
 
-    strflex_list_push(&paths->strings, path, path_len);
+    strflex16_list_push(&paths->strings, path, path_len);
     return true;
 }
 
@@ -62,7 +62,7 @@ csane_paths_sort_unique(CsanePaths *paths) {
 
 void
 csane_paths_free(CsanePaths *paths) {
-    strflex_list_destroy(&paths->strings);
+    strflex16_list_destroy(&paths->strings);
     return;
 }
 
@@ -116,7 +116,7 @@ csane_source_allowed(char *path, int32 path_len) {
 
 static bool
 csane_path_has(CsanePaths *paths, char *name, int32 name_len) {
-    for (int32 i = 0; i < strflex_list_len(&paths->strings); i += 1) {
+    for (int32 i = 0; i < strflex16_list_len(&paths->strings); i += 1) {
         StrFlex16 *entry = paths->strings.items[i];
         if (entry->len == name_len
             && memcmp64(entry->data, name, name_len) == 0) {
@@ -256,7 +256,7 @@ csane_collect_root(CsanePaths *paths, char *root, int32 root_len,
     if (!csane_walk(paths, root, root_len, 0, 0, skip_dirs)) {
         ok = false;
     }
-    for (int32 i = 0; i < strflex_list_len(&source_roots->strings); i += 1) {
+    for (int32 i = 0; i < strflex16_list_len(&source_roots->strings); i += 1) {
         StrFlex16 *entry = source_roots->strings.items[i];
         char *path = csane_join(root, root_len, entry->data, entry->len,
                                 &path_len);

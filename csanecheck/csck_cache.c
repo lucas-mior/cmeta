@@ -41,17 +41,18 @@ csane_cache_fingerprint(int32 argc, char **argv, CsanePolicy *policy) {
         hash = csane_cache_hash(hash, argv[i], strlen32(argv[i]) + 1);
     }
     hash = csane_cache_stat(hash, "/proc/self/exe");
-    for (int32 i = 0; i < strflex_list_len(&policy->configs.strings); i += 1) {
+    for (int32 i = 0; i < strflex16_list_len(&policy->configs.strings);
+         i += 1) {
         hash = csane_cache_stat(hash, policy->configs.strings.items[i]->data);
     }
-    for (int32 i = 0; i < strflex_list_len(&policy->cbase_roots.strings);
+    for (int32 i = 0; i < strflex16_list_len(&policy->cbase_roots.strings);
          i += 1) {
         StrFlex16 *root = policy->cbase_roots.strings.items[i];
 
         hash = csane_cache_hash(hash, root->data, root->len + 1);
     }
     /* Imported policy lists also affect results. */
-    for (int32 i = 0; i < strflex_list_len(&policy->project_roots.strings);
+    for (int32 i = 0; i < strflex16_list_len(&policy->project_roots.strings);
          i += 1) {
         char buffer[4096];
         StrFlex16 *root = policy->project_roots.strings.items[i];

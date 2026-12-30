@@ -10,7 +10,7 @@
 bool
 csane_token_name_in(Token *token, CsanePaths *names) {
     int32 first = 0;
-    int32 end = strflex_list_len(&names->strings);
+    int32 end = strflex16_list_len(&names->strings);
 
     if (token->kind != TOKEN_IDENT) {
         return false;

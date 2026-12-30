@@ -175,7 +175,7 @@ csane_run(int32 argc, char **argv) {
                     good = csane_collect_file_list(&sources, argv[i + 1],
                                                    arg_lens[i + 1]);
                     for (int32 j = 0; good && j <
-                         strflex_list_len(&sources.strings); j += 1) {
+                         strflex16_list_len(&sources.strings); j += 1) {
                         StrFlex16 *source = sources.strings.items[j];
                         if (csane_policy_candidate(source->data, source->len)) {
                             good = csane_policy_source(&options.policy,
@@ -381,7 +381,7 @@ csane_run(int32 argc, char **argv) {
     cache_fingerprint = csane_cache_fingerprint(argc, argv, &options.policy);
 #endif
     for (int32 file_i =
-        0; file_i < strflex_list_len(&options.files.strings); file_i += 1) {
+        0; file_i < strflex16_list_len(&options.files.strings); file_i += 1) {
         int32 in_result_analyze;
         StrFlex16 *entry = options.files.strings.items[file_i];
         char *path = entry->data;

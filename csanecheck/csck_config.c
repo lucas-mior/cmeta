@@ -488,7 +488,7 @@ static int32
 csane_paths_deepest(CsanePaths *directories, char *path, int32 path_len) {
     int32 deepest = -1;
 
-    for (int32 i = 0; i < strflex_list_len(&directories->strings); i += 1) {
+    for (int32 i = 0; i < strflex16_list_len(&directories->strings); i += 1) {
         StrFlex16 *directory = directories->strings.items[i];
 
         if (directory->len > deepest
@@ -542,7 +542,7 @@ csane_policy_in_cbase(CsanePolicy *policy, char *path, int32 path_len) {
 
     resolved_len = strnlen32(resolved, PATH_MAX);
     for (int32 i = 0;
-         i < strflex_list_len(&policy->cbase_roots.strings); i += 1) {
+         i < strflex16_list_len(&policy->cbase_roots.strings); i += 1) {
         if (csane_path_prefix(resolved, resolved_len,
                               policy->cbase_roots.strings.items[i]->data,
                               policy->cbase_roots.strings.items[i]->len)) {
@@ -564,7 +564,7 @@ csane_policy_in_ryu(CsanePolicy *policy, char *path, int32 path_len) {
 
     resolved_len = strnlen32(resolved, PATH_MAX);
     for (int32 i = 0;
-         i < strflex_list_len(&policy->cbase_roots.strings); i += 1) {
+         i < strflex16_list_len(&policy->cbase_roots.strings); i += 1) {
         char *root = policy->cbase_roots.strings.items[i]->data;
         int32 length = policy->cbase_roots.strings.items[i]->len;
         if (resolved_len <= length + 5
@@ -670,7 +670,8 @@ csane_policy_load(CsanePolicy *policy, char *path, int32 path_len) {
     }
 
     resolved_len = strnlen32(resolved, PATH_MAX);
-    for (int32 i = 0; i < strflex_list_len(&policy->configs.strings); i += 1) {
+    for (int32 i = 0; i < strflex16_list_len(&policy->configs.strings);
+         i += 1) {
         StrFlex16 *config = policy->configs.strings.items[i];
 
         if (STREQUAL(config->data, config->len, resolved, resolved_len)) {
@@ -1308,7 +1309,7 @@ csane_policy_add_word(CsanePolicy *policy,
                                    strnlen32(resolved, PATH_MAX));
         free2(path, path_len + 1);
     }
-    if (!valid || strflex_list_len(&rule.forbidden.strings) <= 0) {
+    if (!valid || strflex16_list_len(&rule.forbidden.strings) <= 0) {
         csane_forbidden_word_free(&rule);
         return false;
     }
@@ -1664,7 +1665,7 @@ csane_policy_selected(CsanePolicy *policy, char *path, int32 path_len,
         int32 size;
         int32 dir_len;
         int32 base_len;
-        int32 count = strflex_list_len(&policy->project_roots.strings);
+        int32 count = strflex16_list_len(&policy->project_roots.strings);
         int32 resolved_path_len;
 
         *_i15_selected_len = path_len;
