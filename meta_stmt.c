@@ -1064,9 +1064,9 @@ stmt_test_unresolved_pointer_declarations(void) {
     CAst ast;
     CStmtParseResult r;
     int32 child;
+
     ASSERT(c_ast_init(&ast, &t));
-    r =
-        c_ast_parse_statement(&ast, (TokenRange){0, ARRAY_LEN(t.tokens)}, NULL);
+    r = c_ast_parse_statement(&ast, (TokenRange){0, ARRAY_LEN(t.tokens)}, NULL);
     child = ast.statements[r.statement].first_child;
     ASSERT_EQ(ast.statements[child].kind, C_STMT_UNSUPPORTED);
     child = ast.statements[child].next;
