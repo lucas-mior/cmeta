@@ -874,6 +874,7 @@ c_ast_parse_statement(CAst *ast, TokenRange range, CPreprocAnalysis *pp) {
     StmtCursor c;
     int32 before;
     bool owned = false;
+
     if ((ast == NULL) || (ast->tokenization == NULL)
         || !token_range_is_valid(ast->tokenization, range)
         || ((pp) && (pp->tokenization != ast->tokenization))) {
