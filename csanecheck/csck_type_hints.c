@@ -182,6 +182,7 @@ csane_hint_typedef(CsaneTypeHints *hints, CsaneTokenView *view, int32 first) {
     Tokenization *tokens = view->tokens;
     int32 segment = csane_tokens_next(view, first);
     int32 i = segment;
+
     while (i >= view->range.first && i < view->range.end) {
         Token *token = &tokens->tokens[i];
         if (TOKEN_IS(token, "{") || TOKEN_IS(token, "(")

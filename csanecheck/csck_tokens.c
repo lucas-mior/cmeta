@@ -391,6 +391,7 @@ csane_tokens_match(CsaneTokenView *view, int32 index) {
     Token *token;
     Tokenization *tokens;
     TokenRange range;
+
     if (!csane_tokens_contains(view, index)) {
         return -1;
     }
@@ -491,6 +492,7 @@ csane_tokens_unwrap(CsaneTokenView *view, TokenRange range) {
 bool
 csane_tokens_balanced(CsaneTokenView *view) {
     int32 i;
+
     if (view == NULL || view->tokens == NULL) {
         return false;
     }
@@ -543,6 +545,7 @@ csane_tokens_top_level(CsaneTokenView *view, int32 cursor,
                        char *text, int32 len) {
     int32 result;
     int32 i;
+
     if (view == NULL || view->tokens == NULL || text == NULL || len <= 0
         || !token_range_is_valid(view->tokens, view->range)) {
         return -1;
@@ -633,6 +636,7 @@ csane_tokens_arguments(CsaneTokenView *view, int32 open,
     TokenRange content;
     CsaneTokenView inner;
     int32 count;
+
     if (view == NULL || view->tokens == NULL || capacity < 0
         || (capacity > 0 && args == NULL)
         || !csane_tokens_contains(view, open)

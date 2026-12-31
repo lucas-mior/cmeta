@@ -69,6 +69,7 @@ csane_regions_define(CsaneRegions *regions, int32 parent,
     SourceRange source = regions->items[parent].source;
     SourceRange replacement = define->replacement_source;
     int32 cursor = source.start;
+
     if (define->function_like) {
         Token *open = &tokens->tokens[define->open_paren_token];
         Token *close = &tokens->tokens[define->close_paren_token];
@@ -105,6 +106,7 @@ csane_regions_directive(CsaneRegions *regions, int32 parent,
                                                  : CSANE_REGION_DIRECTIVE,
                                        directive->source, directive_idx,
                                        -1, -1);
+
     /* A syntax problem belongs to its directive, not every code region. */
     regions->items[index].complete = true;
     for (int32 i = 0; i < ARRAY_LEN(regions->preprocessor->issues); i += 1) {

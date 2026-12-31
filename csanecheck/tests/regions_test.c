@@ -222,6 +222,7 @@ test_duplicate_branch_directives(void) {
     Tokenization tokens = tokenize_copy(text, text_len, TOKENIZE_DEFAULT);
     CPreprocAnalysis pp = {0};
     CsaneRegions regions = {0};
+
     CHECK(!c_preprocessor_analysis_init(&pp, &tokens));
     CHECK(csane_regions_init(&regions, &tokens, &pp));
     test_partition(&regions, 0);
@@ -234,6 +235,7 @@ test_duplicate_branch_directives(void) {
     int32 malformed = test_enclosing(&regions, text, text_len, SL("#elif BAD"),
                                      CSANE_REGION_DIRECTIVE);
     CHECK(malformed >= 0 && !regions.items[malformed].complete);
+
     csane_regions_free(&regions);
     c_preprocessor_analysis_free(&pp);
     free_tokenization(&tokens);

@@ -123,6 +123,7 @@ static bool
 csane_top_trailing_attribute(CsaneTopStream *stream, int32 first, int32 pos) {
     bool _i57_predicate;
     bool _i57_result;
+
     do {
         Token *token;
 
