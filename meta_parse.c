@@ -739,6 +739,7 @@ unit_test_alternatives(void) {
     int32 group;
     int32 branch;
     int32 next;
+
     ASSERT(c_preprocessor_analysis_init(&pp, &t));
     ASSERT(c_ast_init(&ast, &t));
     r = c_ast_parse_translation_unit(&ast,
@@ -756,9 +757,11 @@ unit_test_alternatives(void) {
               C_EXTERNAL_DECLARATION);
     ASSERT_EQ(c_ast_lookup(&ast, unit_test_find(&t, "Choice", 0)),
               C_NAME_UNKNOWN);
+
     c_ast_free(&ast);
     c_preprocessor_analysis_free(&pp);
     free_tokenization(&t);
+    return;
 }
 
 static void
