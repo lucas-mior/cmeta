@@ -1097,6 +1097,7 @@ csane_layout_prefix_unary(CsaneFile *file, CsaneTokenView *view, int32 index) {
     Token *op = &tokens->tokens[index];
     int32 before = csane_tokens_previous(view, index);
     int32 after = csane_tokens_next(view, index);
+
     if (after >= view->range.end) {
         return false;
     }
