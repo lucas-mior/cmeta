@@ -261,6 +261,7 @@ csane_regions_content(CsaneRegions *regions, int32 parent,
     CPreprocAnalysis *pp = regions->preprocessor;
     int32 cursor = source.start;
     int32 i = csane_regions_first_directive(regions, cursor);
+
     while (opening_groups != NULL && i < ARRAY_LEN(pp->directives)
            && pp->directives[i].source.start < source.end) {
         CPreprocDirective *directive = &pp->directives[i];
