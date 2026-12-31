@@ -1243,10 +1243,10 @@ test_delimiter_match_path_masks(void) {
 
 static void
 test_path_navigation(void) {
-    Tokenization tokens =
-        tokenize_copy(SL("a /* comment */ b + c // ignore\n"
-                         "d (e, f) + g /* block */ h + i;"),
-                      TOKENIZE_DEFAULT);
+    Tokenization tokens = tokenize_copy(SL("a /* comment */ b + c // ignore\n"
+                                           "d (e, f) + g /* block */ h + i;"),
+                                        TOKENIZE_DEFAULT);
+
     for (int32 stride = 0; stride <= 8; stride += 1) {
         CsaneTokenPath path;
         CsaneTokenView view;
