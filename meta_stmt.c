@@ -982,6 +982,7 @@ stmt_test_preprocessor(void) {
     int32 group;
     int32 a;
     int32 b;
+
     ASSERT(c_preprocessor_analysis_init(&pp, &t));
     ASSERT(c_ast_init(&ast, &t));
     r =
@@ -999,9 +1000,11 @@ stmt_test_preprocessor(void) {
     ASSERT_EQ(ast.statements[ast.statements[b].first_child].kind,
               C_STMT_EXPRESSION);
     ASSERT_EQ(ast.statements[ast.statements[group].next].kind, C_STMT_RETURN);
+
     c_ast_free(&ast);
     c_preprocessor_analysis_free(&pp);
     free_tokenization(&t);
+    return;
 }
 
 static void
