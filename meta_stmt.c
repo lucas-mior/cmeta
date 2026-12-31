@@ -167,6 +167,7 @@ stmt_unsupported(StmtCursor *c, int32 first,
     int32 end = stmt_boundary(c, first);
     int32 next = end;
     int32 node = stmt_new(c, C_STMT_UNSUPPORTED, first);
+
     if (semi < end) {
         next = stmt_sig(c, semi + 1);
     } else {
