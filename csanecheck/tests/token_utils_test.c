@@ -503,8 +503,15 @@ test_assignments(void) {
         SFLIT16("x <<= y + 1"),
         SFLIT16("answer += (p = 2)")
     };
-    StrFlex16 *operators[] = {SFLIT16("="), SFLIT16("<<="), SFLIT16("+=")};
-    StrFlex16 *left[] = {SFLIT16("x"), SFLIT16("x"), SFLIT16("answer")};
+    StrFlex16 *operators[] = {
+        SFLIT16("="),
+        SFLIT16("<<="),
+        SFLIT16("+=")};
+    StrFlex16 *left[] = {
+        SFLIT16("x"),
+        SFLIT16("x"),
+        SFLIT16("answer")
+    };
 
     for (int32 i = 0; i < LENGTH(valid); i += 1) {
         Tokenization tokens = tokenize_copy(valid[i]->data, valid[i]->len,
