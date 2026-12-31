@@ -1050,6 +1050,7 @@ ast_test_records(void) {
     CDeclParseResult result;
     CRecord *record;
     int32 enum_record;
+
     ASSERT(c_ast_init(&ast, &tokens));
     result = ast_test_parse(&ast, 0);
     ASSERT_EQ(result.status, C_DECL_PARSE_OK);
@@ -1070,6 +1071,7 @@ ast_test_records(void) {
               C_NAME_ENUMERATOR);
     result = ast_test_parse(&ast, result.next_token);
     ASSERT_EQ(result.status, C_DECL_PARSE_OK);
+
     c_ast_free(&ast);
     free_tokenization(&tokens);
     return;

@@ -1591,7 +1591,7 @@ csane_control_check(CsaneFile *file) {
                 int32 lines = tokenization_token_location(tokens, end).line
                               - tokenization_token_location(tokens, start).line
                               + 1;
-                leading = lines >= 40;
+                leading = lines >= 30;
             }
             if (leading && stmt->kind == CSANE_STMT_SIMPLE
                 && csane_declarations_variable_statement(file, stmt)) {
