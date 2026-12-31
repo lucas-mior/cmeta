@@ -12,6 +12,7 @@ csane_regions_append(CsaneRegions *regions, int32 parent,
                      enum CsaneRegionKind kind, SourceRange source,
                      int32 directive, int32 group, int32 branch) {
     int32 index = ARRAY_LEN(regions->items);
+
     ARRAY_PUSH(regions->items, (CsaneSourceRegion){
         .kind = kind,
         .source = source,
