@@ -727,6 +727,7 @@ expr_test_calls_and_initializers(void) {
     int32 arg;
     int32 first;
     TokenRange designator;
+
     ASSERT(c_ast_init(&ast, &t));
     result = c_ast_parse_expression(&ast, (TokenRange){0, ARRAY_LEN(t.tokens)});
     ASSERT_EQ(result.status, C_EXPR_PARSE_OK);
@@ -896,6 +897,7 @@ expr_test_typedef_shadowing(void) {
     CExprParseResult expr;
     int32 start;
     TokenRange range;
+
     ASSERT(c_ast_init(&ast, &tokens));
     decl = c_ast_parse_declaration(&ast,
                                    (TokenRange){0, ARRAY_LEN(tokens.tokens)});
@@ -914,6 +916,7 @@ expr_test_typedef_shadowing(void) {
     ASSERT_EQ(expr.status, C_EXPR_PARSE_OK);
     ASSERT_EQ(ast.expressions[expr.expression].kind, C_EXPR_BINARY);
     ASSERT_EQ(ARRAY_LEN(ast.bindings), 2);
+
     c_ast_free(&ast);
     free_tokenization(&tokens);
     return;

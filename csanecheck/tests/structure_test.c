@@ -259,6 +259,7 @@ test_generated_statement_macro_gap(void) {
         "}\n";
     TestStructure test;
     int32 function;
+
     test_init(&test, text, strlen32(text));
     function = test_function(&test, SL("example"));
     CHECK(function >= 0);
