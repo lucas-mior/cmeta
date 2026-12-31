@@ -355,8 +355,8 @@ test_aggregates_and_labels(void) {
     TestStructure test;
     int32 function;
     test_init(&test, text, strlen32(text));
-    function = test_function(&test, SL("example"));
 
+    function = test_function(&test, SL("example"));
     CHECK(function >= 0);
     CHECK(test_statement(&test, function, SL("Thing x ="),
                          CSANE_STMT_SIMPLE) >= 0);
