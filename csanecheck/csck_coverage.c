@@ -260,6 +260,7 @@ csane_coverage_assignment_shape(CsaneFile *file, TokenRange range,
     int32 first = csane_coverage_first(file, range);
     int32 last = token_range_last_significant(tokens, range);
     bool found = false;
+
     if (first < 0 || last < first || !csane_tokens_view(&view, tokens, range)) {
         return false;
     }
