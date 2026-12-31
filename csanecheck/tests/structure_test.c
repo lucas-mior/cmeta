@@ -157,6 +157,7 @@ test_conditional_if_header_gap(void) {
         "}\n";
     TestStructure test;
     int32 function;
+
     test_init(&test, text, strlen32(text));
     function = test_function(&test, SL("example"));
     CHECK(function >= 0);
@@ -169,6 +170,7 @@ test_conditional_if_header_gap(void) {
     CHECK(test_statement(&test, function, SL("return false;"),
                          CSANE_STMT_SIMPLE) >= 0);
     CHECK(test_top_item(&test, SL("}"), CSANE_TOP_OPAQUE) < 0);
+
     test_free(&test);
     return;
 }
