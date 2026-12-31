@@ -1123,6 +1123,7 @@ ast_test_scopes_and_rollback(void) {
     ASSERT_EQ(c_ast_lookup(&ast, ast_test_find(&tokens, "Type", 3)),
               C_NAME_ORDINARY);
     ASSERT(!c_ast_scope_pop(&ast));
+
     c_ast_free(&ast);
     free_tokenization(&tokens);
     return;
