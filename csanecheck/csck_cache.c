@@ -37,6 +37,7 @@ csane_cache_stat(uint64 hash, char *path) {
 uint64
 csane_cache_fingerprint(int32 argc, char **argv, CsanePolicy *policy) {
     uint64 hash = UINT64_C(14695981039346656037);
+
     for (int32 i = 0; i < argc; i += 1) {
         hash = csane_cache_hash(hash, argv[i], strlen32(argv[i]) + 1);
     }
