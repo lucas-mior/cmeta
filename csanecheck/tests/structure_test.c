@@ -354,6 +354,7 @@ test_aggregates_and_labels(void) {
         "}\n";
     TestStructure test;
     int32 function;
+    int32 label;
     test_init(&test, text, strlen32(text));
 
     function = test_function(&test, SL("example"));
@@ -362,8 +363,8 @@ test_aggregates_and_labels(void) {
                          CSANE_STMT_SIMPLE) >= 0);
     CHECK(test_statement(&test, function, SL("switch (x.value)"),
                          CSANE_STMT_SWITCH) >= 0);
-    int32 label = test_statement(&test, function, SL("case 1 ? 2 : 3:"),
-                                 CSANE_STMT_CASE);
+    label = test_statement(&test, function, SL("case 1 ? 2 : 3:"),
+                           CSANE_STMT_CASE);
     CHECK(label >= 0);
     if (label >= 0) {
         SourceRange span = test.statements.items[label].source;
