@@ -781,6 +781,7 @@ unit_test_conditional_function_body(void) {
     int32 group;
     int32 a;
     int32 b;
+
     ASSERT(c_preprocessor_analysis_init(&pp, &t));
     ASSERT(c_ast_init(&ast, &t));
     result =
@@ -797,9 +798,11 @@ unit_test_conditional_function_body(void) {
     b = ast.statements[a].next;
     ASSERT_EQ(ast.statements[ast.statements[a].first_child].kind, C_STMT_IF);
     ASSERT_EQ(ast.statements[ast.statements[b].first_child].kind, C_STMT_WHILE);
+
     c_ast_free(&ast);
     c_preprocessor_analysis_free(&pp);
     free_tokenization(&t);
+    return;
 }
 
 static void
