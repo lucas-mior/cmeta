@@ -186,6 +186,7 @@ csane_member_order_check(CsaneFile *file) {
     Tokenization *tokens = file->tokens;
     TokenRange all = {0, ARRAY_LEN(tokens->tokens)};
     CsaneTokenView view = csane_tokens_full(tokens);
+
     for (int32 i = 0; i < all.end; i += 1) {
         int32 region;
         int32 open;
@@ -210,6 +211,7 @@ csane_member_order_check(CsaneFile *file) {
             csane_order_struct(file, open, close);
         }
     }
+
     return;
 }
 
